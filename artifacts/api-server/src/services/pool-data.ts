@@ -1,4 +1,11 @@
+import { desc, eq } from "drizzle-orm";
 import type { Alert, AlertUpdate, PoolStatus } from "@workspace/api-zod";
+import {
+  db,
+  poolAlerts,
+  type NewPoolAlert,
+  type PoolAlertRow,
+} from "@workspace/db";
 
 const poolStatus: PoolStatus = {
   status: "Safe",
@@ -14,64 +21,142 @@ const poolStatus: PoolStatus = {
   },
 };
 
-let alerts: Alert[] = [
+function dateAtOffset(daysAgo: number, hour: number, minute: number): Date {
+  const date = new Date();
+  date.setDate(date.getDate() - daysAgo);
+  date.setHours(hour, minute, 0, 0);
+  return date;
+}
+
+const mockAlertRows: NewPoolAlert[] = [
   {
     id: "alert-today-1042",
     alertType: "Possible drowning",
+    occurredAt: dateAtOffset(0, 10, 42),
     riskScore: 89,
-    time: "Today · 10:42 AM",
     status: "Resolved",
-    response: "Sara",
+    responder: "Sara",
+    category: "Water safety",
   },
   {
     id: "alert-current",
     alertType: "Possible drowning detected",
+    occurredAt: dateAtOffset(0, 9, 41),
     riskScore: 92,
-    time: "Today · 9:41 AM",
     status: "Active",
-    response: null,
+    responder: null,
+    category: "Water safety",
   },
   {
     id: "alert-yesterday-1618",
     alertType: "Unusual movement",
+    occurredAt: dateAtOffset(1, 16, 18),
     riskScore: 58,
-    time: "Yesterday · 4:18 PM",
     status: "False alarm",
-    response: "Omar",
+    responder: "Omar",
+    category: "Movement",
   },
   {
     id: "alert-oct-7",
     alertType: "Possible drowning",
+    occurredAt: dateAtOffset(7, 17, 6),
     riskScore: 91,
-    time: "Oct 7 · 5:06 PM",
     status: "False alarm",
-    response: "Sara",
+    responder: "Sara",
+    category: "Water safety",
   },
   {
     id: "alert-oct-6",
     alertType: "Unusual movement",
+    occurredAt: dateAtOffset(8, 11, 24),
     riskScore: 62,
-    time: "Oct 6 · 11:24 AM",
     status: "Resolved",
-    response: "Omar",
+    responder: "Omar",
+    category: "Movement",
   },
   {
     id: "alert-oct-5",
     alertType: "Unusual movement",
+    occurredAt: dateAtOffset(9, 15, 16),
     riskScore: 55,
-    time: "Oct 5 · 3:16 PM",
     status: "Resolved",
-    response: "Omar",
+    responder: "Omar",
+    category: "Movement",
   },
   {
     id: "alert-oct-4",
     alertType: "Possible drowning",
+    occurredAt: dateAtOffset(10, 12, 8),
     riskScore: 87,
-    time: "Oct 4 · 12:08 PM",
     status: "False alarm",
-    response: "Sara",
+    responder: "Sara",
+    category: "Water safety",
   },
 ];
+
+const alertStatuses: Alert["status"][] = [
+  "Active",
+  "On the way",
+  "Resolved",
+  "False alarm",
+];
+
+function formatAlertTime(occurredAt: Date): string {
+  const today = new Date();
+  const dayNumber = (date: Date) =>
+    Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const daysAgo = Math.round(
+    (dayNumber(today) - dayNumber(occurredAt)) / 86_400_000,
+  );
+  const dateLabel =
+    daysAgo === 0
+      ? "Today"
+      : daysAgo === 1
+        ? "Yesterday"
+        : occurredAt.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+          });
+  const timeLabel = occurredAt.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+  return `${dateLabel} · ${timeLabel}`;
+}
+
+function toApiAlert(row: PoolAlertRow): Alert {
+  if (!alertStatuses.includes(row.status as Alert["status"])) {
+    throw new Error(`Invalid status stored for alert ${row.id}.`);
+  }
+
+  return {
+    id: row.id,
+    alertType: row.alertType,
+    riskScore: row.riskScore,
+    time: formatAlertTime(row.occurredAt),
+    occurredAt: row.occurredAt,
+    status: row.status as Alert["status"],
+    response: row.responder,
+    category: row.category,
+  };
+}
+
+async function readAlertRows(): Promise<PoolAlertRow[]> {
+  return db
+    .select()
+    .from(poolAlerts)
+    .orderBy(desc(poolAlerts.occurredAt));
+}
+
+async function ensureAlertRows(): Promise<PoolAlertRow[]> {
+  const existingRows = await readAlertRows();
+  if (existingRows.length > 0) return existingRows;
+
+  // Seed the persistent store with the current mock history only when empty.
+  await db.insert(poolAlerts).values(mockAlertRows).onConflictDoNothing();
+  return readAlertRows();
+}
 
 export async function getCurrentPoolStatus(): Promise<PoolStatus> {
   return {
@@ -81,20 +166,24 @@ export async function getCurrentPoolStatus(): Promise<PoolStatus> {
 }
 
 export async function getAlertHistory(): Promise<Alert[]> {
-  return alerts.map((alert) => ({ ...alert }));
+  const rows = await ensureAlertRows();
+  return rows.map(toApiAlert);
 }
 
 export async function updateAlert(
   id: string,
   update: AlertUpdate,
 ): Promise<Alert | undefined> {
-  const alertIndex = alerts.findIndex((alert) => alert.id === id);
-  if (alertIndex < 0) return undefined;
+  await ensureAlertRows();
 
-  const updatedAlert: Alert = { ...alerts[alertIndex], ...update };
-  alerts = alerts.map((alert, index) =>
-    index === alertIndex ? updatedAlert : alert,
-  );
+  const [updatedRow] = await db
+    .update(poolAlerts)
+    .set({
+      status: update.status,
+      responder: update.response,
+    })
+    .where(eq(poolAlerts.id, id))
+    .returning();
 
-  return { ...updatedAlert };
+  return updatedRow ? toApiAlert(updatedRow) : undefined;
 }

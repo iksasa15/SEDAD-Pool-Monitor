@@ -132,7 +132,7 @@ components:
           enum: [Lowered, Raised]
     Alert:
       type: object
-      required: [id, alertType, riskScore, time, status, response]
+      required: [id, alertType, riskScore, time, occurredAt, status, response, category]
       properties:
         id:
           type: string
@@ -144,12 +144,20 @@ components:
           maximum: 100
         time:
           type: string
-          description: Display-ready mock time for the alert.
+          description: Display-ready date and time for the alert.
+        occurredAt:
+          type: string
+          format: date-time
+          description: ISO date and time when the alert occurred.
         status:
           type: string
           enum: [Active, "On the way", Resolved, "False alarm"]
         response:
           type: ["string", "null"]
+          description: Responder associated with the alert, when available.
+        category:
+          type: string
+          description: Alert category.
     AlertUpdate:
       type: object
       required: [status, response]

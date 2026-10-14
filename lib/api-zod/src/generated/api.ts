@@ -52,9 +52,11 @@ export const GetAlertHistoryResponseItem = zod.object({
   "id": zod.string(),
   "alertType": zod.string(),
   "riskScore": zod.number().int().min(getAlertHistoryResponseRiskScoreMin).max(getAlertHistoryResponseRiskScoreMax),
-  "time": zod.string().describe('Display-ready mock time for the alert.'),
+  "time": zod.string().describe('Display-ready date and time for the alert.'),
+  "occurredAt": zod.coerce.date().describe('ISO date and time when the alert occurred.'),
   "status": zod.enum(['Active', 'On the way', 'Resolved', 'False alarm']),
-  "response": zod.string().nullable()
+  "response": zod.string().nullable().describe('Responder associated with the alert, when available.'),
+  "category": zod.string().describe('Alert category.')
 })
 export const GetAlertHistoryResponse = zod.array(GetAlertHistoryResponseItem)
 
@@ -80,9 +82,11 @@ export const UpdateAlertResponse = zod.object({
   "id": zod.string(),
   "alertType": zod.string(),
   "riskScore": zod.number().int().min(updateAlertResponseRiskScoreMin).max(updateAlertResponseRiskScoreMax),
-  "time": zod.string().describe('Display-ready mock time for the alert.'),
+  "time": zod.string().describe('Display-ready date and time for the alert.'),
+  "occurredAt": zod.coerce.date().describe('ISO date and time when the alert occurred.'),
   "status": zod.enum(['Active', 'On the way', 'Resolved', 'False alarm']),
-  "response": zod.string().nullable()
+  "response": zod.string().nullable().describe('Responder associated with the alert, when available.'),
+  "category": zod.string().describe('Alert category.')
 })
 
 

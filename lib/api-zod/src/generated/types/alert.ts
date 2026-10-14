@@ -15,9 +15,16 @@ export interface Alert {
      * @maximum 100
      */
   riskScore: number;
-  /** Display-ready mock time for the alert. */
+  /** Display-ready date and time for the alert. */
   time: string;
+  /** ISO date and time when the alert occurred. */
+  occurredAt: Date;
   status: AlertStatus;
-  /** @nullable */
+  /**
+     * Responder associated with the alert, when available.
+     * @nullable
+     */
   response: string | null;
+  /** Alert category. */
+  category: string;
 }

@@ -1,4 +1,12 @@
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
@@ -8,7 +16,15 @@ import { useAppData } from '@/context/AppContext';
 import { radius, sedad, spacing } from '@/constants/colors';
 
 export function EmergencyScreen() {
-  const { responded, respondToAlert, reportFalseAlarm } = useAppData();
+  const {
+    currentAlert,
+    alertsLoading,
+    alertsError,
+    refreshAlerts,
+    responded,
+    respondToAlert,
+    reportFalseAlarm,
+  } = useAppData();
 
   const callEmergency = () => {
     Alert.alert(
@@ -18,18 +34,74 @@ export function EmergencyScreen() {
     );
   };
 
+  const handleResponse = async () => {
+    try {
+      await respondToAlert();
+      Alert.alert('Response recorded', `${currentAlert?.response ?? 'Sara'} is on the way.`);
+    } catch {
+      Alert.alert('Could not record response', 'Please try again.');
+    }
+  };
+
+  const handleFalseAlarm = async () => {
+    try {
+      await reportFalseAlarm();
+      router.replace('/(tabs)');
+    } catch {
+      Alert.alert('Could not update alert', 'Please try again.');
+    }
+  };
+
   const confirmFalseAlarm = () => {
     Alert.alert('Report false alarm?', 'This will add the alert to history as a false alarm.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Report',
-        onPress: () => {
-          reportFalseAlarm();
-          router.replace('/(tabs)');
-        },
+        onPress: () => { void handleFalseAlarm(); },
       },
     ]);
   };
+
+  if (!currentAlert) {
+    return (
+      <AppScreen backgroundColor={sedad.white}>
+        <View style={styles.dataState}>
+          {alertsLoading ? (
+            <>
+              <ActivityIndicator color={sedad.blue} />
+              <Text style={styles.dataStateText}>Loading alert…</Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.dataStateText}>
+                {alertsError ? 'Alert data is unavailable.' : 'There is no active alert.'}
+              </Text>
+              {alertsError ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => void refreshAlerts()}
+                  style={({ pressed }) => [styles.stateButton, pressed && styles.pressed]}
+                >
+                  <Text style={styles.homeButtonText}>Retry</Text>
+                </Pressable>
+              ) : null}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.replace('/(tabs)')}
+                style={({ pressed }) => [styles.stateButton, pressed && styles.pressed]}
+              >
+                <Text style={styles.homeButtonText}>Home</Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      </AppScreen>
+    );
+  }
+
+  const timeSeparator = currentAlert.time.lastIndexOf(' · ');
+  const displayTime =
+    timeSeparator >= 0 ? currentAlert.time.slice(timeSeparator + 3) : currentAlert.time;
 
   return (
     <AppScreen backgroundColor={sedad.white}>
@@ -59,7 +131,7 @@ export function EmergencyScreen() {
           <View style={styles.alertIcon}>
             <Feather name="alert-triangle" size={24} color={sedad.danger} />
           </View>
-          <Text style={styles.title}>Possible drowning detected</Text>
+          <Text style={styles.title}>{currentAlert.alertType}</Text>
           <Text style={styles.subtitle}>Take immediate action</Text>
         </View>
 
@@ -67,12 +139,12 @@ export function EmergencyScreen() {
           <View style={styles.dataCard}>
             <Text style={styles.dataLabel}>Risk Score</Text>
             <Text style={styles.score}>
-              92 <Text style={styles.scoreOutOf}>/ 100</Text>
+              {currentAlert.riskScore} <Text style={styles.scoreOutOf}>/ 100</Text>
             </Text>
           </View>
           <View style={styles.dataCard}>
             <Text style={styles.dataLabel}>Alert time</Text>
-            <Text style={styles.alertTime}>9:41 AM</Text>
+            <Text style={styles.alertTime}>{displayTime}</Text>
           </View>
         </View>
 
@@ -114,16 +186,13 @@ export function EmergencyScreen() {
             Call emergency services
           </AppButton>
           <AppButton
-            onPress={() => {
-              respondToAlert();
-              Alert.alert('Response recorded', 'Sara is on the way.');
-            }}
+            onPress={() => { void handleResponse(); }}
             variant="secondary"
             testID="respond-to-alert"
             icon={<Feather name="check" size={17} color={sedad.safe} />}
             style={styles.respondButton}
           >
-            {responded ? 'Sara is on the way' : "I'm on my way"}
+            {responded ? `${currentAlert.response ?? 'Sara'} is on the way` : "I'm on my way"}
           </AppButton>
           <AppButton
             onPress={confirmFalseAlarm}
@@ -150,6 +219,23 @@ const styles = StyleSheet.create({
     paddingTop: spacing[2],
     paddingBottom: spacing[4],
     gap: spacing[2],
+  },
+  dataState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing[3],
+    paddingHorizontal: spacing[5],
+  },
+  dataStateText: {
+    color: sedad.muted,
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  stateButton: {
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: spacing[4],
   },
   topline: {
     minHeight: 28,

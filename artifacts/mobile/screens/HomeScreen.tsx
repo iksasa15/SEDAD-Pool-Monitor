@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Pressable,
   ScrollView,
@@ -12,28 +13,64 @@ import { router } from 'expo-router';
 import { AppScreen } from '@/components/AppScreen';
 import { MeasurementCard } from '@/components/MeasurementCard';
 import { PoolScene } from '@/components/PoolScene';
+import { useAppData } from '@/context/AppContext';
 import { sedad, spacing } from '@/constants/colors';
 
-const measurementRows = [
-  [
-    { label: 'Water temperature', value: '28', unit: '°C', icon: 'thermometer' },
-    { label: 'Pool depth', value: '1.4', unit: 'm', icon: 'arrow-down' },
-    { label: 'Water salinity', value: 'Low', icon: 'droplet' },
-  ],
-  [
-    { label: 'Camera status', value: 'Online', icon: 'camera' },
-    { label: 'Safety net status', value: 'Lowered', icon: 'shield' },
-  ],
-] as const;
-
 export function HomeScreen() {
-  const [updated, setUpdated] = useState('8 seconds ago');
+  const {
+    poolStatus,
+    poolLoading,
+    poolError,
+    refreshPoolStatus,
+  } = useAppData();
+  const [updated, setUpdated] = useState<string | null>(null);
 
-  const refresh = () => {
-    setUpdated('just now');
+  const refresh = async () => {
+    if (await refreshPoolStatus()) setUpdated('just now');
   };
 
   const openEmergency = () => router.push('/emergency');
+
+  if (!poolStatus) {
+    return (
+      <AppScreen backgroundColor={sedad.white}>
+        <View style={styles.dataState}>
+          {poolLoading ? (
+            <>
+              <ActivityIndicator color={sedad.blue} />
+              <Text style={styles.dataStateText}>Loading pool status…</Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.dataStateText}>
+                {poolError ? 'Pool data is unavailable.' : 'No pool data is available.'}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void refreshPoolStatus()}
+                style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
+              >
+                <Text style={styles.retryText}>Retry</Text>
+              </Pressable>
+            </>
+          )}
+        </View>
+      </AppScreen>
+    );
+  }
+
+  const reading = poolStatus.sensorReading;
+  const measurementRows = [
+    [
+      { label: 'Water temperature', value: String(reading.temperature), unit: '°C', icon: 'thermometer' },
+      { label: 'Pool depth', value: String(reading.depth), unit: 'm', icon: 'arrow-down' },
+      { label: 'Water salinity', value: reading.salinity, icon: 'droplet' },
+    ],
+    [
+      { label: 'Camera status', value: reading.cameraStatus, icon: 'camera' },
+      { label: 'Safety net status', value: reading.safetyNetStatus, icon: 'shield' },
+    ],
+  ] as const;
 
   return (
     <AppScreen backgroundColor={sedad.white}>
@@ -72,7 +109,7 @@ export function HomeScreen() {
         </View>
 
         <PoolScene
-          status="Safe"
+          status={poolStatus.status}
           onExpand={() =>
             Alert.alert(
               'Camera preview',
@@ -86,21 +123,21 @@ export function HomeScreen() {
           <View style={styles.statusTop}>
             <View>
               <Text style={styles.eyebrow}>POOL STATUS</Text>
-              <Text style={styles.statusTitle}>Safe</Text>
+              <Text style={styles.statusTitle}>{poolStatus.status}</Text>
             </View>
             <View style={styles.risk}>
               <Text style={styles.riskNumber}>
-                12<Text style={styles.riskLimit}> /100</Text>
+                {poolStatus.riskScore}<Text style={styles.riskLimit}> /100</Text>
               </Text>
               <Text style={styles.riskLabel}>Risk Score</Text>
               <View style={styles.riskTrack}>
-                <View style={styles.riskFill} />
+                <View style={[styles.riskFill, { width: `${poolStatus.riskScore}%` }]} />
               </View>
             </View>
           </View>
-          <Text style={styles.statusCopy}>All is calm. Enjoy your time together.</Text>
+          <Text style={styles.statusCopy}>{poolStatus.message}</Text>
           <View style={styles.updateRow}>
-            <Text style={styles.updated}>Updated {updated}</Text>
+            <Text style={styles.updated}>Updated {updated ?? poolStatus.updatedAt}</Text>
             <Pressable
               accessibilityRole="button"
               onPress={refresh}
@@ -149,6 +186,27 @@ const styles = StyleSheet.create({
     paddingTop: spacing[2],
     paddingBottom: spacing[4],
     gap: spacing[2],
+  },
+  dataState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing[3],
+  },
+  dataStateText: {
+    color: sedad.muted,
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  retryButton: {
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: spacing[4],
+  },
+  retryText: {
+    color: sedad.blue,
+    fontSize: 12,
+    fontWeight: '600',
   },
   greeting: {
     minHeight: 72,

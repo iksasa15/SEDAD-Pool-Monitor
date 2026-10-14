@@ -6,31 +6,52 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { initialEvents, type EventKind, type PoolEvent } from '@/data/events';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  getGetAlertHistoryQueryKey,
+  useGetAlertHistory,
+  useGetPoolStatus,
+  useUpdateAlert,
+} from '@workspace/api-client-react';
+import type { Alert, AlertUpdate, PoolStatus } from '@workspace/api-client-react';
 
-type HistoryFilter = 'All' | EventKind;
+type HistoryFilter = 'All' | 'Real' | 'False alarm';
 
 type AppContextValue = {
-  events: PoolEvent[];
+  poolStatus: PoolStatus | undefined;
+  poolLoading: boolean;
+  poolError: boolean;
+  alerts: Alert[];
+  alertsLoading: boolean;
+  alertsError: boolean;
+  currentAlert: Alert | undefined;
   filter: HistoryFilter;
   notifications: boolean;
   twoStep: boolean;
   responded: boolean;
+  refreshPoolStatus: () => Promise<boolean>;
+  refreshAlerts: () => Promise<boolean>;
   setFilter: (filter: HistoryFilter) => void;
   toggleNotifications: () => void;
   toggleTwoStep: () => void;
-  respondToAlert: () => void;
-  reportFalseAlarm: () => void;
+  respondToAlert: () => Promise<void>;
+  reportFalseAlarm: () => Promise<void>;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppDataProvider({ children }: PropsWithChildren) {
-  const [events, setEvents] = useState<PoolEvent[]>(initialEvents);
+  const queryClient = useQueryClient();
+  const poolStatusQuery = useGetPoolStatus();
+  const alertsQuery = useGetAlertHistory();
+  const updateAlertMutation = useUpdateAlert();
+  const alerts = alertsQuery.data ?? [];
+  const currentAlert = alerts.find(
+    (alert) => alert.status === 'Active' || alert.status === 'On the way',
+  );
   const [filter, setFilter] = useState<HistoryFilter>('All');
   const [notifications, setNotifications] = useState(true);
   const [twoStep, setTwoStep] = useState(false);
-  const [responded, setResponded] = useState(false);
 
   const toggleNotifications = useCallback(() => {
     setNotifications((value) => !value);
@@ -40,45 +61,58 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     setTwoStep((value) => !value);
   }, []);
 
-  const respondToAlert = useCallback(() => {
-    setResponded(true);
-    setEvents((current) => [
-      {
-        id: Date.now(),
-        type: 'Possible drowning',
-        date: 'Today · 9:41 AM',
-        kind: 'Real',
-        status: 'On the way',
-        who: 'Sara',
-        score: 92,
-      },
-      ...current,
-    ]);
-  }, []);
+  const refreshPoolStatus = useCallback(async () => {
+    const result = await poolStatusQuery.refetch();
+    return !result.error;
+  }, [poolStatusQuery.refetch]);
 
-  const reportFalseAlarm = useCallback(() => {
-    setEvents((current) => [
-      {
-        id: Date.now(),
-        type: 'Possible drowning',
-        date: 'Today · 9:41 AM',
-        kind: 'False alarm',
-        status: 'False alarm',
-        who: 'Sara',
-        score: 92,
-      },
-      ...current,
-    ]);
-    setResponded(false);
-  }, []);
+  const refreshAlerts = useCallback(async () => {
+    const result = await alertsQuery.refetch();
+    return !result.error;
+  }, [alertsQuery.refetch]);
+
+  const updateCurrentAlert = useCallback(
+    async (update: AlertUpdate) => {
+      if (!currentAlert) {
+        throw new Error('There is no active alert to update.');
+      }
+
+      await updateAlertMutation.mutateAsync({
+        id: currentAlert.id,
+        data: update,
+      });
+      await queryClient.invalidateQueries({
+        queryKey: getGetAlertHistoryQueryKey(),
+      });
+    },
+    [currentAlert, queryClient, updateAlertMutation],
+  );
+
+  const respondToAlert = useCallback(
+    () => updateCurrentAlert({ status: 'On the way', response: 'Sara' }),
+    [updateCurrentAlert],
+  );
+
+  const reportFalseAlarm = useCallback(
+    () => updateCurrentAlert({ status: 'False alarm', response: 'Sara' }),
+    [updateCurrentAlert],
+  );
 
   const value = useMemo(
     () => ({
-      events,
+      poolStatus: poolStatusQuery.data,
+      poolLoading: poolStatusQuery.isLoading,
+      poolError: poolStatusQuery.isError,
+      alerts,
+      alertsLoading: alertsQuery.isLoading,
+      alertsError: alertsQuery.isError,
+      currentAlert,
       filter,
       notifications,
       twoStep,
-      responded,
+      responded: currentAlert?.status === 'On the way',
+      refreshPoolStatus,
+      refreshAlerts,
       setFilter,
       toggleNotifications,
       toggleTwoStep,
@@ -86,11 +120,18 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       reportFalseAlarm,
     }),
     [
-      events,
+      poolStatusQuery.data,
+      poolStatusQuery.isLoading,
+      poolStatusQuery.isError,
+      alerts,
+      alertsQuery.isLoading,
+      alertsQuery.isError,
+      currentAlert,
       filter,
       notifications,
       twoStep,
-      responded,
+      refreshPoolStatus,
+      refreshAlerts,
       toggleNotifications,
       toggleTwoStep,
       respondToAlert,

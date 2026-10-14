@@ -1,18 +1,28 @@
-import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  Pressable,
+} from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { AppScreen } from '@/components/AppScreen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { useAppData } from '@/context/AppContext';
-import type { EventKind } from '@/data/events';
 import { radius, sedad, spacing } from '@/constants/colors';
 
-const filters: Array<'All' | EventKind> = ['All', 'Real', 'False alarm'];
+const filters: Array<'All' | 'Real' | 'False alarm'> = ['All', 'Real', 'False alarm'];
 
 export function HistoryScreen() {
-  const { events, filter, setFilter } = useAppData();
-  const shownEvents = events.filter(
-    (event) => filter === 'All' || event.kind === filter,
+  const { alerts, alertsLoading, alertsError, refreshAlerts, filter, setFilter } = useAppData();
+  const shownAlerts = alerts.filter(
+    (alert) =>
+      filter === 'All' ||
+      (filter === 'False alarm'
+        ? alert.status === 'False alarm'
+        : alert.status !== 'False alarm'),
   );
 
   return (
@@ -51,15 +61,31 @@ export function HistoryScreen() {
           })}
         </View>
 
-        {shownEvents.length > 0 ? (
+        {alertsLoading ? (
+          <View style={styles.dataState}>
+            <ActivityIndicator color={sedad.blue} />
+            <Text style={styles.dataStateText}>Loading alert history…</Text>
+          </View>
+        ) : alertsError && alerts.length === 0 ? (
+          <View style={styles.dataState}>
+            <Text style={styles.dataStateText}>Alert history is unavailable.</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void refreshAlerts()}
+              style={({ pressed }) => [styles.retryButton, pressed && styles.pressed]}
+            >
+              <Text style={styles.retryText}>Retry</Text>
+            </Pressable>
+          </View>
+        ) : shownAlerts.length > 0 ? (
           <>
             <View style={styles.events}>
-              {shownEvents.map((event) => {
-                const falseAlarm = event.status === 'False alarm';
+              {shownAlerts.map((alert) => {
+                const falseAlarm = alert.status === 'False alarm';
                 return (
-                  <View key={event.id} style={styles.event}>
+                  <View key={alert.id} style={styles.event}>
                     <View style={styles.eventTop}>
-                      <Text style={styles.eventTitle}>{event.type}</Text>
+                      <Text style={styles.eventTitle}>{alert.alertType}</Text>
                       <View
                         style={[
                           styles.pill,
@@ -72,17 +98,17 @@ export function HistoryScreen() {
                             falseAlarm ? styles.falsePillText : styles.safePillText,
                           ]}
                         >
-                          {event.status}
+                          {alert.status}
                         </Text>
                       </View>
                     </View>
-                    <Text style={styles.date}>{event.date}</Text>
+                    <Text style={styles.date}>{alert.time}</Text>
                     <View style={styles.eventFoot}>
                       <Text style={styles.who}>
-                        {event.who === '—' ? 'Awaiting response' : `${event.who} · Responded`}
+                        {alert.response ? `${alert.response} · Responded` : 'Awaiting response'}
                       </Text>
                       <Text style={styles.risk}>
-                        Risk Score <Text style={styles.riskNumber}>{event.score}</Text>
+                        Risk Score <Text style={styles.riskNumber}>{alert.riskScore}</Text>
                       </Text>
                     </View>
                   </View>
@@ -92,7 +118,7 @@ export function HistoryScreen() {
             <View style={styles.notice}>
               <Feather name="clock" size={16} color={sedad.muted} />
               <Text style={styles.noticeText}>
-                Showing the {shownEvents.length} most recent {filter === 'All' ? 'events' : `${filter.toLowerCase()} events`}.
+                Showing the {shownAlerts.length} most recent {filter === 'All' ? 'events' : `${filter.toLowerCase()} events`}.
               </Text>
             </View>
           </>
@@ -115,6 +141,28 @@ const styles = StyleSheet.create({
     paddingTop: spacing[2],
     paddingBottom: spacing[3],
     gap: spacing[2],
+  },
+  dataState: {
+    flex: 1,
+    minHeight: 180,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing[2],
+  },
+  dataStateText: {
+    color: sedad.muted,
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  retryButton: {
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: spacing[4],
+  },
+  retryText: {
+    color: sedad.blue,
+    fontSize: 12,
+    fontWeight: '600',
   },
   segmented: {
     minHeight: 48,

@@ -10,6 +10,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: pool
+    description: Pool monitoring operations
+  - name: alerts
+    description: Pool safety alert operations
 paths:
   /healthz:
     get:
@@ -24,6 +28,58 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /pool/status:
+    get:
+      operationId: getPoolStatus
+      tags: [pool]
+      summary: Get current pool status and sensor readings
+      responses:
+        "200":
+          description: Current pool status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PoolStatus"
+  /alerts:
+    get:
+      operationId: getAlertHistory
+      tags: [alerts]
+      summary: Get pool alert history
+      responses:
+        "200":
+          description: Recent alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Alert"
+  /alerts/{id}:
+    patch:
+      operationId: updateAlert
+      tags: [alerts]
+      summary: Record a response or false-alarm report for an alert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertUpdate"
+      responses:
+        "200":
+          description: Updated alert
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        "404":
+          description: Alert not found
 components:
   schemas:
     HealthStatus:
@@ -33,4 +89,74 @@ components:
           type: string
       required:
         - status
+    PoolStatus:
+      type: object
+      required: [status, riskScore, message, updatedAt, sensorReading]
+      properties:
+        status:
+          type: string
+          enum: [Safe, Warning, Danger]
+        riskScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        message:
+          type: string
+        updatedAt:
+          type: string
+        sensorReading:
+          $ref: "#/components/schemas/SensorReading"
+    SensorReading:
+      type: object
+      required:
+        - temperature
+        - salinity
+        - depth
+        - cameraStatus
+        - safetyNetStatus
+      properties:
+        temperature:
+          type: number
+          description: Water temperature in degrees Celsius.
+        salinity:
+          type: string
+          enum: [Low, Normal, High]
+        depth:
+          type: number
+          description: Pool depth in meters.
+        cameraStatus:
+          type: string
+          enum: [Online, Offline]
+        safetyNetStatus:
+          type: string
+          enum: [Lowered, Raised]
+    Alert:
+      type: object
+      required: [id, alertType, riskScore, time, status, response]
+      properties:
+        id:
+          type: string
+        alertType:
+          type: string
+        riskScore:
+          type: integer
+          minimum: 0
+          maximum: 100
+        time:
+          type: string
+          description: Display-ready mock time for the alert.
+        status:
+          type: string
+          enum: [Active, "On the way", Resolved, "False alarm"]
+        response:
+          type: ["string", "null"]
+    AlertUpdate:
+      type: object
+      required: [status, response]
+      properties:
+        status:
+          type: string
+          enum: ["On the way", "False alarm"]
+        response:
+          type: string
 

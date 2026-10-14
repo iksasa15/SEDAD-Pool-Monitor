@@ -169,9 +169,32 @@ export function HomeScreen() {
           <View style={styles.measurementGrid}>
             {measurementRows.map((row, rowIndex) => (
               <View key={`measurement-row-${rowIndex}`} style={styles.measurementRow}>
-                {row.map((measurement) => (
-                  <MeasurementCard key={measurement.label} {...measurement} />
-                ))}
+                {row.map((measurement) => {
+                  const isSafetyNetCard = measurement.label === 'Safety net status';
+
+                  return (
+                    <MeasurementCard
+                      key={measurement.label}
+                      {...measurement}
+                      onPress={
+                        isSafetyNetCard
+                          ? () => router.push('/emergency')
+                          : undefined
+                      }
+                      accessibilityLabel={
+                        isSafetyNetCard
+                          ? `Safety net status ${safetyNetDeviceStatus}. Open Emergency Alert.`
+                          : undefined
+                      }
+                      accessibilityHint={
+                        isSafetyNetCard
+                          ? 'Opens the Emergency Alert screen'
+                          : undefined
+                      }
+                      testID={isSafetyNetCard ? 'home-safety-net-card' : undefined}
+                    />
+                  );
+                })}
                 {row.length < 3 ? <View style={styles.measurementSpacer} /> : null}
               </View>
             ))}

@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { radius, sedad, spacing } from '@/constants/colors';
@@ -9,6 +9,10 @@ type MeasurementCardProps = {
   unit?: string;
   icon: ComponentProps<typeof Feather>['name'];
   state?: 'safe' | 'warning' | 'danger';
+  onPress?: () => void;
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  testID?: string;
 };
 
 const states = {
@@ -23,11 +27,18 @@ export function MeasurementCard({
   unit,
   icon,
   state = 'safe',
+  onPress,
+  accessibilityLabel,
+  accessibilityHint,
+  testID,
 }: MeasurementCardProps) {
   const palette = states[state];
-
-  return (
-    <View style={[styles.card, { backgroundColor: palette.background, borderColor: palette.border }]}>
+  const cardStyle = [
+    styles.card,
+    { backgroundColor: palette.background, borderColor: palette.border },
+  ];
+  const cardContent = (
+    <>
       <Feather name={icon} size={17} color={palette.icon} style={styles.icon} />
       <Text style={styles.label}>{label}</Text>
       <Text style={styles.value}>
@@ -41,8 +52,25 @@ export function MeasurementCard({
           <View style={styles.levelOff} />
         </View>
       ) : null}
-    </View>
+    </>
   );
+
+  if (onPress) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel ?? `${label}: ${value}`}
+        accessibilityHint={accessibilityHint}
+        onPress={onPress}
+        testID={testID}
+        style={({ pressed }) => [cardStyle, pressed && styles.pressed]}
+      >
+        {cardContent}
+      </Pressable>
+    );
+  }
+
+  return <View style={cardStyle}>{cardContent}</View>;
 }
 
 const styles = StyleSheet.create({
@@ -52,6 +80,9 @@ const styles = StyleSheet.create({
     padding: spacing[2],
     borderWidth: 1,
     borderRadius: radius.control,
+  },
+  pressed: {
+    opacity: 0.7,
   },
   icon: {
     marginBottom: spacing[1],

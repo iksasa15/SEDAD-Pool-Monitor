@@ -129,7 +129,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       alert.status === 'Responded',
   );
   const testEmergencyAlert = alerts.find(
-    (alert) => alert.alertType === 'Test Emergency Alert',
+    (alert) => alert.category === 'Safety test',
   );
   const safetyNetDeviceStatus: SafetyNetDeviceStatus =
     testEmergencyAlert?.status === 'False alarm'
@@ -154,8 +154,8 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     const occurredAt = new Date();
     const localAlert: Alert = {
       id: `local-test-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
-      alertType: 'Test Emergency Alert',
-      riskScore: 96,
+      alertType: 'Possible drowning detected',
+      riskScore: 92,
       time: `Today · ${occurredAt.toLocaleTimeString('en-US', {
         hour: 'numeric',
         minute: '2-digit',
@@ -170,6 +170,10 @@ export function AppDataProvider({ children }: PropsWithChildren) {
 
     try {
       const savedAlert = await createTestAlertMutation.mutateAsync();
+      if (!isAlert(savedAlert)) {
+        throw new Error('The test alert API returned no usable alert record.');
+      }
+
       setLocalTestAlerts((current) =>
         current.filter((alert) => alert.id !== localAlert.id),
       );

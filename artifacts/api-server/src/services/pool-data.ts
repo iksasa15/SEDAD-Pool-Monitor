@@ -178,9 +178,9 @@ export async function createTestAlert(): Promise<Alert> {
     .insert(poolAlerts)
     .values({
       id: `test-${randomUUID()}`,
-      alertType: "Test Emergency Alert",
+      alertType: "Possible drowning detected",
       occurredAt: new Date(),
-      riskScore: 96,
+      riskScore: 92,
       status: "Active",
       responder: null,
       category: "Safety test",

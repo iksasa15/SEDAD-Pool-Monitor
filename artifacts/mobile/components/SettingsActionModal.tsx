@@ -1,0 +1,491 @@
+import { Feather } from '@expo/vector-icons';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { radius, sedad, spacing } from '@/constants/colors';
+
+export type SettingsDialog =
+  | { kind: 'invite'; code: string }
+  | { kind: 'remove-member'; member: string }
+  | { kind: 'emergency-contacts' }
+  | { kind: 'viewing-history' }
+  | { kind: 'connected-devices' };
+
+type SettingsActionModalProps = {
+  dialog: SettingsDialog | null;
+  copyFeedback: 'idle' | 'copied' | 'failed';
+  onClose: () => void;
+  onCopyInvite: (code: string) => void;
+  onConfirmRemoval: (member: string) => void;
+};
+
+const emergencyContacts = [
+  { name: 'Sara Al Salem', phone: '+966 50 000 0101', relation: 'Pool owner' },
+  { name: 'Omar Al Salem', phone: '+966 50 000 0102', relation: 'Family member' },
+];
+
+const cameraSessions = [
+  { name: 'Sara Al Salem', time: 'Today · 11:16 AM', duration: '2 min 14 sec' },
+  { name: 'Omar Al Salem', time: 'Today · 9:41 AM', duration: '48 sec' },
+  { name: 'Sara Al Salem', time: 'Yesterday · 4:18 PM', duration: '1 min 2 sec' },
+];
+
+function getTitle(dialog: SettingsDialog): string {
+  switch (dialog.kind) {
+    case 'invite':
+      return 'Invite family member';
+    case 'remove-member':
+      return 'Remove family member?';
+    case 'emergency-contacts':
+      return 'Emergency contacts';
+    case 'viewing-history':
+      return 'Viewing history';
+    case 'connected-devices':
+      return 'Connected devices';
+  }
+}
+
+export function SettingsActionModal({
+  dialog,
+  copyFeedback,
+  onClose,
+  onCopyInvite,
+  onConfirmRemoval,
+}: SettingsActionModalProps) {
+  if (!dialog) return null;
+
+  const title = getTitle(dialog);
+
+  return (
+    <Modal
+      visible
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
+      <View style={styles.overlay}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close dialog"
+          onPress={onClose}
+          style={styles.backdrop}
+        />
+        <View
+          accessibilityViewIsModal
+          style={styles.card}
+          testID="settings-action-modal"
+        >
+          <View style={styles.header}>
+            <Text style={styles.title}>{title}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Close ${title}`}
+              onPress={onClose}
+              testID="settings-modal-close"
+              style={({ pressed }) => [
+                styles.closeButton,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Feather name="x" size={19} color={sedad.muted} />
+            </Pressable>
+          </View>
+
+          <ScrollView
+            contentContainerStyle={styles.body}
+            showsVerticalScrollIndicator={false}
+          >
+            {dialog.kind === 'invite' ? (
+              <View style={styles.section}>
+                <Text style={styles.description}>
+                  Share this six-digit code with a family member.
+                </Text>
+                <View style={styles.codeBox}>
+                  <Text
+                    accessibilityLabel={`Invitation code ${dialog.code}`}
+                    selectable
+                    style={styles.code}
+                  >
+                    {dialog.code}
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Copy invitation code"
+                  accessibilityHint="Copies the six-digit code to the clipboard"
+                  onPress={() => onCopyInvite(dialog.code)}
+                  testID="settings-invite-copy"
+                  style={({ pressed }) => [
+                    styles.primaryButton,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Feather
+                    name={copyFeedback === 'copied' ? 'check' : 'copy'}
+                    size={15}
+                    color={sedad.white}
+                  />
+                  <Text style={styles.primaryButtonText}>
+                    {copyFeedback === 'copied' ? 'Copied' : 'Copy'}
+                  </Text>
+                </Pressable>
+                {copyFeedback !== 'idle' ? (
+                  <Text
+                    accessibilityLiveRegion="polite"
+                    style={[
+                      styles.feedback,
+                      copyFeedback === 'failed' && styles.errorFeedback,
+                    ]}
+                  >
+                    {copyFeedback === 'copied'
+                      ? 'Invitation code copied.'
+                      : 'Could not copy the code. Select it to copy manually.'}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+
+            {dialog.kind === 'remove-member' ? (
+              <View style={styles.section}>
+                <Text style={styles.description}>
+                  {dialog.member} Al Salem will be removed from this local preview.
+                </Text>
+                <View style={styles.actions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Cancel member removal"
+                    onPress={onClose}
+                    style={({ pressed }) => [
+                      styles.secondaryButton,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.secondaryButtonText}>Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Confirm removal of ${dialog.member}`}
+                    onPress={() => onConfirmRemoval(dialog.member)}
+                    testID="confirm-remove-member"
+                    style={({ pressed }) => [
+                      styles.dangerButton,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Text style={styles.dangerButtonText}>Remove</Text>
+                  </Pressable>
+                </View>
+              </View>
+            ) : null}
+
+            {dialog.kind === 'emergency-contacts' ? (
+              <View style={styles.list}>
+                {emergencyContacts.map((contact) => (
+                  <View
+                    key={contact.phone}
+                    accessible
+                    accessibilityLabel={`${contact.name}, ${contact.phone}, ${contact.relation}`}
+                    style={styles.infoRow}
+                  >
+                    <View style={styles.infoIcon}>
+                      <Feather name="phone" size={16} color={sedad.blue} />
+                    </View>
+                    <View style={styles.infoCopy}>
+                      <Text style={styles.infoTitle}>{contact.name}</Text>
+                      <Text style={styles.infoDetail}>{contact.phone}</Text>
+                      <Text style={styles.infoMeta}>{contact.relation}</Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            {dialog.kind === 'viewing-history' ? (
+              <View style={styles.list}>
+                {cameraSessions.map((session) => (
+                  <View
+                    key={`${session.name}-${session.time}`}
+                    accessible
+                    accessibilityLabel={`${session.name}, viewed ${session.time}, ${session.duration}`}
+                    style={styles.infoRow}
+                  >
+                    <View style={styles.infoIcon}>
+                      <Feather name="video" size={16} color={sedad.blue} />
+                    </View>
+                    <View style={styles.infoCopy}>
+                      <Text style={styles.infoTitle}>{session.name}</Text>
+                      <Text style={styles.infoDetail}>{session.time}</Text>
+                      <Text style={styles.infoMeta}>
+                        Camera view · {session.duration}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+                <Text style={styles.note}>No photos or video are stored.</Text>
+              </View>
+            ) : null}
+
+            {dialog.kind === 'connected-devices' ? (
+              <View style={styles.list}>
+                <View
+                  accessible
+                  accessibilityLabel="Garden camera, Online"
+                  style={styles.deviceRow}
+                >
+                  <View style={styles.deviceLeft}>
+                    <Feather name="camera" size={17} color={sedad.blue} />
+                    <View style={styles.infoCopy}>
+                      <Text style={styles.infoTitle}>Garden camera</Text>
+                      <Text style={styles.infoMeta}>Mock preview device</Text>
+                    </View>
+                  </View>
+                  <View style={[styles.statusPill, styles.onlinePill]}>
+                    <Text style={[styles.statusText, styles.onlineText]}>Online</Text>
+                  </View>
+                </View>
+                <View
+                  accessible
+                  accessibilityLabel="Raspberry Pi, Not connected"
+                  style={styles.deviceRow}
+                >
+                  <View style={styles.deviceLeft}>
+                    <Feather name="server" size={17} color={sedad.blue} />
+                    <View style={styles.infoCopy}>
+                      <Text style={styles.infoTitle}>Raspberry Pi</Text>
+                      <Text style={styles.infoMeta}>No hardware connected</Text>
+                    </View>
+                  </View>
+                  <View style={[styles.statusPill, styles.offlinePill]}>
+                    <Text style={[styles.statusText, styles.offlineText]}>
+                      Not connected
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            ) : null}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing[5],
+    backgroundColor: 'rgba(21, 47, 70, 0.42)',
+  },
+  backdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  card: {
+    width: '100%',
+    maxWidth: 380,
+    maxHeight: '82%',
+    overflow: 'hidden',
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: sedad.line,
+    backgroundColor: sedad.white,
+    padding: spacing[5],
+  },
+  header: {
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing[2],
+    marginBottom: spacing[3],
+  },
+  title: {
+    flex: 1,
+    color: sedad.ink,
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  closeButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  body: {
+    gap: spacing[3],
+  },
+  section: {
+    gap: spacing[3],
+  },
+  description: {
+    color: sedad.muted,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  codeBox: {
+    minHeight: 72,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: sedad.line,
+    backgroundColor: sedad.paper,
+  },
+  code: {
+    color: sedad.ink,
+    fontSize: 25,
+    fontWeight: '600',
+    letterSpacing: 5,
+  },
+  primaryButton: {
+    minHeight: 46,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing[2],
+    borderRadius: radius.control,
+    backgroundColor: sedad.blue,
+    paddingHorizontal: spacing[4],
+  },
+  primaryButtonText: {
+    color: sedad.white,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  feedback: {
+    color: sedad.safe,
+    fontSize: 11,
+    textAlign: 'center',
+  },
+  errorFeedback: {
+    color: sedad.danger,
+  },
+  actions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: spacing[2],
+    marginTop: spacing[1],
+  },
+  secondaryButton: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: sedad.line,
+    paddingHorizontal: spacing[4],
+  },
+  secondaryButtonText: {
+    color: sedad.ink,
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  dangerButton: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.control,
+    backgroundColor: sedad.danger,
+    paddingHorizontal: spacing[4],
+  },
+  dangerButtonText: {
+    color: sedad.white,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  list: {
+    gap: spacing[1],
+  },
+  infoRow: {
+    minHeight: 70,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+    borderBottomWidth: 1,
+    borderBottomColor: sedad.line,
+    paddingVertical: spacing[2],
+  },
+  infoIcon: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
+    backgroundColor: sedad.wash,
+  },
+  infoCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  infoTitle: {
+    color: sedad.ink,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  infoDetail: {
+    color: sedad.ink,
+    fontSize: 11,
+  },
+  infoMeta: {
+    color: sedad.muted,
+    fontSize: 10,
+  },
+  note: {
+    color: sedad.muted,
+    fontSize: 10,
+    marginTop: spacing[2],
+  },
+  deviceRow: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing[2],
+    borderBottomWidth: 1,
+    borderBottomColor: sedad.line,
+    paddingVertical: spacing[2],
+  },
+  deviceLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+  },
+  statusPill: {
+    maxWidth: 100,
+    borderRadius: 14,
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[1],
+  },
+  onlinePill: {
+    backgroundColor: sedad.safeBg,
+  },
+  offlinePill: {
+    backgroundColor: sedad.dangerBg,
+  },
+  statusText: {
+    fontSize: 9,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  onlineText: {
+    color: sedad.safe,
+  },
+  offlineText: {
+    color: sedad.danger,
+  },
+  pressed: {
+    opacity: 0.65,
+  },
+});

@@ -1,9 +1,21 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
+import * as Clipboard from 'expo-clipboard';
 import { AppScreen } from '@/components/AppScreen';
+import {
+  SettingsActionModal,
+  type SettingsDialog,
+} from '@/components/SettingsActionModal';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { useAppData } from '@/context/AppContext';
 import { sedad, spacing } from '@/constants/colors';
@@ -25,32 +37,57 @@ function SettingRow({
   switchValue,
   onSwitchChange,
 }: SettingRowProps) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={typeof switchValue === 'boolean' ? undefined : onPress}
-      testID={`setting-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
-      style={({ pressed }) => [styles.settingRow, pressed && styles.pressed]}
-    >
+  const isSwitch = typeof switchValue === 'boolean';
+  const rowContent = (
+    <>
       <View style={styles.rowLeft}>
         <Feather name={icon} size={16} color={sedad.muted} />
         <Text style={styles.rowLabel}>{label}</Text>
       </View>
-      {typeof switchValue === 'boolean' ? (
-        <Switch
-          accessibilityLabel={label}
-          accessibilityRole="switch"
-          onValueChange={onSwitchChange}
-          trackColor={{ false: sedad.line, true: sedad.blue }}
-          thumbColor={sedad.white}
-          value={switchValue}
-        />
+      {isSwitch ? (
+        <View style={styles.switchRight}>
+          <Text style={styles.rowDetail}>{switchValue ? 'On' : 'Off'}</Text>
+          <Switch
+            accessibilityLabel={`${label}, ${switchValue ? 'On' : 'Off'}`}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: switchValue }}
+            onValueChange={onSwitchChange}
+            testID={`setting-toggle-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+            trackColor={{ false: sedad.line, true: sedad.blue }}
+            thumbColor={sedad.white}
+            value={switchValue}
+          />
+        </View>
       ) : (
         <View style={styles.rowRight}>
           {detail ? <Text style={styles.rowDetail}>{detail}</Text> : null}
           {!detail ? <Feather name="chevron-right" size={17} color={sedad.muted} /> : null}
         </View>
       )}
+    </>
+  );
+
+  if (isSwitch) {
+    return (
+      <View
+        testID={`setting-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+        style={styles.settingRow}
+      >
+        {rowContent}
+      </View>
+    );
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={`Opens ${label.toLowerCase()}`}
+      onPress={onPress}
+      testID={`setting-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+      style={({ pressed }) => [styles.settingRow, pressed && styles.pressed]}
+    >
+      {rowContent}
     </Pressable>
   );
 }
@@ -62,8 +99,27 @@ function GroupTitle({ children }: { children: string }) {
 export function SettingsScreen() {
   const { notifications, twoStep, toggleNotifications, toggleTwoStep } = useAppData();
   const [members, setMembers] = useState(['Omar', 'Lina']);
+  const [dialog, setDialog] = useState<SettingsDialog | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   const showInfo = (title: string, message: string) => Alert.alert(title, message);
+  const createInviteCode = () => {
+    const code = String(Math.floor(100_000 + Math.random() * 900_000));
+    setCopyFeedback('idle');
+    setDialog({ kind: 'invite', code });
+  };
+  const copyInviteCode = async (code: string) => {
+    try {
+      await Clipboard.setStringAsync(code);
+      setCopyFeedback('copied');
+    } catch {
+      setCopyFeedback('failed');
+    }
+  };
+  const removeMember = (member: string) => {
+    setMembers((current) => current.filter((name) => name !== member));
+    setDialog(null);
+  };
 
   return (
     <AppScreen backgroundColor={sedad.white}>
@@ -105,26 +161,14 @@ export function SettingsScreen() {
             <MemberRow
               key={member}
               name={member}
-              onRemove={() =>
-                Alert.alert('Remove family member?', `${member} Al Salem will be removed from this local preview.`, [
-                  { text: 'Cancel', style: 'cancel' },
-                  {
-                    text: 'Remove',
-                    style: 'destructive',
-                    onPress: () =>
-                      setMembers((current) =>
-                        current.filter((name) => name !== member),
-                      ),
-                  },
-                ])
-              }
+              onRemove={() => setDialog({ kind: 'remove-member', member })}
             />
           ))}
           <SettingRow
             label="Create invite code"
             icon="user-plus"
             detail="＋"
-            onPress={() => showInfo('Invite code', 'Your family invite code is 482916.')}
+            onPress={createInviteCode}
           />
         </View>
 
@@ -134,7 +178,7 @@ export function SettingsScreen() {
             label="Emergency contacts"
             icon="phone"
             detail="2 contacts ›"
-            onPress={() => showInfo('Emergency contacts', 'Two household emergency contacts are set in this preview.')}
+            onPress={() => setDialog({ kind: 'emergency-contacts' })}
           />
         </View>
 
@@ -143,12 +187,12 @@ export function SettingsScreen() {
           <SettingRow
             label="Viewing history"
             icon="clock"
-            onPress={() => router.push('/(tabs)/history')}
+            onPress={() => setDialog({ kind: 'viewing-history' })}
           />
           <SettingRow
             label="Connected devices"
             icon="smartphone"
-            onPress={() => showInfo('Connected devices', 'No Raspberry Pi or real sensors are connected.')}
+            onPress={() => setDialog({ kind: 'connected-devices' })}
           />
           <SettingRow
             label="Two-step verification"
@@ -170,6 +214,13 @@ export function SettingsScreen() {
           />
         </View>
       </ScrollView>
+      <SettingsActionModal
+        dialog={dialog}
+        copyFeedback={copyFeedback}
+        onClose={() => setDialog(null)}
+        onCopyInvite={(code) => void copyInviteCode(code)}
+        onConfirmRemoval={removeMember}
+      />
     </AppScreen>
   );
 }
@@ -182,6 +233,8 @@ function MemberRow({ name, onRemove }: { name: string; onRemove: () => void }) {
       </Text>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={`Remove ${name} Al Salem`}
+        accessibilityHint={`Opens confirmation to remove ${name} from the family pool`}
         onPress={onRemove}
         testID={`member-${name.toLowerCase()}`}
         style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}
@@ -233,6 +286,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   rowRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[1],
+  },
+  switchRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[1],

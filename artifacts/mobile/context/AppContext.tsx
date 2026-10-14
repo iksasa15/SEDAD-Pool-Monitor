@@ -9,6 +9,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetAlertHistoryQueryKey,
+  getGetPoolStatusQueryKey,
   useGetAlertHistory,
   useGetPoolStatus,
   useUpdateAlert,
@@ -16,6 +17,9 @@ import {
 import type { Alert, AlertUpdate, PoolStatus } from '@workspace/api-client-react';
 
 type HistoryFilter = 'All' | 'Real' | 'False alarm';
+const MOCK_QUERY_REFRESH_MS = 15_000;
+const queryRetryDelay = (attemptIndex: number) =>
+  Math.min(1_000 * 2 ** attemptIndex, 5_000);
 
 type AppContextValue = {
   poolStatus: PoolStatus | undefined;
@@ -42,8 +46,22 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppDataProvider({ children }: PropsWithChildren) {
   const queryClient = useQueryClient();
-  const poolStatusQuery = useGetPoolStatus();
-  const alertsQuery = useGetAlertHistory();
+  const poolStatusQuery = useGetPoolStatus({
+    query: {
+      queryKey: getGetPoolStatusQueryKey(),
+      refetchInterval: MOCK_QUERY_REFRESH_MS,
+      retry: 3,
+      retryDelay: queryRetryDelay,
+    },
+  });
+  const alertsQuery = useGetAlertHistory({
+    query: {
+      queryKey: getGetAlertHistoryQueryKey(),
+      refetchInterval: MOCK_QUERY_REFRESH_MS,
+      retry: 3,
+      retryDelay: queryRetryDelay,
+    },
+  });
   const updateAlertMutation = useUpdateAlert();
   const alerts = alertsQuery.data ?? [];
   const currentAlert = alerts.find(

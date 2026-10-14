@@ -2,10 +2,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type PropsWithChildren,
 } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAudioPlayer } from 'expo-audio';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetAlertHistoryQueryKey,
@@ -20,9 +23,50 @@ import { mockAlertHistory, mockPoolStatus } from '@/data/mock-data';
 
 type HistoryFilter = 'All' | 'Real' | 'False alarm';
 export type SafetyNetDeviceStatus = 'Online' | 'Raised' | 'Lowered';
+export type NotificationPreferences = {
+  emergencyAlerts: boolean;
+  safetyNetUpdates: boolean;
+  waterConditionAlerts: boolean;
+};
+export type NotificationPreferenceKey = keyof NotificationPreferences;
+export type InAppNotification = {
+  id: string;
+  title: string;
+  message: string;
+};
+
+const NOTIFICATION_PREFERENCES_KEY = '@sedad/notification-preferences';
+const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
+  emergencyAlerts: true,
+  safetyNetUpdates: true,
+  waterConditionAlerts: true,
+};
 const MOCK_QUERY_REFRESH_MS = 15_000;
 const queryRetryDelay = (attemptIndex: number) =>
   Math.min(1_000 * 2 ** attemptIndex, 5_000);
+
+function parseNotificationPreferences(raw: string): NotificationPreferences {
+  const parsed: unknown = JSON.parse(raw);
+  if (!parsed || typeof parsed !== 'object') {
+    return DEFAULT_NOTIFICATION_PREFERENCES;
+  }
+
+  const values = parsed as Partial<NotificationPreferences>;
+  return {
+    emergencyAlerts:
+      typeof values.emergencyAlerts === 'boolean'
+        ? values.emergencyAlerts
+        : DEFAULT_NOTIFICATION_PREFERENCES.emergencyAlerts,
+    safetyNetUpdates:
+      typeof values.safetyNetUpdates === 'boolean'
+        ? values.safetyNetUpdates
+        : DEFAULT_NOTIFICATION_PREFERENCES.safetyNetUpdates,
+    waterConditionAlerts:
+      typeof values.waterConditionAlerts === 'boolean'
+        ? values.waterConditionAlerts
+        : DEFAULT_NOTIFICATION_PREFERENCES.waterConditionAlerts,
+  };
+}
 
 function isPoolStatus(value: unknown): value is PoolStatus {
   if (!value || typeof value !== 'object') return false;
@@ -70,14 +114,16 @@ type AppContextValue = {
   alertsError: boolean;
   currentAlert: Alert | undefined;
   filter: HistoryFilter;
-  notifications: boolean;
+  notificationPreferences: NotificationPreferences;
+  notificationBanner: InAppNotification | null;
   twoStep: boolean;
   safetyNetDeviceStatus: SafetyNetDeviceStatus;
   responded: boolean;
   refreshPoolStatus: () => Promise<boolean>;
   refreshAlerts: () => Promise<boolean>;
   setFilter: (filter: HistoryFilter) => void;
-  toggleNotifications: () => void;
+  toggleNotificationPreference: (key: NotificationPreferenceKey) => void;
+  dismissNotificationBanner: () => void;
   toggleTwoStep: () => void;
   raiseSafetyNet: () => void;
   lowerSafetyNet: () => void;
@@ -89,6 +135,9 @@ type AppContextValue = {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppDataProvider({ children }: PropsWithChildren) {
+  const alertSoundPlayer = useAudioPlayer(
+    require('../assets/sounds/emergency-alert.wav'),
+  );
   const queryClient = useQueryClient();
   const poolStatusQuery = useGetPoolStatus({
     query: {
@@ -141,15 +190,67 @@ export function AppDataProvider({ children }: PropsWithChildren) {
         ? 'Raised'
         : 'Online';
   const [filter, setFilter] = useState<HistoryFilter>('All');
-  const [notifications, setNotifications] = useState(true);
+  const [notificationPreferences, setNotificationPreferences] =
+    useState<NotificationPreferences>(DEFAULT_NOTIFICATION_PREFERENCES);
+  const [notificationPreferencesLoaded, setNotificationPreferencesLoaded] =
+    useState(false);
+  const [notificationBanner, setNotificationBanner] =
+    useState<InAppNotification | null>(null);
   const [twoStep, setTwoStep] = useState(false);
   const [manualSafetyNetStatus, setManualSafetyNetStatus] = useState<
     Exclude<SafetyNetDeviceStatus, 'Online'> | null
   >(null);
   const safetyNetDeviceStatus = manualSafetyNetStatus ?? alertBasedSafetyNetStatus;
 
-  const toggleNotifications = useCallback(() => {
-    setNotifications((value) => !value);
+  useEffect(() => {
+    let active = true;
+
+    const loadNotificationPreferences = async () => {
+      try {
+        const saved = await AsyncStorage.getItem(NOTIFICATION_PREFERENCES_KEY);
+        if (saved && active) {
+          setNotificationPreferences(parseNotificationPreferences(saved));
+        }
+      } catch (error) {
+        console.warn('Could not load saved notification settings.', error);
+      } finally {
+        if (active) setNotificationPreferencesLoaded(true);
+      }
+    };
+
+    void loadNotificationPreferences();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!notificationPreferencesLoaded) return;
+
+    AsyncStorage.setItem(
+      NOTIFICATION_PREFERENCES_KEY,
+      JSON.stringify(notificationPreferences),
+    ).catch((error: unknown) => {
+      console.warn('Could not save notification settings.', error);
+    });
+  }, [notificationPreferences, notificationPreferencesLoaded]);
+
+  useEffect(() => {
+    alertSoundPlayer.volume = 0.72;
+  }, [alertSoundPlayer]);
+
+  const toggleNotificationPreference = useCallback(
+    (key: NotificationPreferenceKey) => {
+      setNotificationPreferences((current) => ({
+        ...current,
+        [key]: !current[key],
+      }));
+    },
+    [],
+  );
+
+  const dismissNotificationBanner = useCallback(() => {
+    setNotificationBanner(null);
   }, []);
 
   const toggleTwoStep = useCallback(() => {
@@ -166,6 +267,22 @@ export function AppDataProvider({ children }: PropsWithChildren) {
 
   const triggerEmergencyAlert = useCallback(async () => {
     setManualSafetyNetStatus('Raised');
+    if (notificationPreferences.emergencyAlerts) {
+      setNotificationBanner({
+        id: `emergency-${Date.now()}`,
+        title: 'Emergency alert',
+        message: 'Possible drowning detected · Risk 92/100',
+      });
+      try {
+        const rewind = alertSoundPlayer.seekTo(0);
+        alertSoundPlayer.play();
+        void rewind.catch((error: unknown) => {
+          console.warn('Could not rewind the emergency alert sound.', error);
+        });
+      } catch (error) {
+        console.warn('Could not play the emergency alert sound.', error);
+      }
+    }
     const occurredAt = new Date();
     const localAlert: Alert = {
       id: `local-test-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
@@ -207,7 +324,12 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     } catch {
       // Keep the local mock alert in History if the API is unavailable.
     }
-  }, [createTestAlertMutation.mutateAsync, queryClient]);
+  }, [
+    alertSoundPlayer,
+    createTestAlertMutation.mutateAsync,
+    notificationPreferences.emergencyAlerts,
+    queryClient,
+  ]);
 
   const refreshPoolStatus = useCallback(async () => {
     const result = await poolStatusQuery.refetch();
@@ -283,14 +405,16 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       alertsError: false,
       currentAlert,
       filter,
-      notifications,
+      notificationPreferences,
+      notificationBanner,
       twoStep,
       safetyNetDeviceStatus,
       responded: currentAlert?.status === 'Responded',
       refreshPoolStatus,
       refreshAlerts,
       setFilter,
-      toggleNotifications,
+      toggleNotificationPreference,
+      dismissNotificationBanner,
       toggleTwoStep,
       raiseSafetyNet,
       lowerSafetyNet,
@@ -305,12 +429,14 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       alertsQuery.isError,
       currentAlert,
       filter,
-      notifications,
+      notificationPreferences,
+      notificationBanner,
       twoStep,
       safetyNetDeviceStatus,
       refreshPoolStatus,
       refreshAlerts,
-      toggleNotifications,
+      toggleNotificationPreference,
+      dismissNotificationBanner,
       toggleTwoStep,
       raiseSafetyNet,
       lowerSafetyNet,

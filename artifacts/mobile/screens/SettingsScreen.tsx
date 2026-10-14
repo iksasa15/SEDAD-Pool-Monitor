@@ -133,9 +133,9 @@ function GroupTitle({ children }: { children: string }) {
 
 export function SettingsScreen() {
   const {
-    notifications,
+    notificationPreferences,
     twoStep,
-    toggleNotifications,
+    toggleNotificationPreference,
     toggleTwoStep,
     raiseSafetyNet,
     lowerSafetyNet,
@@ -226,11 +226,27 @@ export function SettingsScreen() {
         <View style={styles.group}>
           <GroupTitle>Preferences</GroupTitle>
           <SettingRow
-            label="Notifications"
+            label="Emergency alerts"
             icon="bell"
-            switchValue={notifications}
-            onSwitchChange={toggleNotifications}
-            onPress={toggleNotifications}
+            switchValue={notificationPreferences.emergencyAlerts}
+            onSwitchChange={() => toggleNotificationPreference('emergencyAlerts')}
+            onPress={() => toggleNotificationPreference('emergencyAlerts')}
+          />
+          <SettingRow
+            label="Safety Net updates"
+            icon="shield"
+            switchValue={notificationPreferences.safetyNetUpdates}
+            onSwitchChange={() => toggleNotificationPreference('safetyNetUpdates')}
+            onPress={() => toggleNotificationPreference('safetyNetUpdates')}
+          />
+          <SettingRow
+            label="Water condition alerts"
+            icon="droplet"
+            switchValue={notificationPreferences.waterConditionAlerts}
+            onSwitchChange={() => toggleNotificationPreference('waterConditionAlerts')}
+            onPress={() =>
+              toggleNotificationPreference('waterConditionAlerts')
+            }
           />
         </View>
 

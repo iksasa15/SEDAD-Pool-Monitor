@@ -18,6 +18,7 @@ import type { Alert, AlertUpdate, PoolStatus } from '@workspace/api-client-react
 import { mockAlertHistory, mockPoolStatus } from '@/data/mock-data';
 
 type HistoryFilter = 'All' | 'Real' | 'False alarm';
+export type SafetyNetDeviceStatus = 'Online' | 'Lowered';
 const MOCK_QUERY_REFRESH_MS = 15_000;
 const queryRetryDelay = (attemptIndex: number) =>
   Math.min(1_000 * 2 ** attemptIndex, 5_000);
@@ -70,12 +71,14 @@ type AppContextValue = {
   filter: HistoryFilter;
   notifications: boolean;
   twoStep: boolean;
+  safetyNetDeviceStatus: SafetyNetDeviceStatus;
   responded: boolean;
   refreshPoolStatus: () => Promise<boolean>;
   refreshAlerts: () => Promise<boolean>;
   setFilter: (filter: HistoryFilter) => void;
   toggleNotifications: () => void;
   toggleTwoStep: () => void;
+  triggerEmergencyAlert: () => void;
   respondToAlert: () => Promise<void>;
   reportFalseAlarm: () => Promise<void>;
 };
@@ -116,6 +119,8 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   const [filter, setFilter] = useState<HistoryFilter>('All');
   const [notifications, setNotifications] = useState(true);
   const [twoStep, setTwoStep] = useState(false);
+  const [safetyNetDeviceStatus, setSafetyNetDeviceStatus] =
+    useState<SafetyNetDeviceStatus>('Online');
 
   const toggleNotifications = useCallback(() => {
     setNotifications((value) => !value);
@@ -123,6 +128,10 @@ export function AppDataProvider({ children }: PropsWithChildren) {
 
   const toggleTwoStep = useCallback(() => {
     setTwoStep((value) => !value);
+  }, []);
+
+  const triggerEmergencyAlert = useCallback(() => {
+    setSafetyNetDeviceStatus('Lowered');
   }, []);
 
   const refreshPoolStatus = useCallback(async () => {
@@ -174,12 +183,14 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       filter,
       notifications,
       twoStep,
+      safetyNetDeviceStatus,
       responded: currentAlert?.status === 'On the way',
       refreshPoolStatus,
       refreshAlerts,
       setFilter,
       toggleNotifications,
       toggleTwoStep,
+      triggerEmergencyAlert,
       respondToAlert,
       reportFalseAlarm,
     }),
@@ -192,10 +203,12 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       filter,
       notifications,
       twoStep,
+      safetyNetDeviceStatus,
       refreshPoolStatus,
       refreshAlerts,
       toggleNotifications,
       toggleTwoStep,
+      triggerEmergencyAlert,
       respondToAlert,
       reportFalseAlarm,
     ],

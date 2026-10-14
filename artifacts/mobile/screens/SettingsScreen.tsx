@@ -132,7 +132,13 @@ function GroupTitle({ children }: { children: string }) {
 }
 
 export function SettingsScreen() {
-  const { notifications, twoStep, toggleNotifications, toggleTwoStep } = useAppData();
+  const {
+    notifications,
+    twoStep,
+    toggleNotifications,
+    toggleTwoStep,
+    safetyNetDeviceStatus,
+  } = useAppData();
   const [members, setMembers] = useState<HouseholdMember[]>(initialMembers);
   const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>(
     initialEmergencyContacts,
@@ -303,6 +309,7 @@ export function SettingsScreen() {
         dialog={dialog}
         copyFeedback={copyFeedback}
         emergencyContacts={emergencyContacts}
+        safetyNetDeviceStatus={safetyNetDeviceStatus}
         onClose={() => setDialog(null)}
         onCopyInvite={(code) => void copyInviteCode(code)}
         onAddMember={addMember}

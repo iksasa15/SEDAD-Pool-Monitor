@@ -22,6 +22,7 @@ export function EmergencyScreen() {
     alertsError,
     refreshAlerts,
     responded,
+    safetyNetDeviceStatus,
     respondToAlert,
     reportFalseAlarm,
   } = useAppData();
@@ -162,11 +163,19 @@ export function EmergencyScreen() {
         <View style={styles.safetyNet}>
           <View style={styles.netIcon}>
             <Feather name="grid" size={26} color={sedad.blue} />
-            <Feather name="arrow-up" size={14} color={sedad.blue} />
+            <Feather
+              name={safetyNetDeviceStatus === 'Lowered' ? 'arrow-down' : 'arrow-up'}
+              size={14}
+              color={sedad.blue}
+            />
           </View>
           <View style={styles.netInfo}>
             <View style={styles.netRow}>
-              <Text style={styles.netTitle}>Safety net raised</Text>
+              <Text style={styles.netTitle}>
+                {safetyNetDeviceStatus === 'Lowered'
+                  ? 'Safety net lowered'
+                  : 'Safety net raised'}
+              </Text>
               <Text style={styles.netPercent}>100%</Text>
             </View>
             <View style={styles.netTrack}>

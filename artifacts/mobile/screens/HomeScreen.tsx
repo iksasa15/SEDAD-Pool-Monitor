@@ -22,6 +22,7 @@ export function HomeScreen() {
     poolLoading,
     poolError,
     refreshPoolStatus,
+    triggerEmergencyAlert,
   } = useAppData();
   const [updated, setUpdated] = useState<string | null>(null);
 
@@ -29,7 +30,10 @@ export function HomeScreen() {
     if (await refreshPoolStatus()) setUpdated('just now');
   };
 
-  const openEmergency = () => router.push('/emergency');
+  const openEmergency = () => {
+    triggerEmergencyAlert();
+    router.push('/emergency');
+  };
 
   if (!poolStatus) {
     return (

@@ -42,6 +42,7 @@ type SettingsActionModalProps = {
   dialog: SettingsDialog | null;
   copyFeedback: 'idle' | 'copied' | 'failed';
   emergencyContacts: EmergencyContact[];
+  safetyNetDeviceStatus: 'Online' | 'Lowered';
   onClose: () => void;
   onCopyInvite: (code: string) => void;
   onAddMember: (member: MemberFormValues) => void;
@@ -86,6 +87,7 @@ export function SettingsActionModal({
   dialog,
   copyFeedback,
   emergencyContacts,
+  safetyNetDeviceStatus,
   onClose,
   onCopyInvite,
   onAddMember,
@@ -411,6 +413,39 @@ export function SettingsActionModal({
                   <View style={[styles.statusPill, styles.offlinePill]}>
                     <Text style={[styles.statusText, styles.offlineText]}>
                       Not connected
+                    </Text>
+                  </View>
+                </View>
+                <View
+                  accessible
+                  accessibilityLabel={`Safety Net, ${safetyNetDeviceStatus}`}
+                  style={styles.deviceRow}
+                  testID="connected-device-safety-net"
+                >
+                  <View style={styles.deviceLeft}>
+                    <Feather name="shield" size={17} color={sedad.blue} />
+                    <View style={styles.infoCopy}>
+                      <Text style={styles.infoTitle}>Safety Net</Text>
+                      <Text style={styles.infoMeta}>Mock pool safety device</Text>
+                    </View>
+                  </View>
+                  <View
+                    style={[
+                      styles.statusPill,
+                      safetyNetDeviceStatus === 'Online'
+                        ? styles.onlinePill
+                        : styles.loweredPill,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusText,
+                        safetyNetDeviceStatus === 'Online'
+                          ? styles.onlineText
+                          : styles.loweredText,
+                      ]}
+                    >
+                      {safetyNetDeviceStatus}
                     </Text>
                   </View>
                 </View>
@@ -926,6 +961,9 @@ const styles = StyleSheet.create({
   offlinePill: {
     backgroundColor: sedad.dangerBg,
   },
+  loweredPill: {
+    backgroundColor: sedad.warningBg,
+  },
   statusText: {
     fontSize: 9,
     fontWeight: '600',
@@ -936,6 +974,9 @@ const styles = StyleSheet.create({
   },
   offlineText: {
     color: sedad.danger,
+  },
+  loweredText: {
+    color: sedad.warning,
   },
   pressed: {
     opacity: 0.65,

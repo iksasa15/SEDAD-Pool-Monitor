@@ -54,6 +54,18 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Alert"
+  /alerts/test:
+    post:
+      operationId: createTestAlert
+      tags: [alerts]
+      summary: Create a test emergency alert
+      responses:
+        "201":
+          description: Created test alert
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
   /alerts/{id}:
     patch:
       operationId: updateAlert
@@ -151,7 +163,7 @@ components:
           description: ISO date and time when the alert occurred.
         status:
           type: string
-          enum: [Active, "On the way", Resolved, "False alarm"]
+          enum: [Active, "On the way", Responded, Resolved, "False alarm"]
         response:
           type: ["string", "null"]
           description: Responder associated with the alert, when available.
@@ -164,7 +176,7 @@ components:
       properties:
         status:
           type: string
-          enum: ["On the way", "False alarm"]
+          enum: ["On the way", Responded, "False alarm"]
         response:
           type: string
 

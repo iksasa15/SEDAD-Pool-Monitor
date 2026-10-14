@@ -1,17 +1,27 @@
 import { Router, type IRouter } from "express";
 import {
+  CreateTestAlertResponse,
   GetAlertHistoryResponse,
   UpdateAlertBody,
   UpdateAlertParams,
   UpdateAlertResponse,
 } from "@workspace/api-zod";
-import { getAlertHistory, updateAlert } from "../services/pool-data";
+import {
+  createTestAlert,
+  getAlertHistory,
+  updateAlert,
+} from "../services/pool-data";
 
 const router: IRouter = Router();
 
 router.get("/alerts", async (_req, res): Promise<void> => {
   const alerts = await getAlertHistory();
   res.json(GetAlertHistoryResponse.parse(alerts));
+});
+
+router.post("/alerts/test", async (_req, res): Promise<void> => {
+  const alert = await createTestAlert();
+  res.status(201).json(CreateTestAlertResponse.parse(alert));
 });
 
 router.patch("/alerts/:id", async (req, res): Promise<void> => {

@@ -285,6 +285,80 @@ export function useGetAlertHistory<TData = Awaited<ReturnType<typeof getAlertHis
 
 
 
+export const getCreateTestAlertUrl = () => {
+
+
+
+
+  return `/api/alerts/test`
+}
+
+/**
+ * @summary Create a test emergency alert
+ */
+export const createTestAlert = async ( options?: Parameters<typeof customFetch>[1]): Promise<Alert> => {
+
+  return customFetch<Alert>(getCreateTestAlertUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCreateTestAlertMutationKey = () => ['createTestAlert'] as const;
+
+export const getCreateTestAlertMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTestAlert>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createTestAlert>>, TError,void, TContext> => {
+
+const mutationKey = getCreateTestAlertMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createTestAlert>>, void> = () => {
+
+
+          return  createTestAlert(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateTestAlertMutationResult = NonNullable<Awaited<ReturnType<typeof createTestAlert>>>
+
+    export type CreateTestAlertMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Create a test emergency alert
+ */
+export const useCreateTestAlert = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTestAlert>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createTestAlert>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCreateTestAlertMutationOptions(options));
+    }
+
 export const getUpdateAlertUrl = (id: string,) => {
 
 

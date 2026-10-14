@@ -42,7 +42,7 @@ type SettingsActionModalProps = {
   dialog: SettingsDialog | null;
   copyFeedback: 'idle' | 'copied' | 'failed';
   emergencyContacts: EmergencyContact[];
-  safetyNetDeviceStatus: 'Online' | 'Lowered';
+  safetyNetDeviceStatus: 'Online' | 'Raised' | 'Lowered';
   onClose: () => void;
   onCopyInvite: (code: string) => void;
   onAddMember: (member: MemberFormValues) => void;
@@ -434,7 +434,7 @@ export function SettingsActionModal({
                       styles.statusPill,
                       safetyNetDeviceStatus === 'Online'
                         ? styles.onlinePill
-                        : styles.loweredPill,
+                        : styles.warningPill,
                     ]}
                   >
                     <Text
@@ -442,7 +442,7 @@ export function SettingsActionModal({
                         styles.statusText,
                         safetyNetDeviceStatus === 'Online'
                           ? styles.onlineText
-                          : styles.loweredText,
+                          : styles.warningText,
                       ]}
                     >
                       {safetyNetDeviceStatus}
@@ -961,7 +961,7 @@ const styles = StyleSheet.create({
   offlinePill: {
     backgroundColor: sedad.dangerBg,
   },
-  loweredPill: {
+  warningPill: {
     backgroundColor: sedad.warningBg,
   },
   statusText: {
@@ -975,7 +975,7 @@ const styles = StyleSheet.create({
   offlineText: {
     color: sedad.danger,
   },
-  loweredText: {
+  warningText: {
     color: sedad.warning,
   },
   pressed: {

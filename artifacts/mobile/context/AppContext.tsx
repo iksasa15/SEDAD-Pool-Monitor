@@ -12,13 +12,14 @@ import {
   getGetPoolStatusQueryKey,
   useGetAlertHistory,
   useGetPoolStatus,
+  useCreateTestAlert,
   useUpdateAlert,
 } from '@workspace/api-client-react';
 import type { Alert, AlertUpdate, PoolStatus } from '@workspace/api-client-react';
 import { mockAlertHistory, mockPoolStatus } from '@/data/mock-data';
 
 type HistoryFilter = 'All' | 'Real' | 'False alarm';
-export type SafetyNetDeviceStatus = 'Online' | 'Lowered';
+export type SafetyNetDeviceStatus = 'Online' | 'Raised' | 'Lowered';
 const MOCK_QUERY_REFRESH_MS = 15_000;
 const queryRetryDelay = (attemptIndex: number) =>
   Math.min(1_000 * 2 ** attemptIndex, 5_000);
@@ -53,7 +54,7 @@ function isAlert(value: unknown): value is Alert {
     typeof candidate.alertType === 'string' &&
     typeof candidate.riskScore === 'number' &&
     typeof candidate.time === 'string' &&
-    ['Active', 'On the way', 'Resolved', 'False alarm'].includes(
+    ['Active', 'On the way', 'Responded', 'Resolved', 'False alarm'].includes(
       String(candidate.status),
     ) &&
     (candidate.response === null || typeof candidate.response === 'string')
@@ -78,7 +79,7 @@ type AppContextValue = {
   setFilter: (filter: HistoryFilter) => void;
   toggleNotifications: () => void;
   toggleTwoStep: () => void;
-  triggerEmergencyAlert: () => void;
+  triggerEmergencyAlert: () => Promise<void>;
   respondToAlert: () => Promise<void>;
   reportFalseAlarm: () => Promise<void>;
 };
@@ -106,21 +107,40 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     },
   });
   const updateAlertMutation = useUpdateAlert();
+  const createTestAlertMutation = useCreateTestAlert();
+  const [localTestAlerts, setLocalTestAlerts] = useState<Alert[]>([]);
   const responseAlerts = Array.isArray(alertsQuery.data)
     ? alertsQuery.data.filter(isAlert)
     : [];
-  const alerts = responseAlerts.length > 0 ? responseAlerts : mockAlertHistory;
+  const storedAlerts = responseAlerts.length > 0 ? responseAlerts : mockAlertHistory;
+  const alerts = [
+    ...localTestAlerts,
+    ...storedAlerts.filter(
+      (alert) => !localTestAlerts.some((localAlert) => localAlert.id === alert.id),
+    ),
+  ];
   const poolStatus = isPoolStatus(poolStatusQuery.data)
     ? poolStatusQuery.data
     : mockPoolStatus;
   const currentAlert = alerts.find(
-    (alert) => alert.status === 'Active' || alert.status === 'On the way',
+    (alert) =>
+      alert.status === 'Active' ||
+      alert.status === 'On the way' ||
+      alert.status === 'Responded',
   );
+  const testEmergencyAlert = alerts.find(
+    (alert) => alert.alertType === 'Test Emergency Alert',
+  );
+  const safetyNetDeviceStatus: SafetyNetDeviceStatus =
+    testEmergencyAlert?.status === 'False alarm'
+      ? 'Lowered'
+      : testEmergencyAlert &&
+          ['Active', 'On the way', 'Responded'].includes(testEmergencyAlert.status)
+        ? 'Raised'
+        : 'Online';
   const [filter, setFilter] = useState<HistoryFilter>('All');
   const [notifications, setNotifications] = useState(true);
   const [twoStep, setTwoStep] = useState(false);
-  const [safetyNetDeviceStatus, setSafetyNetDeviceStatus] =
-    useState<SafetyNetDeviceStatus>('Online');
 
   const toggleNotifications = useCallback(() => {
     setNotifications((value) => !value);
@@ -130,9 +150,45 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     setTwoStep((value) => !value);
   }, []);
 
-  const triggerEmergencyAlert = useCallback(() => {
-    setSafetyNetDeviceStatus('Lowered');
-  }, []);
+  const triggerEmergencyAlert = useCallback(async () => {
+    const occurredAt = new Date();
+    const localAlert: Alert = {
+      id: `local-test-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
+      alertType: 'Test Emergency Alert',
+      riskScore: 96,
+      time: `Today · ${occurredAt.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+      })}`,
+      occurredAt: occurredAt.toISOString(),
+      status: 'Active',
+      response: null,
+      category: 'Safety test',
+    };
+
+    setLocalTestAlerts((current) => [localAlert, ...current]);
+
+    try {
+      const savedAlert = await createTestAlertMutation.mutateAsync();
+      setLocalTestAlerts((current) =>
+        current.filter((alert) => alert.id !== localAlert.id),
+      );
+      queryClient.setQueryData<Alert[]>(
+        getGetAlertHistoryQueryKey(),
+        (current) => [
+          savedAlert,
+          ...(Array.isArray(current)
+            ? current.filter((alert) => alert.id !== savedAlert.id)
+            : []),
+        ],
+      );
+      void queryClient.invalidateQueries({
+        queryKey: getGetAlertHistoryQueryKey(),
+      });
+    } catch {
+      // Keep the local mock alert in History if the API is unavailable.
+    }
+  }, [createTestAlertMutation.mutateAsync, queryClient]);
 
   const refreshPoolStatus = useCallback(async () => {
     const result = await poolStatusQuery.refetch();
@@ -150,19 +206,46 @@ export function AppDataProvider({ children }: PropsWithChildren) {
         throw new Error('There is no active alert to update.');
       }
 
-      await updateAlertMutation.mutateAsync({
-        id: currentAlert.id,
-        data: update,
-      });
-      await queryClient.invalidateQueries({
-        queryKey: getGetAlertHistoryQueryKey(),
-      });
+      try {
+        const updatedAlert = await updateAlertMutation.mutateAsync({
+          id: currentAlert.id,
+          data: update,
+        });
+        setLocalTestAlerts((current) =>
+          current.filter((alert) => alert.id !== currentAlert.id),
+        );
+        queryClient.setQueryData<Alert[]>(
+          getGetAlertHistoryQueryKey(),
+          (current) =>
+            Array.isArray(current)
+              ? current.map((alert) =>
+                  alert.id === updatedAlert.id ? updatedAlert : alert,
+                )
+              : [updatedAlert],
+        );
+        void queryClient.invalidateQueries({
+          queryKey: getGetAlertHistoryQueryKey(),
+        });
+      } catch (error) {
+        const localAlert = localTestAlerts.find(
+          (alert) => alert.id === currentAlert.id,
+        );
+        if (!localAlert) throw error;
+
+        setLocalTestAlerts((current) =>
+          current.map((alert) =>
+            alert.id === currentAlert.id
+              ? { ...alert, status: update.status, response: update.response }
+              : alert,
+          ),
+        );
+      }
     },
-    [currentAlert, queryClient, updateAlertMutation],
+    [currentAlert, localTestAlerts, queryClient, updateAlertMutation],
   );
 
   const respondToAlert = useCallback(
-    () => updateCurrentAlert({ status: 'On the way', response: 'Sara' }),
+    () => updateCurrentAlert({ status: 'Responded', response: 'Sara' }),
     [updateCurrentAlert],
   );
 
@@ -184,7 +267,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       notifications,
       twoStep,
       safetyNetDeviceStatus,
-      responded: currentAlert?.status === 'On the way',
+      responded: currentAlert?.status === 'Responded',
       refreshPoolStatus,
       refreshAlerts,
       setFilter,

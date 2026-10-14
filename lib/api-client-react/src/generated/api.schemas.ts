@@ -71,6 +71,7 @@ export type AlertStatus = typeof AlertStatus[keyof typeof AlertStatus];
 export const AlertStatus = {
   Active: 'Active',
   On_the_way: 'On the way',
+  Responded: 'Responded',
   Resolved: 'Resolved',
   False_alarm: 'False alarm',
 } as const;
@@ -102,6 +103,7 @@ export type AlertUpdateStatus = typeof AlertUpdateStatus[keyof typeof AlertUpdat
 
 export const AlertUpdateStatus = {
   On_the_way: 'On the way',
+  Responded: 'Responded',
   False_alarm: 'False alarm',
 } as const;
 

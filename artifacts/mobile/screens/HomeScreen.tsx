@@ -23,6 +23,7 @@ export function HomeScreen() {
     poolError,
     refreshPoolStatus,
     triggerEmergencyAlert,
+    safetyNetDeviceStatus,
   } = useAppData();
   const [updated, setUpdated] = useState<string | null>(null);
 
@@ -30,8 +31,8 @@ export function HomeScreen() {
     if (await refreshPoolStatus()) setUpdated('just now');
   };
 
-  const openEmergency = () => {
-    triggerEmergencyAlert();
+  const openEmergency = async () => {
+    await triggerEmergencyAlert();
     router.push('/emergency');
   };
 
@@ -72,7 +73,7 @@ export function HomeScreen() {
     ],
     [
       { label: 'Camera status', value: reading.cameraStatus, icon: 'camera' },
-      { label: 'Safety net status', value: reading.safetyNetStatus, icon: 'shield' },
+      { label: 'Safety net status', value: safetyNetDeviceStatus, icon: 'shield' },
     ],
   ] as const;
 
@@ -154,12 +155,13 @@ export function HomeScreen() {
           </View>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Test Emergency Alert"
             onPress={openEmergency}
             testID="open-emergency-alert"
             style={({ pressed }) => [styles.emergencyLink, pressed && styles.pressed]}
           >
             <Feather name="alert-triangle" size={14} color={sedad.danger} />
-            <Text style={styles.emergencyLinkText}>Emergency Alert</Text>
+            <Text style={styles.emergencyLinkText}>Test Emergency Alert</Text>
           </Pressable>
         </View>
 

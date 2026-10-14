@@ -1,4 +1,5 @@
 import { desc, eq } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
 import type { Alert, AlertUpdate, PoolStatus } from "@workspace/api-zod";
 import {
   db,
@@ -97,6 +98,7 @@ const mockAlertRows: NewPoolAlert[] = [
 const alertStatuses: Alert["status"][] = [
   "Active",
   "On the way",
+  "Responded",
   "Resolved",
   "False alarm",
 ];
@@ -168,6 +170,28 @@ export async function getCurrentPoolStatus(): Promise<PoolStatus> {
 export async function getAlertHistory(): Promise<Alert[]> {
   const rows = await ensureAlertRows();
   return rows.map(toApiAlert);
+}
+
+export async function createTestAlert(): Promise<Alert> {
+  await ensureAlertRows();
+  const [createdRow] = await db
+    .insert(poolAlerts)
+    .values({
+      id: `test-${randomUUID()}`,
+      alertType: "Test Emergency Alert",
+      occurredAt: new Date(),
+      riskScore: 96,
+      status: "Active",
+      responder: null,
+      category: "Safety test",
+    })
+    .returning();
+
+  if (!createdRow) {
+    throw new Error("The test emergency alert could not be saved.");
+  }
+
+  return toApiAlert(createdRow);
 }
 
 export async function updateAlert(

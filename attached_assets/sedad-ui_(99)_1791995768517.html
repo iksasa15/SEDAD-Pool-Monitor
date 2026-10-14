@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SEDAD — A little more peace of mind</title>
+    <style>
+      /* Design tokens */
+      :root {
+        --paper: #f6f7f4;
+        --white: #fff;
+        --ink: #263c43;
+        --muted: #718184;
+        --line: #e0e7e5;
+        --blue: #3d6473;
+        --navy: #152f46;
+        --navy-line: #354d61;
+        --navy-text: #c7d7e2;
+        --wash: #eaf0f1;
+        --safe: #36725b;
+        --safe-bg: #edf4ef;
+        --warning: #986921;
+        --warning-bg: #faf2e3;
+        --danger: #821f37;
+        --danger-soft: #a94b5e;
+        --danger-bg: #f8eaed;
+        --water: #abcbd0;
+        --tile: #dce8e7;
+        --skin: #bf967e;
+        --s1: 4px;
+        --s2: 8px;
+        --s3: 12px;
+        --s4: 16px;
+        --s5: 20px;
+        --s6: 24px;
+        --s7: 32px;
+        --s8: 40px;
+        --r: 20px;
+        --small-r: 12px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          14px/1.45 "Avenir Next",
+          "Segoe UI",
+          sans-serif;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: wait;
+        opacity: 0.65;
+      }
+      button,
+      input,
+      select {
+        outline-offset: 4px;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--blue);
+      }
+      button {
+        border: 0;
+        color: inherit;
+        background: none;
+      }
+      svg {
+        width: 22px;
+        height: 22px;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex-shrink: 0;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 29px;
+        font-weight: 550;
+        letter-spacing: -1px;
+        line-height: 1.2;
+      }
+      h2 {
+        font-size: 21px;
+        font-weight: 550;
+        letter-spacing: -0.5px;
+      }
+      h3 {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .tiny {
+        font-size: 11px;
+      }
+      .small {
+        font-size: 12px;
+      }
+      .eyebrow {
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        font-size: 10px;
+        font-weight: 650;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+      }
+      .between {
+        justify-content: space-between;
+      }
+      .stack {
+        display: grid;
+        gap: var(--s3);
+      }
+      .desktop-head {
+        max-width: 1200px;
+        margin: auto;
+        padding: var(--s7) var(--s7) var(--s5);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .desktop-title {
+        font-size: 17px;
+        letter-spacing: 4px;
+        font-weight: 650;
+      }
+      .desktop-head p {
+        font-size: 11px;
+        margin-top: var(--s1);
+        color: var(--muted);
+      }
+      .page-tabs,
+      .segmented {
+        display: flex;
+        padding: var(--s1);
+        border-radius: var(--small-r);
+        background: var(--wash);
+        gap: var(--s1);
+      }
+      .page-tabs button,
+      .segmented button {
+        padding: var(--s2) var(--s3);
+        border-radius: 9px;
+        font-size: 12px;
+        flex: 1;
+        white-space: nowrap;
+      }
+      .selected {
+        background: var(--white) !important;
+        color: var(--ink) !important;
+      }
+      .workspace {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        gap: 64px;
+        padding: var(--s5) var(--s6) var(--s8);
+      }
+      .intro {
+        width: 240px;
+        padding-top: 100px;
+      }
+      .intro h2 {
+        font-size: 36px;
+        line-height: 1.15;
+        letter-spacing: -1.4px;
+        font-weight: 450;
+        margin: var(--s4) 0;
+      }
+      .intro p {
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.8;
+      }
+      .intro .index {
+        margin-top: var(--s8);
+        padding-top: var(--s5);
+        border-top: 1px solid var(--line);
+      }
+      /* Phone frame */
+      .phone {
+        width: 390px;
+        height: 844px;
+        min-width: 390px;
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: 42px;
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+      }
+      .system {
+        height: 52px;
+        flex-shrink: 0;
+        padding: var(--s4) var(--s6) 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .island {
+        position: absolute;
+        top: 13px;
+        left: 147px;
+        width: 96px;
+        height: 24px;
+        border-radius: 20px;
+        background: var(--ink);
+      }
+      .system .signal {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .system svg {
+        width: 15px;
+        height: 15px;
+      }
+      .screen {
+        padding: var(--s5) var(--s6) var(--s3);
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: var(--s5);
+      }
+      .topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--wash);
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 650;
+      }
+      .pool-title {
+        font-size: 12px;
+        margin-top: var(--s2);
+        color: var(--muted);
+      }
+      .dot {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--safe);
+        margin-right: 5px;
+      }
+      .dot.off {
+        background: var(--muted);
+      }
+      /* Bottom navigation */
+      nav {
+        height: 78px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: flex-start;
+        padding: var(--s2) var(--s3) var(--s4);
+        border-top: 1px solid var(--line);
+        background: var(--white);
+      }
+      nav button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        flex: 1;
+        font-size: 10px;
+        color: var(--muted);
+        padding: var(--s2) 0;
+        position: relative;
+      }
+      nav button.active {
+        color: var(--blue);
+        font-weight: 650;
+      }
+      nav button.active:before {
+        content: "";
+        position: absolute;
+        top: 0;
+        height: 2px;
+        width: 19px;
+        background: var(--blue);
+        border-radius: 2px;
+      }
+      .home {
+        gap: var(--s2);
+      }
+      .home .status-card > .link {
+        padding: var(--s1) 0;
+      }
+      .home .status-card {
+        padding: var(--s4) var(--s5);
+      }
+      .home .gauge {
+        height: 120px;
+        margin-top: var(--s2);
+      }
+      .home .status-icon {
+        width: 30px;
+        height: 30px;
+      }
+      .home .status-title {
+        margin-top: 0;
+      }
+      .home .measurement .label {
+        min-height: 28px;
+      }
+      .home-indicator {
+        height: 4px;
+        width: 112px;
+        border-radius: 5px;
+        background: currentColor;
+        opacity: 0.2;
+        position: absolute;
+        bottom: 7px;
+        left: 139px;
+      }
+      .primary,
+      .secondary,
+      .danger-button {
+        border-radius: var(--small-r);
+        padding: 14px var(--s4);
+        font-weight: 600;
+        width: 100%;
+        min-height: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--s2);
+      }
+      .primary {
+        background: var(--blue);
+        color: var(--white);
+      }
+      .secondary {
+        border: 1px solid var(--line);
+        background: var(--white);
+      }
+      .link {
+        color: var(--blue);
+        font-size: 12px;
+        padding: var(--s2) 0;
+      }
+      .pill {
+        border-radius: 20px;
+        display: inline-flex;
+        align-items: center;
+        gap: var(--s1);
+        padding: 5px var(--s2);
+        font-size: 10px;
+        font-weight: 600;
+        background: var(--wash);
+      }
+      .safe {
+        color: var(--safe);
+        background: var(--safe-bg);
+      }
+      .warning {
+        color: var(--warning);
+        background: var(--warning-bg);
+      }
+      .danger {
+        color: var(--danger);
+        background: var(--danger-bg);
+      }
+      /* Home status card */
+      .status-card {
+        border-radius: var(--r);
+        padding: var(--s5);
+        position: relative;
+      }
+      .status-title {
+        font-size: 34px;
+        letter-spacing: -1px;
+        margin-top: var(--s2);
+        line-height: 1.2;
+        font-weight: 500;
+      }
+      .status-card p {
+        font-size: 12px;
+        margin-top: var(--s2);
+      }
+      .status-icon {
+        width: 37px;
+        height: 37px;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+      }
+      .gauge {
+        height: 130px;
+        position: relative;
+        margin: var(--s3) auto 0;
+        width: 230px;
+        text-align: center;
+      }
+      .gauge svg {
+        width: 230px;
+        height: 125px;
+        stroke-width: 8px;
+      }
+      .gauge .track {
+        stroke: currentColor;
+        opacity: 0.14;
+      }
+      .gauge .arc {
+        stroke: currentColor;
+        stroke-dasharray: 283;
+        stroke-dashoffset: calc(283 - var(--score) * 2.83);
+      }
+      .gauge-number {
+        position: absolute;
+        top: 42px;
+        left: 0;
+        right: 0;
+        font-size: 39px;
+        font-weight: 450;
+        letter-spacing: -1px;
+        line-height: 1.15;
+      }
+      .gauge-number small {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.5px;
+        margin-top: var(--s1);
+      }
+      .gauge-limits {
+        display: flex;
+        justify-content: space-between;
+        margin: -13px 18px 0;
+        font-size: 9px;
+        opacity: 0.8;
+      }
+      .update {
+        border-top: 1px solid currentColor;
+        padding-top: var(--s3);
+        margin-top: var(--s2);
+        font-size: 10px;
+        border-color: color-mix(in srgb, currentColor 18%, transparent);
+      }
+      .refresh {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10px;
+      }
+      .refresh svg {
+        width: 13px;
+        height: 13px;
+      }
+      .spin {
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      /* Measurements */
+      .measurement-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--s2);
+        margin-top: var(--s3);
+      }
+      .measurement {
+        padding: var(--s3) 9px;
+        border: 1px solid var(--line);
+        border-radius: var(--small-r);
+      }
+      .measurement svg {
+        width: 20px;
+        color: var(--blue);
+        margin-bottom: var(--s2);
+      }
+      .measurement .label {
+        font-size: 10px;
+        line-height: 1.4;
+        min-height: 28px;
+        color: var(--muted);
+      }
+      .measurement strong {
+        font-size: 20px;
+        font-weight: 550;
+        display: block;
+        margin: var(--s1) 0;
+      }
+      .measurement strong small {
+        font-size: 12px;
+      }
+      .measurement-caption {
+        font-size: 9px;
+        color: var(--muted);
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
+      .mineral-bar {
+        display: flex;
+        gap: 3px;
+        margin: 6px 0;
+      }
+      .mineral-bar i {
+        height: 3px;
+        flex: 1;
+        background: var(--line);
+        border-radius: 3px;
+      }
+      .mineral-bar i.on {
+        background: var(--blue);
+      }
+      .notice {
+        display: flex;
+        align-items: center;
+        gap: var(--s2);
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .notice svg {
+        width: 16px;
+        height: 16px;
+      }
+      .status-picker {
+        margin-top: auto;
+      }
+      .status-picker .eyebrow {
+        color: var(--muted);
+        margin-bottom: var(--s2);
+        font-size: 8px;
+      }
+      .status-picker .segmented {
+        background: var(--paper);
+      }
+      .phone:has(.screen.splash) {
+        background: var(--navy);
+        border-color: var(--navy);
+        color: var(--white);
+      }
+      .phone:has(.screen.splash) .island { background: var(--navy-line); }
+      .phone:has(.screen.splash) nav { background: var(--navy); border-color: var(--navy-line); }
+      .phone:has(.screen.splash) nav button,
+      .splash .tagline { color: var(--navy-text); }
+      .splash .brand-mark { color: var(--white); }
+      .splash .loading i { background: var(--navy-text); }
+      /* Splash screen */
+      .splash {
+        align-items: center;
+        justify-content: center;
+        padding-bottom: 90px;
+        gap: var(--s5);
+      }
+      .brand-mark {
+        width: 82px;
+        height: 82px;
+        stroke-width: 2.2;
+        color: var(--blue);
+      }
+      .brand-word {
+        font-size: 34px;
+        font-weight: 500;
+        letter-spacing: 9px;
+        margin-left: 9px;
+      }
+      .tagline {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .loading {
+        position: absolute;
+        bottom: 90px;
+        display: flex;
+        gap: 6px;
+      }
+      .loading i {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--blue);
+        animation: pulse 1.5s ease-in-out infinite;
+      }
+      .loading i:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      .loading i:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.35;
+          transform: scale(0.92);
+        }
+      }
+      /* Login screen */
+      .login {
+        padding-top: var(--s6);
+        gap: var(--s4);
+      }
+      .login .intro-copy {
+        line-height: 1.7;
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: var(--s3);
+      }
+      .field {
+        display: grid;
+        gap: 7px;
+        text-align: left;
+        font-size: 11px;
+        font-weight: 550;
+      }
+      .field input,
+      .field select {
+        width: 100%;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: var(--small-r);
+        height: 47px;
+        padding: var(--s3);
+        color: var(--ink);
+        font-size: 13px;
+      }
+      .password-wrap {
+        position: relative;
+      }
+      .password-wrap input {
+        padding-right: 48px;
+      }
+      .password-wrap button {
+        position: absolute;
+        right: 6px;
+        top: 5px;
+        padding: var(--s2);
+      }
+      .password-wrap svg {
+        width: 18px;
+        height: 18px;
+      }
+      .login-footer {
+        text-align: center;
+        margin-top: auto;
+        margin-bottom: var(--s4);
+      }
+      .rule {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        color: var(--muted);
+        font-size: 10px;
+      }
+      .rule:before,
+      .rule:after {
+        content: "";
+        height: 1px;
+        background: var(--line);
+        flex: 1;
+      }
+      /* Camera scene */
+      .scene {
+        background: var(--tile);
+        border-radius: var(--r);
+        position: relative;
+        overflow: hidden;
+        min-height: 170px;
+      }
+      .scene svg.pool-art {
+        width: 100%;
+        height: 100%;
+        display: block;
+        stroke: none;
+      }
+      .live-scene {
+        height: 454px;
+        flex-shrink: 0;
+      }
+      .scene-top {
+        position: absolute;
+        top: var(--s3);
+        left: var(--s3);
+        right: var(--s3);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .scene-top .pill {
+        background: var(--white);
+        color: var(--ink);
+        font-size: 9px;
+      }
+      .expand {
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        background: var(--white);
+        color: var(--ink);
+        display: grid;
+        place-items: center;
+      }
+      .expand svg {
+        width: 16px;
+        height: 16px;
+      }
+      .scene-bottom {
+        position: absolute;
+        bottom: var(--s3);
+        left: var(--s3);
+        font-size: 8px;
+        letter-spacing: 1px;
+        background: var(--white);
+        padding: 5px var(--s2);
+        border-radius: 6px;
+        color: var(--ink);
+      }
+      .detection {
+        position: absolute;
+        width: 21%;
+        height: 20%;
+        left: 26%;
+        top: 30%;
+        border: 1px solid var(--safe);
+        border-radius: 5px;
+        animation: drift 5s ease-in-out infinite alternate;
+      }
+      .detection.second {
+        left: 57%;
+        top: 58%;
+        animation-delay: -2s;
+      }
+      .detection span {
+        position: absolute;
+        top: -16px;
+        left: -1px;
+        color: var(--white);
+        background: var(--safe);
+        font-size: 7px;
+        white-space: nowrap;
+        padding: 2px 4px;
+        border-radius: 3px;
+      }
+      .detection.alert-box {
+        border-color: var(--danger);
+      }
+      .detection.alert-box span {
+        background: var(--danger);
+      }
+      @keyframes drift {
+        to {
+          transform: translate(3px, 5px);
+        }
+      }
+      .offline {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: var(--s4);
+        height: 100%;
+        text-align: center;
+        background: var(--wash);
+        color: var(--ink);
+        padding: var(--s6);
+      }
+      .offline p {
+        max-width: 220px;
+        font-size: 16px;
+      }
+      .offline .primary {
+        width: 130px;
+      }
+      .emergency-phone {
+        background: var(--danger);
+        color: var(--white);
+        border-color: var(--danger);
+      }
+      .emergency-phone .island {
+        background: var(--white);
+        opacity: 0.2;
+      }
+      .emergency-phone nav {
+        background: var(--danger);
+        border-color: var(--danger-soft);
+      }
+      .emergency-phone nav button {
+        color: var(--white);
+        opacity: 0.8;
+      }
+      .emergency-phone nav button.active:before {
+        background: var(--white);
+      }
+      /* Emergency screen */
+      .emergency {
+        gap: var(--s3);
+        padding-top: var(--s2);
+      }
+      .alert-heading {
+        text-align: center;
+      }
+      .alert-icon {
+        width: 52px;
+        height: 52px;
+        margin: 0 auto var(--s3);
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--danger-soft);
+        border-radius: 50%;
+        animation: pulse 2.5s ease-in-out infinite;
+      }
+      .alert-icon svg {
+        width: 28px;
+        height: 28px;
+      }
+      .alert-heading h1 {
+        font-size: 29px;
+        line-height: 1.15;
+        max-width: 310px;
+        margin: auto;
+      }
+      .alert-heading p {
+        font-size: 13px;
+        margin-top: var(--s2);
+        opacity: 0.8;
+      }
+      .alert-data {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: var(--s2);
+        margin-top: var(--s1);
+      }
+      .alert-data div {
+        border: 1px solid var(--danger-soft);
+        border-radius: var(--small-r);
+        padding: var(--s3);
+      }
+      .alert-data small {
+        display: block;
+        opacity: 0.75;
+        font-size: 10px;
+      }
+      .alert-data strong {
+        font-size: 22px;
+        font-weight: 500;
+      }
+      .alert-data strong span {
+        font-size: 12px;
+        opacity: 0.7;
+      }
+      .emergency .scene {
+        height: 176px;
+        flex-shrink: 0;
+        min-height: 176px;
+        border-radius: var(--small-r);
+      }
+      .emergency .primary {
+        background: var(--white);
+        color: var(--danger);
+        font-size: 13px;
+        min-height: 54px;
+      }
+      .emergency .secondary {
+        background: transparent;
+        color: var(--white);
+        border-color: var(--danger-soft);
+        min-height: 43px;
+        padding: 10px;
+      }
+      .emergency .false-button {
+        color: var(--white);
+        width: 100%;
+        font-size: 12px;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        padding: var(--s2);
+      }
+      /* Event log */
+      .event-list {
+        display: grid;
+        gap: var(--s3);
+      }
+      .event {
+        border: 1px solid var(--line);
+        border-radius: var(--small-r);
+        padding: var(--s3);
+      }
+      .event h3 {
+        font-size: 13px;
+      }
+      .event p {
+        font-size: 10px;
+        color: var(--muted);
+        margin-top: var(--s1);
+      }
+      .event-foot {
+        display: flex;
+        justify-content: space-between;
+        font-size: 10px;
+        margin-top: var(--s3);
+        padding-top: var(--s2);
+        border-top: 1px solid var(--line);
+      }
+      .event .pill {
+        font-size: 8px;
+      }
+      .history .segmented button {
+        padding: 7px var(--s2);
+      }
+      .empty {
+        margin: auto;
+        text-align: center;
+        color: var(--muted);
+      }
+      .empty svg {
+        width: 44px;
+        height: 44px;
+        margin-bottom: var(--s4);
+      }
+      /* Settings screen */
+      .settings {
+        gap: var(--s3);
+        padding-top: var(--s3);
+      }
+      .settings-group h3 {
+        font-size: 9px;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 0 0 var(--s1);
+      }
+      .setting-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--s2);
+        min-height: 36px;
+        width: 100%;
+        text-align: left;
+        font-size: 12px;
+        border-bottom: 1px solid var(--line);
+        padding: 7px 0;
+      }
+      .setting-row svg {
+        width: 16px;
+        height: 16px;
+        color: var(--muted);
+      }
+      .setting-row .row {
+        gap: var(--s3);
+      }
+      .setting-row small {
+        color: var(--muted);
+        font-size: 10px;
+      }
+      .switch {
+        width: 32px;
+        height: 19px;
+        border-radius: 15px;
+        background: var(--line);
+        padding: 3px;
+        display: flex;
+        align-items: center;
+      }
+      .switch:after {
+        content: "";
+        height: 13px;
+        width: 13px;
+        background: var(--white);
+        border-radius: 50%;
+      }
+      .switch.on {
+        background: var(--blue);
+        justify-content: flex-end;
+      }
+      .member {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        padding: 5px 0;
+      }
+      .member small {
+        color: var(--muted);
+      }
+      .member button {
+        font-size: 10px;
+        color: var(--muted);
+        padding: 4px;
+      }
+      .settings .note {
+        font-size: 9px;
+        color: var(--muted);
+        margin-top: var(--s2);
+      }
+      /* Controls */
+      .control-panel {
+        width: 238px;
+        margin-top: 100px;
+        border: 1px solid var(--line);
+        border-radius: var(--r);
+        padding: var(--s5);
+        background: var(--white);
+      }
+      .control-panel h3 {
+        font-size: 13px;
+      }
+      .control-panel > p {
+        font-size: 10px;
+        color: var(--muted);
+        margin: var(--s1) 0 var(--s5);
+      }
+      .control-panel label {
+        display: block;
+        font-size: 10px;
+        margin-bottom: var(--s2);
+        color: var(--muted);
+      }
+      .control-panel .control {
+        margin: var(--s4) 0;
+      }
+      .control-panel .segmented button {
+        font-size: 10px;
+        padding: 7px 4px;
+      }
+      .control-panel select,
+      .control-panel input[type="number"] {
+        width: 100%;
+        padding: var(--s2);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--paper);
+        color: var(--ink);
+      }
+      .control-panel .secondary {
+        font-size: 11px;
+        min-height: 37px;
+        padding: var(--s2);
+      }
+      .control-panel .row {
+        font-size: 11px;
+      }
+      .control-panel .footnote {
+        font-size: 9px;
+        line-height: 1.6;
+        color: var(--muted);
+        margin-top: var(--s4);
+      }
+      /* Dialog overlays */
+      .overlay {
+        position: absolute;
+        inset: 52px 0 78px;
+        background: color-mix(in srgb, var(--ink) 30%, transparent);
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: var(--s5);
+      }
+      .modal {
+        width: 100%;
+        background: var(--white);
+        color: var(--ink);
+        border-radius: var(--r);
+        padding: var(--s6);
+        display: grid;
+        gap: var(--s4);
+        max-height: 100%;
+        overflow: auto;
+      }
+      .modal h2 {
+        font-size: 23px;
+      }
+      .modal p {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.7;
+      }
+      .modal .close {
+        padding: 0;
+        width: 28px;
+        height: 28px;
+      }
+      .modal .close svg {
+        width: 18px;
+      }
+      .modal .scene {
+        height: 390px;
+      }
+      .overlay.fullscreen {
+        padding: 0;
+      }
+      .fullscreen .modal {
+        height: 100%;
+        border-radius: 0;
+        display: flex;
+        flex-direction: column;
+        padding: var(--s4);
+      }
+      .fullscreen .scene {
+        flex: 1;
+        min-height: 0;
+        height: auto;
+      }
+      .modal.calling {
+        text-align: center;
+        padding: var(--s8) var(--s6);
+      }
+      .calling .call-orb {
+        margin: auto;
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        background: var(--wash);
+        display: grid;
+        place-items: center;
+        animation: pulse 2s infinite;
+      }
+      .danger-button {
+        background: var(--danger);
+        color: var(--white);
+      }
+      .code {
+        letter-spacing: 8px;
+        text-align: center;
+        padding: var(--s4);
+        font-size: 30px;
+        background: var(--paper);
+        border-radius: var(--small-r);
+      }
+      .toast {
+        position: absolute;
+        bottom: 87px;
+        left: var(--s5);
+        right: var(--s5);
+        padding: var(--s3);
+        background: var(--ink);
+        color: var(--white);
+        font-size: 11px;
+        text-align: center;
+        border-radius: var(--small-r);
+        z-index: 20;
+      }
+      /* Screens overview */
+      .overview {
+        display: none;
+        padding: var(--s6) var(--s7) var(--s8);
+      }
+      .overview-head {
+        max-width: 1200px;
+        margin: 0 auto var(--s7);
+      }
+      .overview-head h1 {
+        font-size: 34px;
+      }
+      .overview-head p {
+        margin-top: var(--s2);
+        color: var(--muted);
+      }
+      .screen-strip {
+        display: flex;
+        gap: var(--s6);
+        overflow-x: auto;
+        padding-bottom: var(--s6);
+      }
+      .screen-tile {
+        flex: 0 0 312px;
+      }
+      .screen-tile > p {
+        margin-bottom: var(--s3);
+        font-size: 11px;
+        letter-spacing: 1px;
+      }
+      .mini-wrap {
+        width: 312px;
+        height: 676px;
+        position: relative;
+      }
+      .mini-wrap .phone {
+        transform: scale(0.8);
+        transform-origin: top left;
+        pointer-events: none;
+      }
+      .logo-sheet {
+        margin-top: var(--s7);
+        padding: var(--s6);
+        border: 1px solid var(--line);
+        background: var(--white);
+        border-radius: var(--r);
+      }
+      .logo-variants {
+        display: flex;
+        justify-content: space-around;
+        gap: var(--s5);
+        margin-top: var(--s6);
+        flex-wrap: wrap;
+      }
+      .logo-variant {
+        min-width: 130px;
+        text-align: center;
+      }
+      .logo-reference {
+        height: 104px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--s3);
+      }
+      .logo-reference .brand-mark {
+        width: 56px;
+        height: 56px;
+      }
+      .logo-reference .brand-word {
+        font-size: 20px;
+        letter-spacing: 5px;
+      }
+      .logo-variant small {
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .app-icon {
+        width: 72px;
+        height: 72px;
+        border-radius: 19px;
+        background: var(--wash);
+        display: grid;
+        place-items: center;
+      }
+      .overview .caption {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: var(--s5);
+      }
+      @media (max-width: 1150px) {
+        .intro {
+          display: none;
+        }
+        .workspace {
+          gap: var(--s7);
+        }
+      }
+      @media (max-width: 720px) {
+        .desktop-head {
+          padding: var(--s5) var(--s4);
+        }
+        .desktop-head p {
+          display: none;
+        }
+        .workspace {
+          flex-direction: column;
+          align-items: center;
+          padding: var(--s2) 0 var(--s6);
+          gap: var(--s5);
+        }
+        .control-panel {
+          margin-top: 0;
+          width: 390px;
+          max-width: 100%;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: var(--s2) var(--s4);
+        }
+        .control-panel > p,
+        .control-panel h3,
+        .control-panel .footnote {
+          grid-column: 1/-1;
+        }
+        .control-panel .control {
+          margin: var(--s1) 0;
+        }
+        .overview {
+          padding: var(--s5) var(--s4);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *:before,
+        *:after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+      .emergency .offline { padding: var(--s2); gap: var(--s1); }
+      .emergency .offline p { font-size: 12px; }
+      .emergency .offline .primary { min-height: 30px; padding: var(--s1) var(--s3); }
+      .emergency .offline small { font-size: 9px; }
+      /* Component: social sign-in; local simulation, no external providers. */
+      :root {
+        --google-blue: #4285f4;
+        --google-green: #34a853;
+        --google-yellow: #fbbc05;
+        --google-red: #ea4335;
+      }
+      .social-signin { display: grid; gap: var(--s2); }
+      .social-signin .rule { margin-bottom: var(--s1); }
+      .social-signin .secondary { min-height: 44px; padding: var(--s3) var(--s4); font-size: 12px; }
+      .social-logo { width: 18px; height: 18px; stroke: none; }
+      /* Overlays retain the full usable height on screens without navigation. */
+      .phone:not(:has(nav)) .overlay { bottom: var(--s4); }
+      .phone:not(:has(nav)) .toast { bottom: var(--s6); }
+      /* Everyday app layout: controls stay in the product workflow. */
+      .home { gap: var(--s4); }
+      .home > .notice { margin-top: auto; margin-bottom: var(--s3); }
+      .login { padding-top: var(--s8); gap: var(--s6); }
+
+      /* SCREEN: Home — camera first, compact risk and sensor summaries. */
+      .home.home-camera { padding: var(--s2) var(--s5) var(--s3); gap: var(--s3); }
+      .home-video { height: 330px; min-height:330px; flex-shrink:0; }
+      .home .compact-status { padding:var(--s3) var(--s4); }
+      .compact-status .eyebrow { font-size:8px; }
+      .home .compact-status .status-title { font-size:25px; margin:0; }
+      .compact-status p { margin-top:var(--s1); font-size:11px; }
+      .compact-risk { width:90px; text-align:right; }
+      .compact-risk strong { font-size:26px; font-weight:500; line-height:1; }
+      .compact-risk strong small { font-size:10px; margin-left:var(--s1); }
+      .compact-risk>span { display:block;font-size:9px;margin-top:var(--s1); }
+      .risk-track { height:3px; background:color-mix(in srgb,currentColor 15%,transparent); margin-top:var(--s1);border-radius:3px; }
+      .risk-track i { display:block;height:100%;background:currentColor;border-radius:3px; }
+      .compact-status .update { padding-top:var(--s2);margin-top:var(--s2); }
+      .home .compact-status>.link { font-size:11px; padding:var(--s1) 0 0; }
+      .home-measurements .measurement-grid { margin-top:var(--s2); }
+      .home-measurements .measurement { padding:var(--s2); }
+      .home-measurements .measurement svg { height:16px;width:16px;margin-bottom:var(--s1); }
+      .home-measurements .measurement .label { font-size:9px;min-height:26px; }
+      .home-measurements .measurement strong { font-size:18px;margin:0; }
+      .home-measurements .measurement:last-child strong { font-size:14px; }
+      .home-measurements .mineral-bar { margin:var(--s1) 0 0; }
+      /* SCREEN: Emergency — light surfaces, crimson reserved for urgent actions. */
+      .emergency-phone { background:var(--white);color:var(--ink);border-color:var(--line); }
+      .emergency-phone .island { background:var(--ink);opacity:1; }
+      .emergency { gap:var(--s3);padding:var(--s2) var(--s5) var(--s5); }
+      .emergency>.row .eyebrow { font-size:9px; }
+      .alert-icon { color:var(--danger);border-color:var(--danger-bg);background:var(--danger-bg);width:44px;height:44px;margin-bottom:var(--s2); }
+      .alert-heading h1 { color:var(--danger);font-size:27px; }
+      .alert-heading p { color:var(--muted);opacity:1;font-size:12px; }
+      .alert-data { margin-top:0; }
+      .alert-data>div { border-color:var(--line);background:var(--paper);padding:var(--s2) var(--s3); }
+      .alert-data .risk-data strong { color:var(--danger); }
+      .alert-data strong { font-size:20px; }
+      .emergency .scene { height:154px;min-height:154px; }
+      .emergency-actions { display:grid;gap:var(--s2); }
+      .emergency .primary { background:var(--danger);color:var(--white);min-height:50px; }
+      .emergency .secondary { color:var(--ink);background:var(--white);border-color:var(--line);min-height:42px; }
+      .emergency .false-button { text-decoration:none;color:var(--ink);border:1px solid var(--blue);font-weight:600;padding:var(--s2); }
+      .false-note { text-align:center;font-size:10px;color:var(--muted);margin-top:calc(-1 * var(--s1)); }
+      .safety-net { display:flex;gap:var(--s3);align-items:center;padding:var(--s3);border:1px solid var(--line);border-radius:var(--small-r);background:var(--paper); }
+      .net-icon { width:40px;height:40px;color:var(--blue); }
+      .safety-net>div { flex:1; }
+      .safety-net strong { font-size:12px;font-weight:600; }
+      .safety-net small { font-size:10px;color:var(--muted); }
+      .net-track { height:5px;background:var(--line);border-radius:5px;margin-top:var(--s2);overflow:hidden; }
+      .net-track i { display:block;height:100%;background:var(--blue);border-radius:5px;transition:width 50ms linear; }
+      /* COMPONENT: Full-frame video and an actionable text-only notification. */
+      .phone .overlay.fullscreen { inset:0;z-index:30;padding:0; }
+      .fullscreen .modal { padding:var(--s6) var(--s4);max-height:none; }
+      .fullscreen .scene .expand { display:none; }
+      .push-banner { position:absolute;top:var(--s3);left:var(--s2);right:var(--s2);z-index:40;background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:var(--s4) var(--s3);display:flex;gap:var(--s2);text-align:left;color:var(--ink); }
+      .push-icon { color:var(--danger); }
+      .push-banner>span:nth-child(2) { flex:1;display:grid;gap:var(--s1); }
+      .push-banner b { font-size:11px; }
+      .push-banner span span { font-size:12px; }
+      .push-banner small,.push-banner time { font-size:9px;color:var(--muted); }
+
+
+      /* COMPONENT: Responsive phone canvas and proportional screen regions. */
+      .phone { container-type:size; }
+      .island { left:50%;transform:translateX(-50%); }
+      .home-indicator { left:50%;transform:translateX(-50%); }
+      .screen { gap:var(--s3); }
+      .screen>*,.screen form>* { flex-shrink:0; }
+      .screen button { min-height:48px; }
+      .screen .expand { width:48px;height:48px; }
+      .screen .avatar { width:48px;height:48px; }
+      .screen .password-wrap button { top:0;right:0;min-width:48px; }
+      .field input { min-height:48px; }
+      nav { height:72px; }
+      nav button { min-height:48px; }
+      .home.home-camera { gap:var(--s2);padding:var(--s2) var(--s5) var(--s3); }
+      .home-greeting { flex:0 0 56px;display:flex;flex-direction:column;justify-content:center; }
+      .home-greeting h1 { font-size:22px;letter-spacing:-.6px;font-weight:550; }
+      .home-greeting p { font-size:11px;color:var(--muted);margin-top:var(--s1); }
+      .home-video { flex:1 1 260px;min-height:180px;height:auto; }
+      .home .compact-status { padding:var(--s2) var(--s3); }
+      .compact-status .update { padding-top:0;margin-top:var(--s1); }
+      .compact-status .refresh { padding:0 var(--s2); }
+      .home .compact-status>.link { min-height:48px; }
+      .home-measurements { flex:0 0 auto; }
+      .home-measurements .measurement { min-height:96px; }
+      .home-measurements .measurement .label { min-height:24px; }
+      .login { gap:var(--s3);padding-top:var(--s5);padding-bottom:var(--s5); }
+      .login>div:first-child { flex:1;display:flex;flex-direction:column;justify-content:center; }
+      .login form { flex:2;align-content:center; }
+      .login .social-signin { flex:1;align-content:center; }
+      .login .social-signin .secondary { min-height:48px; }
+      .login-footer { margin:0;flex:1;display:flex;flex-direction:column;justify-content:center; }
+      .history { gap:var(--s2);padding-top:var(--s3); }
+      .history>.segmented { min-height:48px;padding:0; }
+      .history .segmented button { min-height:48px; }
+      .history .event-list { flex:1;min-height:0;gap:var(--s2);grid-auto-rows:1fr; }
+      .history .event { padding:var(--s2) var(--s3);display:flex;flex-direction:column;justify-content:space-between;min-height:0; }
+      .history .event h3 { font-size:12px; }
+      .history .event p { margin:0;font-size:10px; }
+      .history .event-foot { margin-top:var(--s1);padding-top:var(--s1);font-size:9px; }
+      .history>.notice { margin-top:0!important;font-size:10px; }
+      .history .empty { flex:1;width:100%;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center; }
+      .settings { gap:var(--s2);padding:var(--s2) var(--s5) var(--s3); }
+      .settings>.topline { flex:0 0 auto; }
+      .settings .topline h1 { font-size:25px; }
+      .settings .pool-title { margin-top:var(--s1);font-size:11px; }
+      .settings-group { flex:1;display:flex;flex-direction:column;min-height:0; }
+      .settings-group h3 { font-size:9px;line-height:12px;margin:0; }
+      .setting-row { flex:1;min-height:48px;padding:var(--s1) 0;font-size:12px; }
+      .settings-group .note { margin-top:var(--s1); }
+      .settings-group:has(.member) { display:grid;grid-template-columns:1fr 1fr;column-gap:var(--s2);flex:2; }
+      .settings-group:has(.member)>h3,.settings-group:has(.member)>.setting-row { grid-column:1/-1; }
+      .member { min-height:48px;gap:var(--s1);font-size:10px; }
+      .member span { flex:1; }
+      .member small { display:block;font-size:8px; }
+      .member button { min-width:48px;padding:0;font-size:9px; }
+      .settings-group:has(.note) { flex:3; }
+      .emergency { gap:var(--s2);padding-bottom:var(--s4); }
+      .emergency .alert-heading { flex:1;display:flex;flex-direction:column;justify-content:center; }
+      .emergency .alert-data { flex:0 0 auto; }
+      .emergency .scene { flex:2 1 154px;min-height:120px;height:auto; }
+      .emergency .safety-net { flex:0 0 auto; }
+      .emergency .emergency-actions { flex:0 0 auto; }
+      .emergency .primary { min-height:56px; }
+      .emergency .secondary { min-height:48px; }
+      .emergency .alert-heading h1 { font-size:25px; }
+      .modal button { min-height:48px; }
+      .modal .close { min-width:48px; }
+      @media(max-width:720px) {
+        .workspace { padding:0 0 var(--s6); }
+        #phone { width:100vw;min-width:0;height:100dvh; }
+      }
+      @container(max-height:800px) {
+        .system { height:44px;padding-top:var(--s3); }
+        nav { height:64px;padding-bottom:var(--s2); }
+        .screen { padding-left:var(--s4);padding-right:var(--s4); }
+        .home-greeting { flex-basis:52px; }
+        .home-greeting h1 { font-size:21px; }
+        .home-measurements .measurement { min-height:88px; }
+        .home .compact-status .status-title { font-size:22px; }
+        .settings { gap:var(--s1); }
+        .settings .topline h1 { font-size:23px; }
+        .settings-group h3 { font-size:8px;line-height:10px; }
+        .settings-group .note { font-size:8px; }
+        .history .topline h1 { font-size:25px; }
+        .history .pool-title { margin-top:var(--s1);font-size:11px; }
+        .history .event { padding:var(--s1) var(--s2); }
+        .history .event-foot { margin-top:0; }
+        .emergency .alert-heading h1 { font-size:24px; }
+        .emergency .alert-icon { width:36px;height:36px;margin-bottom:var(--s1); }
+        .emergency .safety-net { padding:var(--s2); }
+      }
+
+      /* Prevent retained scroll anchors when changing screens of different heights. */
+      .phone,.screen { overflow-anchor:none; }
+      nav { padding:var(--s1) var(--s3) var(--s2); }
+      nav button { padding:var(--s1) 0; }
+      .login .field input { height:clamp(48px,7cqh,64px); }
+      .login .primary { min-height:clamp(48px,7cqh,64px); }
+      .login .social-signin .secondary { min-height:clamp(48px,6.5cqh,60px); }
+      @container(max-height:800px) { nav { padding:var(--s1) var(--s3) var(--s2); } }
+      /* COMPONENT: Consistent titles and the existing Home account controls. */
+      :root { --screen-title-size:22px; }
+      .screen h1,.settings .topline h1,.history .topline h1,.emergency .alert-heading h1 { font-size:var(--screen-title-size);font-weight:550;letter-spacing:-.6px;line-height:1.2; }
+      .home-greeting { flex:0 0 72px;flex-direction:row;align-items:center;justify-content:space-between;gap:var(--s2); }
+      .greeting-copy { flex:1;min-width:0; }
+      .home-greeting h1 { font-size:var(--screen-title-size); }
+      .home-account-actions { display:flex;align-items:center;gap:var(--s1); }
+      .notification-button { width:48px;height:48px;display:grid;place-items:center;padding:0; }
+      .emergency .false-button { min-height:64px;gap:var(--s3); }
+      .false-copy { display:flex;flex-direction:column;gap:var(--s1);text-align:left; }
+      .false-copy small { font-size:10px;font-weight:400;color:var(--muted); }
+      @container(max-height:800px) { .phone .home-greeting { flex-basis:72px; } }
+      /* COMPONENT: Shared account-avatar alignment, preserving the existing icon artwork. */
+      .history>.topline,.settings>.topline { min-height:72px;align-items:center; }
+      .history,.settings { padding-top:var(--s2); }
+      .screen .avatar { flex:0 0 48px;width:48px;height:48px; }
+      .home-greeting { align-items:center; }
+      .home.home-camera,.history,.settings { padding-left:var(--s5);padding-right:var(--s5); }
+      /* COMPONENT: Calm response action and visible net lowering. */
+      .emergency .response-button { background:var(--safe-bg);color:var(--safe);border-color:var(--safe); }
+      .safety-net .net-icon { transform:translateY(var(--net-offset,0px));transition:transform 50ms linear; }
+      .emergency { padding-bottom:28px;gap:var(--s2); }
+      .emergency .scene { flex:1 1 130px;min-height:100px;max-height:200px; }
+      .emergency .alert-heading { flex:1 1 130px; }
+      /* COMPONENT: Live measurement-status colors only. */
+      .measurement svg.metric-safe { color:var(--ink);background:var(--safe-bg);outline:4px solid var(--safe-bg);border-radius:4px; }
+      .measurement svg.metric-warning { color:var(--ink);background:var(--warning-bg);outline:4px solid var(--warning-bg);border-radius:4px; }
+      .measurement svg.metric-danger { color:var(--ink);background:var(--danger-bg);outline:4px solid var(--danger-bg);border-radius:4px; }
+      .home-greeting { height:72px;min-height:72px;max-height:72px; }
+      .emergency .alert-heading h1 { margin:0 auto; }
+      /* Requested brand replacement preserves the Splash mark's occupied height. */
+      .new-logo { stroke-width:3.2; }
+      .splash .new-logo { width:77.684px;height:82px; }
+      .login .welcome-mark { width:44px;height:44px;color:var(--blue);margin-bottom:var(--s2); }
+      /* Card tints depend exclusively on each reading's existing thresholds. */
+      .measurement.card-safe { background:var(--safe-bg);border-color:color-mix(in srgb,var(--safe) 24%,var(--white)); }
+      .measurement.card-warning { background:var(--warning-bg);border-color:color-mix(in srgb,var(--warning) 24%,var(--white)); }
+      .measurement.card-danger { background:var(--danger-bg);border-color:color-mix(in srgb,var(--danger) 24%,var(--white)); }
+      .welcome-heading { display:flex;align-items:center;gap:var(--s3); }
+      .login .welcome-heading .welcome-mark { margin-bottom:0; }
+    </style>
+  </head>
+  <body>
+    <header class="desktop-head">
+      <div>
+        <div class="desktop-title">SEDAD</div>
+        <p>Residential pool safety · Product experience</p>
+      </div>
+      <div class="page-tabs">
+        <button id="appTab" class="selected" onclick="setPage('app')">
+          App</button
+        ><button id="overviewTab" onclick="setPage('overview')">
+          Screens overview
+        </button>
+      </div>
+    </header>
+    <main id="appPage" class="workspace">
+      <div id="phone" class="phone" aria-label="SEDAD mobile app"></div>
+      <aside id="controls" class="control-panel" aria-label="Preview controls"></aside>
+
+    </main>
+    <section id="overviewPage" class="overview">
+      <div class="overview-head">
+        <span class="eyebrow">The experience, at a glance</span>
+        <h1>One pool. A connected family.</h1>
+        <p>
+          Six screens, one consistent system. Supporting actions open as
+          overlays.
+        </p>
+      </div>
+      <div id="screenStrip" class="screen-strip"></div>
+      <div class="logo-sheet">
+        <span class="eyebrow">Identity / A home above water</span>
+        <div id="logoVariants" class="logo-variants"></div>
+        <p class="caption">
+          Open roofline + two flowing waves. Equal strokes. The mark appears
+          only on the splash screen within the app.
+        </p>
+      </div>
+    </section>
+    <script>
+      "use strict";
+      /* All data is local and local. No recording, external requests, or real calls. */
+      const icons = {
+        home: "M3 10 12 3l9 7M5 9v12h14V9M9 21v-7h6v7",
+        live: "M4 5h16v14H4zM10 9l5 3-5 3z",
+        history: "M4 5v5h5M4.5 9A8 8 0 1 1 4 16M12 7v5l3 2",
+        settings:
+          "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z",
+        check: "m5 12 4 4L19 6",
+        alert: "M12 3 2 21h20L12 3ZM12 9v5M12 17v.1",
+        refresh: "M20 8a8 8 0 1 0 0 9M20 3v5h-5",
+        temp: "M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0M12 10v8",
+        depth:
+          "M12 3v18m-3-3 3 3 3-3M9 6l3-3 3 3M3 7h3M3 12h3M3 17h3M18 7h3M18 12h3M18 17h3",
+        mineral: "m12 3 8 5v9l-8 4-8-4V8l8-5ZM4 8l8 5 8-5M12 13v8",
+        eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
+        lock: "M6 10h12v11H6zM8 10V6a4 4 0 0 1 8 0v4M12 14v3",
+        expand: "M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5",
+        phone:
+          "M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4c0 2-2 3-4 2C9 20 4 15 3 7c-1-2 0-4 2-4Z",
+        arrow: "m9 5 7 7-7 7",
+        close: "m6 6 12 12M18 6 6 18",
+        wifi: "M3 8a15 15 0 0 1 18 0M6 12a10 10 0 0 1 12 0M9 16a5 5 0 0 1 6 0M12 20v.1",
+        user: "M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21v-2a8 8 0 0 1 16 0v2",
+        bell: "M5 17h14l-2-4V8a5 5 0 0 0-10 0v5l-2 4ZM10 21h4",
+        device: "M7 2h10v20H7zM11 18h2",
+        info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v6M12 7v.1",
+        offline:
+          "m3 3 18 18M3 8a15 15 0 0 1 7-3M15 5a15 15 0 0 1 6 3M6 12a10 10 0 0 1 5-2M9 16a5 5 0 0 1 6 0M12 20v.1",
+      };
+      const icon = (name, cls = "") =>
+        `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[name] || icons.info}"/></svg>`;
+      const logo = () =>
+        `<svg class="brand-mark" viewBox="0 0 80 80" aria-hidden="true"><path d="M16 30 40 12l24 18M16 43c8-9 16-9 24 0s16 9 24 0M16 58c8-9 16-9 24 0s16 9 24 0"/></svg>`;
+      // COMPONENT: House-and-swimmer mark, used only on Splash and Login.
+      const welcomeMark = (small=false) => `<svg class="brand-mark new-logo ${small?'welcome-mark':''}" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M22 44 60 12l38 32"/>
+        <path d="M27 52v50h66V52"/>
+        <path d="M36 78q7.5-6.5 15 0t15 0t15 0"/>
+        <path d="M36 88q7.5-6.5 15 0t15 0t15 0"/>
+        <circle cx="50" cy="63" r="3.6"/>
+        <path d="M57 65c5-4.5 12-4.5 17-1"/>
+      </svg>`;
+      const screenNames = [
+        "splash",
+        "login",
+        "home",
+        "emergency",
+        "history",
+        "settings",
+      ];
+      const screenLabels = [
+        "Welcome",
+        "Log in",
+        "Home",
+        "Emergency alert",
+        "History",
+        "Settings",
+      ];
+      const initialEvents = () => [
+        {
+          id: 1,
+          type: "Possible drowning",
+          date: "Today · 10:42 AM",
+          kind: "Real",
+          status: "Resolved",
+          who: "Sara",
+          score: 89,
+        },
+        {
+          id: 2,
+          type: "Unusual movement",
+          date: "Yesterday · 4:18 PM",
+          kind: "False alarm",
+          status: "False alarm",
+          who: "Omar",
+          score: 58,
+        },
+        {
+          id: 3,
+          type: "Possible drowning",
+          date: "Oct 7 · 5:06 PM",
+          kind: "False alarm",
+          status: "False alarm",
+          who: "Sara",
+          score: 91,
+        },
+        {
+          id: 4,
+          type: "Unusual movement",
+          date: "Oct 6 · 11:24 AM",
+          kind: "Real",
+          status: "Resolved",
+          who: "Omar",
+          score: 62,
+        },
+        { id:5,type:'Unusual movement',date:'Oct 5 · 3:16 PM',kind:'Real',status:'Resolved',who:'Omar',score:55 },
+        { id:6,type:'Possible drowning',date:'Oct 4 · 12:08 PM',kind:'False alarm',status:'False alarm',who:'Sara',score:87 },
+      ];
+      const fresh = () => ({
+        screen: "splash",
+        role: "Owner",
+        status: "Safe",
+        minerals: "Medium",
+        temperature: 28,
+        depth: "1.4",
+        online: true,
+        notifications: true,
+        twoStep: false,
+        responded: false,
+        responder: null,
+        filter: "All",
+        events: initialEvents(),
+        members: ["Omar", "Lina"],
+        updated: "8 seconds ago",
+        refreshing: false,
+        alertTime: "",
+        activeId: null,
+        modal: null,
+        toast: "",
+        page: "app",
+        push: false, netProgress: 0, netState: "lowered", lowering: false,
+      });
+      let state = fresh(),
+        splashTimer,
+        refreshTimer,
+        toastTimer,
+        retryTimer;
+      const $ = (id) => document.getElementById(id);
+      const escapeText = (s) =>
+        String(s).replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const score = (s) => ({ Safe: 12, Warning: 58, Danger: 92 })[s.status];
+      const action = (label, fn, cls = "primary") =>
+        `<button class="${cls}" onclick="${fn}">${label}</button>`;
+      // COMPONENT: Phone status bar
+      function system() {
+        return `<div class="system"><span>9:41</span><div class="island"></div><span class="signal">${icon("wifi")}<svg viewBox="0 0 24 24"><rect x="2" y="6" width="18" height="12" rx="3"/><path d="M22 10v4M5 9h12v6H5z" fill="currentColor"/></svg></span></div>`;
+      }
+      // COMPONENT: Bottom navigation
+      function navigation(s) {
+        // Primary navigation is exclusive to the four main application screens.
+        if (!["home", "history", "settings"].includes(s.screen)) {
+          return '<div class="home-indicator" aria-hidden="true"></div>';
+        }
+        return `<nav aria-label="Main navigation">${["home", "history", "settings"].map((x, i) => `<button aria-label="${["Home", "History", "Settings"][i]}" ${s.screen === x ? 'aria-current="page"' : ""} class="${s.screen === x ? "active" : ""}" onclick="navigate('${x}')">${icon(x)}<span>${["Home", "History", "Settings"][i]}</span></button>`).join("")}</nav><div class="home-indicator"></div>`;
+      }
+      // COMPONENT: Screen header and account avatar
+      // COMPONENT: One account identity shared by all screens and event actions.
+      function signedInUser(s=state) {
+        return s.role==='Owner'
+          ? {firstName:'Sara',name:'Sara Al Salem',initials:'SA',email:'sara@example.com',role:'Owner'}
+          : {firstName:'Omar',name:'Omar Al Salem',initials:'OA',email:'omar@example.com',role:'Family Member'};
+      }
+      function header(title, sub, s) {
+        return `<div class="topline"><div><h1>${title}</h1>${sub ? `<p class="pool-title">${sub}</p>` : ""}</div><button class="avatar" onclick="navigate('settings')" aria-label="Account settings">${signedInUser(s).initials}</button></div>`;
+      }
+      // COMPONENT: local live camera and offline placeholder
+      function scene(s, extra = "") {
+        return `<div class="scene ${extra}">${s.online ? `<svg class="pool-art" viewBox="0 0 340 450" preserveAspectRatio="none" aria-label="Overhead pool scene" role="img"><rect width="340" height="450" fill="var(--tile)"/><path d="M0 45h340M0 90h340M0 135h340M0 180h340M0 225h340M0 270h340M0 315h340M0 360h340M0 405h340M45 0v450M90 0v450M135 0v450M180 0v450M225 0v450M270 0v450M315 0v450" stroke="var(--white)" opacity=".35" stroke-width="1"/><rect x="39" y="35" width="262" height="380" rx="42" fill="var(--white)"/><rect x="47" y="43" width="246" height="364" rx="34" fill="var(--water)"/><path d="M70 95q50-20 105 0t95 0M60 165q50-20 105 0t110 0M60 240q50-20 105 0t110 0M60 315q50-20 105 0t110 0M75 370q50-20 100 0t90 0" stroke="var(--white)" opacity=".3" stroke-width="2" fill="none"/><path d="M90 42v35m16-35v35M90 55h16M90 66h16" stroke="var(--muted)" stroke-width="3"/><g transform="translate(121 174) rotate(-20)"><ellipse rx="9" ry="21" fill="var(--blue)"/><circle cy="-25" r="8" fill="var(--skin)"/><path d="m-8-10-15 12m31-12 15 12M-5 20l-7 22m17-22 7 22" stroke="var(--skin)" stroke-width="5"/></g><g transform="translate(222 297) rotate(24)"><ellipse rx="8" ry="18" fill="var(--white)"/><circle cy="-23" r="7" fill="var(--skin)"/><path d="m-7-9-13 13m27-13 13 13M-4 17l-6 18m14-18 6 18" stroke="var(--skin)" stroke-width="5"/></g><path d="M314 68q-20-25 6-43 24 16 8 45M17 368q-20-25 6-43 24 16 8 45" fill="var(--blue)" opacity=".55"/></svg><div class="detection ${s.status === "Danger" ? "alert-box" : ""}"><span>${s.status === "Danger" ? "Check swimmer" : "Swimmer 01"}</span></div><div class="detection second"><span>Swimmer 02</span></div><div class="scene-top"><span class="pill"><i class="dot"></i>LIVE · ${s.status}</span><button class="expand" aria-label="Expand live video" onclick="openModal('expand')">${icon("expand")}</button></div><div class="scene-bottom">GARDEN CAMERA</div>` : `<div class="offline">${icon("offline")}<p>Unable to connect to the camera</p>${action("Retry", "retryCamera()")}<small class="muted">Garden camera</small></div>`}</div>`;
+      }
+      // SCREEN 01 — Splash
+      function splash() {
+        return `<section class="screen splash">${welcomeMark()}<div class="brand-word">SEDAD</div><p class="tagline">You're safe with SEDAD</p><div class="loading" aria-label="Loading"><i></i><i></i><i></i></div></section>`;
+      }
+      // Component: recognizable inline provider marks (no image downloads).
+      function socialLogo(provider) {
+        if (provider === "google") return `<svg class="social-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--google-blue)" d="M21.6 12.23c0-.71-.06-1.39-.18-2.05H12v3.88h5.38a4.6 4.6 0 0 1-2 3.02v2.51h3.24c1.9-1.75 2.98-4.33 2.98-7.36Z"/><path fill="var(--google-green)" d="M12 22c2.7 0 4.96-.9 6.62-2.41l-3.24-2.51c-.9.6-2.05.96-3.38.96-2.6 0-4.81-1.76-5.6-4.13H3.05v2.59A10 10 0 0 0 12 22Z"/><path fill="var(--google-yellow)" d="M6.4 13.91a6 6 0 0 1 0-3.82V7.5H3.05a10 10 0 0 0 0 9l3.35-2.59Z"/><path fill="var(--google-red)" d="M12 5.96c1.47 0 2.79.5 3.83 1.5l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.95 5.5l3.35 2.59C7.19 7.72 9.4 5.96 12 5.96Z"/></svg>`;
+        return `<svg class="social-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.05 12.54c.03 3.02 2.65 4.02 2.68 4.03-.02.07-.42 1.44-1.38 2.85-.83 1.21-1.7 2.42-3.05 2.44-1.33.03-1.76-.79-3.28-.79-1.52 0-1.99.77-3.25.82-1.3.05-2.29-1.31-3.13-2.52-1.71-2.47-3.02-6.98-1.26-10.04a4.85 4.85 0 0 1 4.1-2.49c1.28-.03 2.49.87 3.28.87.78 0 2.25-1.08 3.8-.92.65.03 2.48.26 3.65 1.98-.09.06-2.18 1.27-2.16 3.77ZM14.55 5.15c.7-.85 1.17-2.04 1.04-3.22-1.01.04-2.23.67-2.96 1.52-.65.75-1.22 1.95-1.06 3.11 1.12.09 2.27-.57 2.98-1.41Z"/></svg>`;
+      }
+      // SCREEN 02 — Login
+      function login(s) {
+        return `<section class="screen login"><div><div class="welcome-heading">${welcomeMark(true)}<h1>Welcome home</h1></div><p class="intro-copy">Access your household account</p></div><form onsubmit="event.preventDefault();logIn()" class="stack"><label class="field">Email<input id="email" type="email" autocomplete="username" required value="${signedInUser(s).email}"></label><label class="field">Password<div class="password-wrap"><input id="password" type="password" autocomplete="current-password" required minlength="4" value="sedad-pool"><button type="button" aria-label="Show password" onclick="togglePassword(this)">${icon("eye")}</button></div></label><div style="text-align:right">${action("Forgot password?", "openModal('forgot')", "link")}</div><button type="submit" class="primary">Log in ${icon("arrow")}</button></form><div class="social-signin"><div class="rule">or continue with</div><button type="button" class="secondary" onclick="navigate('home')">${socialLogo("google")}<span>Continue with Google</span></button><button type="button" class="secondary" onclick="navigate('home')">${socialLogo("apple")}<span>Continue with Apple</span></button></div><div class="login-footer"><p class="small muted">New to SEDAD? ${action("Create account", "openModal('create')", "link")}</p><div class="rule">Part of the family?</div>${action("Join with invite code", "openModal('join')", "link")}</div></section>`;
+      }
+      // SCREEN 03 — Home
+      // COMPONENT: Device-local greeting refreshed on clock changes and app return.
+      function greetingText(date=new Date(),s=state) {
+        const hour=date.getHours();
+        return `Good ${hour>=5&&hour<12?'morning':hour>=12&&hour<18?'afternoon':'evening'}, ${signedInUser(s).firstName}`;
+      }
+      function refreshGreeting(){document.querySelectorAll('[data-greeting]').forEach(e=>e.textContent=greetingText())}
+      setInterval(refreshGreeting,15000);
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshGreeting()});
+      window.addEventListener('pageshow',refreshGreeting);
+      window.addEventListener('focus',refreshGreeting);
+      // COMPONENT: Independent value-based measurement statuses.
+      // UI preview thresholds; production limits must be configured for the installation.
+      // Temperature: normal 24–32 C inclusive; warning 20–<24 or >32–35; danger <20 or >35.
+      // Depth: normal <=1.4 m; warning >1.4–1.8 m; danger >1.8 m.
+      // Minerals: Low = normal, Medium = warning, High = danger.
+      const metricThresholds = Object.freeze({temperature:{warningMin:20,normalMin:24,normalMax:32,warningMax:35},depth:{normalMax:1.4,warningMax:1.8}});
+      function measurementState(metric,s) {
+        if(metric==='minerals')return {Low:'safe',Medium:'warning',High:'danger'}[s.minerals];
+        if(metric==='depth')return Number(s.depth)<=metricThresholds.depth.normalMax?'safe':Number(s.depth)<=metricThresholds.depth.warningMax?'warning':'danger';
+        const t=Number(s.temperature),limits=metricThresholds.temperature;
+        return t<limits.warningMin||t>limits.warningMax?'danger':t<limits.normalMin||t>limits.normalMax?'warning':'safe';
+      }
+      function home(s) {
+        return `<section class="screen home home-camera"><header class="home-greeting"><div class="greeting-copy"><h1 data-greeting>${greetingText(new Date(),s)}</h1><p><i class="dot ${s.online?'':'off'}"></i>Family pool</p></div><div class="home-account-actions"><button class="notification-button" aria-label="Notifications" onclick="navigate('history')">${icon('bell')}</button><button class="avatar" aria-label="Account settings" onclick="navigate('settings')">${signedInUser(s).initials}</button></div></header>${scene(s,'home-video')}
+          <div class="status-card compact-status ${s.status.toLowerCase()}">
+            <div class="row between"><div><span class="eyebrow">Pool status</span><h1 class="status-title">${s.status}</h1></div><div class="compact-risk"><strong>${score(s)}<small>/100</small></strong><span>Risk Score</span><div class="risk-track"><i style="width:${score(s)}%"></i></div></div></div>
+            <p>${s.status==='Safe'?'All is calm. Enjoy your time together.':s.status==='Warning'?'Unusual movement. Please check the pool.':'Possible drowning. Take immediate action.'}</p>
+            <div class="row between update"><span>Updated ${s.updated}</span><button class="refresh" onclick="refreshData()" ${s.refreshing?'disabled':''}>${icon('refresh',s.refreshing?'spin':'')}Refresh</button></div>
+            ${s.status==='Danger'?action('Open emergency alert',"openAlert()",'link'):''}
+          </div>
+          <div class="home-measurements"><div class="row between"><h3>Measurements</h3><span class="tiny muted">Family pool</span></div><div class="measurement-grid">
+            <div class="measurement card-${measurementState('temperature',s)}">${icon('temp','metric-'+measurementState('temperature',s))}<div class="label">Water temperature</div><strong>${s.temperature}<small>°C</small></strong></div>
+            <div class="measurement card-${measurementState('depth',s)}">${icon('depth','metric-'+measurementState('depth',s))}<div class="label">Water depth</div><strong>${s.depth}<small> m</small></strong></div>
+            <div class="measurement card-${measurementState('minerals',s)}">${icon('mineral','metric-'+measurementState('minerals',s))}<div class="label">Minerals</div><strong>${s.minerals}</strong><div class="mineral-bar">${[0,1,2].map(i=>`<i class="${i<=['Low','Medium','High'].indexOf(s.minerals)?'on':''}"></i>`).join('')}</div></div>
+          </div></div></section>`;
+      }
+      // SCREEN 04 — Emergency alert
+
+      function emergency(s) {
+        return `<section class="screen emergency"><div class="row between"><span class="eyebrow">Family pool</span><span class="tiny muted">Emergency alert</span></div>
+          <div class="alert-heading"><div class="alert-icon">${icon('alert')}</div><h1>Possible drowning detected</h1><p>Take immediate action</p></div>
+          <div class="alert-data"><div class="risk-data"><small>Risk Score</small><strong>92 <span>/ 100</span></strong></div><div><small>Alert time</small><strong>${s.alertTime||'9:41 AM'}</strong></div></div>
+          ${scene(s)}${netHTML(s)}
+          <div class="emergency-actions">${action(icon('phone')+'Call emergency services',"openModal('call')")}${action(s.responded?(s.responder||signedInUser(s).firstName)+' is on the way':"I'm on my way","respond()",'secondary response-button')}${action(icon('close')+'<span class="false-copy"><span>False alarm</span><small>This will lower the safety net</small></span>',"openModal('false')",'secondary false-button')}</div>
+        </section>`;
+      }
+      // SCREEN 05 — Event log
+
+      function history(s) {
+        let events = s.events.filter(
+          (e) => s.filter === "All" || e.kind === s.filter,
+        );
+        return `<section class="screen history">${header("History", "Family pool · Recent events", s)}<div class="segmented">${["All", "Real", "False alarm"].map((f) => action(f, `setFilter('${f}')`, s.filter === f ? "selected" : "")).join("")}</div>${events.length ? `<div class="event-list">${events.map((e) => `<article class="event"><div class="row between"><h3>${e.type}</h3><span class="pill ${e.status === "Active" ? "danger" : e.status === "Resolved" ? "safe" : ""}">${e.status}</span></div><p>${e.date}</p><div class="event-foot"><span>${e.who === "—" ? "Awaiting response" : e.who + " · " + (e.status === "On the way" ? "On the way" : "Responded")}</span><span>Risk Score <b>${e.score}</b></span></div></article>`).join("")}</div><p class="notice">${icon("history")}Showing the ${events.length} most recent ${s.filter === "All" ? "events" : s.filter.toLowerCase() + " events"}.</p>` : `<div class="empty">${icon("check")}<h3>No events, the pool is safe</h3><p class="small" style="margin-top:8px">New activity will appear here.</p></div>`}</section>`;
+      }
+      function row(label, ico, fn, right = "") {
+        return `<button class="setting-row" onclick="${fn}"><span class="row">${icon(ico)}${label}</span>${right || icon("arrow")}</button>`;
+      }
+      // SCREEN 06 — Settings
+      function settings(s) {
+        return `<section class="screen settings">${header("Settings", "Family pool · Account and preferences", s)}<div class="settings-group"><h3>Account</h3>${row(signedInUser(s).name, "user", "openModal('account')", `<small>${s.role}</small>`)}</div><div class="settings-group"><h3>Preferences</h3>${row("Notifications", "bell", "toggleSetting('notifications')", `<span class="switch ${s.notifications ? "on" : ""}" role="switch" aria-checked="${s.notifications}" aria-label="Notifications"></span>`)}</div>${s.role === "Owner" ? `<div class="settings-group"><h3>Members</h3>${s.members.map((m) => `<div class="member"><span>${m} Al Salem <small>· Family Member</small></span><button onclick="openModal('remove','${m}')" aria-label="Remove ${m}">Remove</button></div>`).join("")}${row("Create invite code", "user", "openModal('invite')", "<small>＋</small>")}</div><div class="settings-group"><h3>Emergency</h3>${row("Emergency contacts", "phone", "openModal('contacts')", "<small>2 contacts ›</small>")}</div>` : ""}<div class="settings-group"><h3>Privacy and security</h3>${row("Viewing history", "history", "openModal('viewing')")}${row("Connected devices", "device", "openModal('devices')")}${row("Two-step verification", "lock", "toggleSetting('twoStep')", `<span class="switch ${s.twoStep ? "on" : ""}" role="switch" aria-checked="${s.twoStep}" aria-label="Two-step verification"></span>`)}<p class="note">No photos or video are stored</p></div><div class="settings-group"><h3>About</h3>${row("About SEDAD", "info", "openModal('about')", "<small>1.0.0 ›</small>")}</div></section>`;
+      }
+      const renderers = {
+        splash,
+        login,
+        home,
+        emergency,
+        history,
+        settings,
+      };
+      // COMPONENT: Phone frame composition
+      function phoneHTML(s, overview = false) {
+        return (
+          system() +
+          renderers[s.screen](s) +
+          navigation(s) +
+          (!overview && s.modal ? modalHTML(s) : "") +
+          (!overview && s.push ? notificationHTML() : "") +
+          (!overview && s.toast
+            ? `<div class="toast" role="status">${escapeText(s.toast)}</div>`
+            : "")
+        );
+      }
+      function statusButtons(s) {
+        return `<div class="segmented">${["Safe", "Warning", "Danger"].map((v) => action(v, `setStatus('${v}')`, s.status === v ? "selected" : "")).join("")}</div>`;
+      }
+      function render() {
+        const p = $("phone");
+        p.className =
+          "phone" + (state.screen === "emergency" ? " emergency-phone" : "");
+        p.innerHTML = phoneHTML(state);
+        p.scrollTop = 0;
+        renderControls();
+
+        if (state.page === "overview") renderOverview();
+      }
+      // COMPONENT: External presentation controls; separate from the app screens.
+      function renderControls() {
+        $("controls").innerHTML =
+          `<h3>Preview controls</h3><p>Presentation settings</p><div class="control"><label>Account role</label><div class="segmented">${["Owner", "Family Member"].map((r) => action(r, `setRole('${r}')`, state.role === r ? "selected" : "")).join("")}</div></div><div class="control"><label>Pool status</label>${statusButtons(state)}</div><div class="control"><label for="temperature">Water temperature · °C</label><input id="temperature" type="number" min="0" max="50" step="0.1" value="${state.temperature}" title="Normal: 24–32 °C. Warning: 20–24 or 32–35 °C. Danger: below 20 or above 35 °C." onchange="state.temperature=Math.min(50,Math.max(0,Number(this.value)||0));render()"></div><div class="control"><label for="minerals">Minerals level</label><select id="minerals" onchange="state.minerals=this.value;render()">${["Low", "Medium", "High"].map((v) => `<option ${state.minerals === v ? "selected" : ""}>${v}</option>`).join("")}</select></div><div class="control"><label for="depth">Water depth · metres</label><input id="depth" type="number" min="0.1" max="5" step="0.1" value="${state.depth}" onchange="state.depth=Math.min(5,Math.max(.1,Number(this.value)||1.4)).toFixed(1);render()"></div><div class="control row between"><span>Camera online</span><button aria-label="Camera online" role="switch" aria-checked="${state.online}" class="switch ${state.online ? "on" : ""}" onclick="state.online=!state.online;render()"></button></div><div class="control row between"><span>Empty event log</span><button aria-label="Empty event log" role="switch" aria-checked="${!state.events.length}" class="switch ${!state.events.length ? "on" : ""}" onclick="toggleEmpty()"></button></div>${action("Reset", "resetApp()", "secondary")}<p class="footnote">Local interface preview. Camera, net, authentication, and emergency calling require production connections.</p>`;
+      }
+      function navigate(screen) {
+        clearTimeout(splashTimer);
+        state.modal = null;
+        state.toast = "";
+        state.screen = screen;
+        render();
+      }
+      function logIn() {
+        navigate(state.status === "Danger" ? "emergency" : "home");
+      }
+      function togglePassword(btn) {
+        const input = $("password");
+        input.type = input.type === "password" ? "text" : "password";
+        btn.setAttribute(
+          "aria-label",
+          input.type === "password" ? "Show password" : "Hide password",
+        );
+      }
+      function setRole(role) {
+        state.role = role;
+        state.modal = null;
+        render();
+      }
+      function setStatus(status) {
+        if(state.lowering&&status!=='Danger') return;
+        if(state.lowering&&status==='Danger'){state.lowering=false;state.status='Safe';}
+        const previous=state.status;
+        state.status=status;
+        if(status==='Danger') {
+          clearTimeout(splashTimer);
+          if(previous!=='Danger'||!state.activeId){
+            state.responded=false;state.responder=null;
+            state.alertTime=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+            state.activeId=Date.now();
+            state.events.unshift({id:state.activeId,type:'Possible drowning',date:'Today · '+state.alertTime,kind:'Real',status:'Active',who:'—',score:92});
+            state.events=state.events.slice(0,6);
+            state.push=true;
+            startNet('rising');
+            startAlarm();
+          }
+          navigate('emergency');
+        } else {
+          stopAlarm();state.push=false;clearInterval(netTimer);
+          state.netProgress=0;state.netState='lowered';
+          if(previous==='Danger') {const e=state.events.find(e=>e.id===state.activeId);if(e&&e.kind!=='False alarm')e.status='Resolved';state.activeId=null;}
+          state.updated='just now';
+          if(state.screen==='emergency')state.screen='home';
+          render();
+        }
+      }
+
+      function respond() {
+        state.responded = true;
+        state.responder = signedInUser().firstName;
+        const e = state.events.find((e) => e.id === state.activeId);
+        if (e) {
+          e.who = state.responder;
+          e.status = "On the way";
+        }
+        render();
+      }
+      function setFilter(f) {
+        state.filter = f;
+        render();
+      }
+      function toggleEmpty() {
+        state.events = state.events.length ? [] : initialEvents();
+        state.filter = "All";
+        render();
+      }
+      function refreshData() {
+        if (state.refreshing) return;
+        state.refreshing = true;
+        render();
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => {
+          state.refreshing = false;
+          state.updated = "just now";
+          render();
+        }, 1000);
+      }
+      function retryCamera() {
+        toast("Reconnecting to garden camera…");
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(() => {
+          state.online = true;
+          state.toast = "";
+          render();
+        }, 1000);
+      }
+      function toggleSetting(key) {
+        state[key] = !state[key];
+        render();
+        toast(
+          (key === "twoStep" ? "Two-step verification" : "Notifications") +
+            (state[key] ? " enabled" : " disabled"),
+        );
+      }
+      function toast(msg) {
+        state.toast = msg;
+        render();
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          state.toast = "";
+          render();
+        }, 2600);
+      }
+      function openModal(type, data = "") {
+        if (
+          ["invite", "remove", "contacts"].includes(type) &&
+          state.role !== "Owner"
+        )
+          return;
+        if(state.lowering)return;
+        state.modal = { type, data };
+        render();
+        setTimeout(
+          () =>
+            document
+              .querySelector("#phone .modal input,#phone .modal button")
+              ?.focus(),
+          0,
+        );
+      }
+      function closeModal() {
+        state.modal = null;
+        render();
+      }
+      // COMPONENT: Dialogs and expanded camera
+      function modalHTML(s) {
+        let type = s.modal.type,
+          title = "",
+          body = "",
+          cls = "";
+        switch (type) {
+          case "call":
+            title = "Emergency services";
+            cls = "calling";
+            body = `<div class="call-orb">${icon("phone")}</div><h3>Calling emergency services</h3><p>Emergency call preview. No real call is placed.</p>${action("End call", "closeModal()", "danger-button")}`;
+            break;
+          case "false":
+            title = "Confirm false alarm?";
+            body = `<p>Lower the safety net and mark this as a false alarm?</p>${action("Confirm false alarm", "confirmFalse()", "danger-button")}${action("Keep alert active", "closeModal()", "secondary")}`;
+            break;
+          case "expand":
+            title = "Garden camera";
+            body = scene(s);
+            break;
+          case "forgot":
+            title = "Reset your password";
+            body = `<p>Enter your account email to reset your password.</p><form class="stack" onsubmit="event.preventDefault();closeModal();toast('Password reset requested.')"><label class="field">Email<input type="email" required value="sara@example.com"></label><button class="primary">Send reset link</button></form>`;
+            break;
+          case "create":
+            title = "Welcome to SEDAD";
+            body = `<p>Create an Owner account for your household.</p><form class="stack" onsubmit="event.preventDefault();state.role='Owner';logIn();toast('Account created. Family pool is connected.')"><label class="field">Full name<input required value="Sara Al Salem"></label><label class="field">Email<input type="email" required value="sara@example.com"></label><label class="field">Password<input type="password" required minlength="6" placeholder="At least 6 characters"></label><button class="primary">Create account</button></form>`;
+            break;
+          case "join":
+            title = "A place in the family";
+            body = `<p>Enter the invitation code shared by your household owner.</p><form class="stack" onsubmit="event.preventDefault();joinFamily(this)"><label class="field">Email<input type="email" required value="omar@example.com"></label><label class="field">Password<input type="password" required minlength="6" value="sedad-pool"></label><label class="field">6-digit invite code<input name="code" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6" placeholder="482916"></label><p id="joinError" role="alert"></p><button class="primary">Join family</button></form>`;
+            break;
+          case "account":
+            title = signedInUser(s).name;
+            body = `<p>${s.role} · Family pool<br>${signedInUser(s).email}</p><p>Your account is linked to the Al Salem household.</p>${action("Log out", "navigate('login')", "secondary")}`;
+            break;
+          case "invite":
+            title = "Bring family closer";
+            body = `<p>Share this invite code with a family member to link their account to Family pool.</p><div class="code">482916</div><p>Invitation expires in 24 hours</p>${action("Done", "closeModal()")}`;
+            break;
+          case "remove":
+            title = `Remove ${escapeText(s.modal.data)}?`;
+            body = `<p>This member will lose access to Family pool and its alerts.</p>${action("Remove member", "removeMember()", "danger-button")}${action("Keep member", "closeModal()", "secondary")}`;
+            break;
+          case "contacts":
+            title = "Emergency contacts";
+            body = `<p>People your household can reach in an emergency.</p><div class="event"><h3>Sara Al Salem</h3><p>Owner · +966 50 000 0142</p></div><div class="event"><h3>Omar Al Salem</h3><p>Family · +966 50 000 0186</p></div><p>Household emergency contacts.</p>`;
+            break;
+          case "viewing":
+            title = "Viewing history";
+            body = `<p>Live-view access only. No media is stored.</p><div class="event"><h3>Sara · Today, 9:38 AM</h3><p>Garden camera · iPhone</p></div><div class="event"><h3>Lina · Yesterday, 4:12 PM</h3><p>Garden camera · iPhone</p></div>`;
+            break;
+          case "devices":
+            title = "Connected devices";
+            body = `<div class="event"><h3>Garden camera</h3><p>${s.online ? "Connected" : "Offline"} · Poolside</p></div><div class="event"><h3>${signedInUser(s).firstName}’s iPhone</h3><p>Current device · Active now</p></div>`;
+            break;
+          case "about":
+            title = "Made for peace of mind";
+            body = `<p>SEDAD helps a household notice possible drowning and respond together, within seconds.</p><p>Version 1.0.0</p><p>SEDAD supports attentive adult supervision.</p>`;
+            break;
+        }
+        return `<div class="overlay ${type === "expand" ? "fullscreen" : ""}" onclick="if(event.target===this)closeModal()"><section class="modal ${cls}" role="dialog" aria-modal="true" aria-label="${title}"><div class="row between"><h2>${title}</h2><button class="close" aria-label="Close dialog" onclick="closeModal()">${icon("close")}</button></div>${body}</section></div>`;
+      }
+      function joinFamily(form) {
+        if (form.code.value !== "482916") {
+          $("joinError").textContent = "That invitation code is not valid. Check the code and try again.";
+          return;
+        }
+        state.role = "Family Member";
+        logIn();
+        toast("You’re connected to Family pool.");
+      }
+      function confirmFalse() {
+        if(state.lowering)return;
+        stopAlarm();state.push=false;state.modal=null;state.screen='emergency';state.lowering=true;
+        const confirmer=signedInUser().firstName;
+        startNet('lowering',()=>{
+          let e=state.events.find(e=>e.id===state.activeId);
+          if(!e){e={id:Date.now(),type:'Possible drowning',date:'Today · '+state.alertTime,score:92};state.events.unshift(e);state.events=state.events.slice(0,6);}
+          Object.assign(e,{kind:'False alarm',status:'False alarm',who:confirmer});
+          state.status='Safe';state.updated='just now';state.activeId=null;
+          state.lowering=false;
+          navigate('home');toast('Safety net lowered. False alarm confirmed by '+confirmer+'.');
+        });
+        render();
+      }
+
+      function removeMember() {
+        if (state.role !== "Owner") return;
+        state.members = state.members.filter((m) => m !== state.modal.data);
+        closeModal();
+        toast("Member removed from Family pool.");
+      }
+      function setPage(page) {
+        state.page = page;
+        $("appPage").style.display = page === "app" ? "flex" : "none";
+        $("overviewPage").style.display =
+          page === "overview" ? "block" : "none";
+        $("appTab").classList.toggle("selected", page === "app");
+        $("overviewTab").classList.toggle("selected", page === "overview");
+        if (page === "overview") renderOverview();
+      }
+      // COMPONENT: Six-screen overview and logo sheet
+      function renderOverview() {
+        $("screenStrip").innerHTML = screenNames
+          .map((screen, i) => {
+            const s = {
+              ...state,
+              screen,
+              modal: null,
+              toast: "",
+              status: screen === "emergency" ? "Danger" : "Safe",
+              online: true,
+              netState: screen === "emergency" ? "raised" : state.netState,
+              netProgress: screen === "emergency" ? 100 : state.netProgress,
+              events: initialEvents(),
+              filter: "All",
+            };
+            return `<div class="screen-tile"><p>0${i + 1} / ${screenLabels[i]}</p><div class="mini-wrap" inert><div class="phone ${screen === "emergency" ? "emergency-phone" : ""}">${phoneHTML(s, true)}</div></div></div>`;
+          })
+          .join("");
+        $("logoVariants").innerHTML = [
+          ["Mark", logo()],
+          ["Lockup", logo() + '<span class="brand-word">SEDAD</span>'],
+          ["One-color", `<div style="filter:grayscale(1)">${logo()}</div>`],
+          ["Small size", `<div style="transform:scale(.43)">${logo()}</div>`],
+          ["App icon", `<div class="app-icon">${logo()}</div>`],
+        ]
+          .map(
+            ([name, html]) =>
+              `<div class="logo-variant"><div class="logo-reference">${html}</div><small>${name}</small></div>`,
+          )
+          .join("");
+      }
+      function resetApp() {
+        stopAlarm();clearInterval(netTimer);clearTimeout(netFinishTimer);
+        [splashTimer, refreshTimer, toastTimer, retryTimer].forEach(
+          clearTimeout,
+        );
+        state = fresh();
+        setPage("app");
+        render();
+        splashTimer = setTimeout(() => navigate("login"), 2000);
+      }
+      document.addEventListener("keydown", (e) => {
+        if (!state.modal) return;
+        if (e.key === "Escape") closeModal();
+        if (e.key === "Tab") {
+          const items = [
+            ...document.querySelectorAll(
+              "#phone .modal button,#phone .modal input",
+            ),
+          ].filter((x) => !x.disabled);
+          if (!items.length) return;
+          const first = items[0],
+            last = items.at(-1);
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      });
+
+      // COMPONENT: Text-only alert notification and Web Audio alarm.
+      let audioContext=null, alarmTimer=null, alarmActive=false, activeTones=[];
+      let netTimer=null, netFinishTimer=null;
+      function initAudio(){
+        const AudioEngine=window.AudioContext||window.webkitAudioContext;
+        if(!AudioEngine)return;
+        if(!audioContext)audioContext=new AudioEngine();
+        if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
+      }
+      function alarmTone(){
+        if(!audioContext||audioContext.state!=='running')return;
+        [0,.24,.48].forEach((delay,i)=>{
+          const oscillator=audioContext.createOscillator(),gain=audioContext.createGain(),t=audioContext.currentTime+delay;
+          oscillator.type='sine';oscillator.frequency.setValueAtTime(i%2?740:980,t);
+          gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.18,t+.015);gain.gain.setValueAtTime(.18,t+.14);gain.gain.linearRampToValueAtTime(0,t+.2);
+          oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start(t);oscillator.stop(t+.22);
+          activeTones.push(oscillator);oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();activeTones=activeTones.filter(o=>o!==oscillator)};
+        });
+      }
+      function startAlarm(){stopAlarm();alarmActive=true;alarmTone();alarmTimer=setInterval(alarmTone,1300)}
+      function stopAlarm(){alarmActive=false;clearInterval(alarmTimer);activeTones.forEach(o=>{try{o.stop()}catch{}});activeTones=[]}
+      document.addEventListener('pointerdown',initAudio,{capture:true});
+      document.addEventListener('click',e=>{initAudio();if(alarmActive&&e.target.closest('button'))stopAlarm()},{capture:true});
+      function notificationHTML(){return `<button class="push-banner" onclick="openAlert()" role="alert"><span class="push-icon">${icon('alert')}</span><span><b>SEDAD · Pool alert</b><span>Possible drowning detected at Family pool</span><small>Tap to take action</small></span><time>now</time></button>`}
+      function openAlert(){stopAlarm();state.push=false;navigate('emergency')}
+      // COMPONENT: Safety-net mesh, actuator progress, and completion states.
+      function netIcon(){return `<svg class="net-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="21" width="35" height="22" rx="5"/><path d="M10 22v20m7-20v20m7-20v20m7-20v20M4 28h33M4 35h33M26 15V3m-5 5 5-5 5 5M40 26V11m-5 5 5-5 5 5"/></svg>`}
+      function netLabel(s){return s.netState==='rising'?'Safety net is rising':s.netState==='lowering'?'Safety net is lowering':s.netState==='raised'?'Safety net raised':'Safety net lowered'}
+      function netHTML(s){return `<div class="safety-net" style="--net-offset:${6-s.netProgress*.12}px">${netIcon()}<div><div class="row between"><strong data-net-label>${netLabel(s)}</strong><small data-net-percent>${Math.round(s.netProgress)}%</small></div><div class="net-track" role="progressbar" aria-label="Safety net position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(s.netProgress)}"><i style="width:${s.netProgress}%"></i></div></div></div>`}
+      function updateNetUI(){document.querySelectorAll('.safety-net').forEach(e=>e.style.setProperty('--net-offset',(6-state.netProgress*.12)+'px')); document.querySelectorAll('[data-net-label]').forEach(e=>e.textContent=netLabel(state));document.querySelectorAll('[data-net-percent]').forEach(e=>e.textContent=Math.round(state.netProgress)+'%');document.querySelectorAll('.net-track').forEach(e=>{e.setAttribute('aria-valuenow',Math.round(state.netProgress));e.firstElementChild.style.width=state.netProgress+'%'})}
+      function startNet(direction,onComplete){
+        clearInterval(netTimer);clearTimeout(netFinishTimer);state.netState=direction;
+        const start=state.netProgress,target=direction==='rising'?100:0,duration=direction==='rising'?5000:3000,began=performance.now();
+        netTimer=setInterval(()=>{const progress=Math.min(1,(performance.now()-began)/duration);state.netProgress=start+(target-start)*progress;updateNetUI();if(progress===1){clearInterval(netTimer);state.netState=direction==='rising'?'raised':'lowered';updateNetUI();if(onComplete)netFinishTimer=setTimeout(onComplete,700)}},50);
+      }
+
+      resetApp();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,292 @@
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { AppButton } from '@/components/AppButton';
+import { AppScreen } from '@/components/AppScreen';
+import { PoolScene } from '@/components/PoolScene';
+import { useAppData } from '@/context/AppContext';
+import { radius, sedad, spacing } from '@/constants/colors';
+
+export function EmergencyScreen() {
+  const { responded, respondToAlert, reportFalseAlarm } = useAppData();
+
+  const callEmergency = () => {
+    Alert.alert(
+      'Emergency services',
+      'This preview does not place calls. Connect an emergency number before using this action in production.',
+      [{ text: 'OK' }],
+    );
+  };
+
+  const confirmFalseAlarm = () => {
+    Alert.alert('Report false alarm?', 'This will add the alert to history as a false alarm.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Report',
+        onPress: () => {
+          reportFalseAlarm();
+          router.replace('/(tabs)');
+        },
+      },
+    ]);
+  };
+
+  return (
+    <AppScreen backgroundColor={sedad.white}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.topline}>
+          <Text style={styles.eyebrow}>FAMILY POOL</Text>
+          <Text style={styles.toplineCaption}>Emergency alert</Text>
+        </View>
+
+        <View style={styles.heading}>
+          <View style={styles.alertIcon}>
+            <Feather name="alert-triangle" size={24} color={sedad.danger} />
+          </View>
+          <Text style={styles.title}>Possible drowning detected</Text>
+          <Text style={styles.subtitle}>Take immediate action</Text>
+        </View>
+
+        <View style={styles.dataRow}>
+          <View style={styles.dataCard}>
+            <Text style={styles.dataLabel}>Risk Score</Text>
+            <Text style={styles.score}>
+              92 <Text style={styles.scoreOutOf}>/ 100</Text>
+            </Text>
+          </View>
+          <View style={styles.dataCard}>
+            <Text style={styles.dataLabel}>Alert time</Text>
+            <Text style={styles.alertTime}>9:41 AM</Text>
+          </View>
+        </View>
+
+        <PoolScene
+          status="Danger"
+          onExpand={() =>
+            Alert.alert(
+              'Camera preview',
+              'This is a local mock camera view. No camera or Raspberry Pi is connected.',
+            )
+          }
+          style={styles.scene}
+        />
+
+        <View style={styles.safetyNet}>
+          <View style={styles.netIcon}>
+            <Feather name="grid" size={26} color={sedad.blue} />
+            <Feather name="arrow-up" size={14} color={sedad.blue} />
+          </View>
+          <View style={styles.netInfo}>
+            <View style={styles.netRow}>
+              <Text style={styles.netTitle}>Safety net raised</Text>
+              <Text style={styles.netPercent}>100%</Text>
+            </View>
+            <View style={styles.netTrack}>
+              <View style={styles.netFill} />
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.actions}>
+          <AppButton
+            onPress={callEmergency}
+            variant="danger"
+            testID="call-emergency-services"
+            icon={<Feather name="phone" size={17} color={sedad.white} />}
+            style={styles.callButton}
+          >
+            Call emergency services
+          </AppButton>
+          <AppButton
+            onPress={() => {
+              respondToAlert();
+              Alert.alert('Response recorded', 'Sara is on the way.');
+            }}
+            variant="secondary"
+            testID="respond-to-alert"
+            icon={<Feather name="check" size={17} color={sedad.safe} />}
+            style={styles.respondButton}
+          >
+            {responded ? 'Sara is on the way' : "I'm on my way"}
+          </AppButton>
+          <AppButton
+            onPress={confirmFalseAlarm}
+            variant="secondary"
+            testID="report-false-alarm"
+            icon={<Feather name="x" size={18} color={sedad.ink} />}
+            style={styles.falseButton}
+          >
+            <View>
+              <Text style={styles.falseTitle}>False alarm</Text>
+              <Text style={styles.falseSubtitle}>This will lower the safety net</Text>
+            </View>
+          </AppButton>
+        </View>
+      </ScrollView>
+    </AppScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {
+    flexGrow: 1,
+    paddingHorizontal: spacing[5],
+    paddingTop: spacing[2],
+    paddingBottom: spacing[4],
+    gap: spacing[2],
+  },
+  topline: {
+    minHeight: 28,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  eyebrow: {
+    color: sedad.ink,
+    fontSize: 9,
+    letterSpacing: 1.4,
+    fontWeight: '600',
+  },
+  toplineCaption: {
+    color: sedad.muted,
+    fontSize: 10,
+  },
+  heading: {
+    flex: 1,
+    minHeight: 110,
+    alignItems: 'center',
+    justifyContent: 'center',
+    textAlign: 'center',
+  },
+  alertIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: sedad.dangerBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing[2],
+  },
+  title: {
+    color: sedad.danger,
+    fontSize: 25,
+    fontWeight: '500',
+    letterSpacing: -0.6,
+    textAlign: 'center',
+    lineHeight: 30,
+  },
+  subtitle: {
+    color: sedad.muted,
+    fontSize: 12,
+    marginTop: spacing[2],
+  },
+  dataRow: {
+    flexDirection: 'row',
+    gap: spacing[2],
+  },
+  dataCard: {
+    flex: 1,
+    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[3],
+    borderWidth: 1,
+    borderColor: sedad.line,
+    borderRadius: radius.control,
+    backgroundColor: sedad.paper,
+  },
+  dataLabel: {
+    color: sedad.muted,
+    fontSize: 10,
+    marginBottom: spacing[1],
+  },
+  score: {
+    color: sedad.danger,
+    fontSize: 20,
+    fontWeight: '500',
+  },
+  scoreOutOf: {
+    color: sedad.muted,
+    fontSize: 12,
+  },
+  alertTime: {
+    color: sedad.ink,
+    fontSize: 20,
+    fontWeight: '500',
+  },
+  scene: {
+    height: 154,
+    borderRadius: radius.control,
+  },
+  safetyNet: {
+    minHeight: 62,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+    padding: spacing[3],
+    borderWidth: 1,
+    borderColor: sedad.line,
+    borderRadius: radius.control,
+    backgroundColor: sedad.paper,
+  },
+  netIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  netInfo: {
+    flex: 1,
+  },
+  netRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  netTitle: {
+    color: sedad.ink,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  netPercent: {
+    color: sedad.muted,
+    fontSize: 10,
+  },
+  netTrack: {
+    height: 5,
+    marginTop: spacing[2],
+    borderRadius: 5,
+    backgroundColor: sedad.line,
+    overflow: 'hidden',
+  },
+  netFill: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: sedad.blue,
+  },
+  actions: {
+    gap: spacing[2],
+  },
+  callButton: {
+    minHeight: 56,
+  },
+  respondButton: {
+    backgroundColor: sedad.safeBg,
+    borderColor: sedad.safe,
+    minHeight: 48,
+  },
+  falseButton: {
+    minHeight: 62,
+    justifyContent: 'flex-start',
+  },
+  falseTitle: {
+    color: sedad.ink,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  falseSubtitle: {
+    color: sedad.muted,
+    fontSize: 10,
+    marginTop: spacing[1],
+  },
+});

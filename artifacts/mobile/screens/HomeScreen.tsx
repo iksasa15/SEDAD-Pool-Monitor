@@ -1,0 +1,354 @@
+import { useState } from 'react';
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { AppScreen } from '@/components/AppScreen';
+import { MeasurementCard } from '@/components/MeasurementCard';
+import { PoolScene } from '@/components/PoolScene';
+import { sedad, spacing } from '@/constants/colors';
+
+export function HomeScreen() {
+  const [updated, setUpdated] = useState('8 seconds ago');
+
+  const refresh = () => {
+    setUpdated('just now');
+  };
+
+  const openEmergency = () => router.push('/emergency');
+
+  return (
+    <AppScreen backgroundColor={sedad.white}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.greeting}>
+          <View style={styles.greetingCopy}>
+            <Text style={styles.greetingTitle}>Good morning, Sara</Text>
+            <View style={styles.poolLabel}>
+              <View style={styles.statusDot} />
+              <Text style={styles.poolLabelText}>Family pool</Text>
+            </View>
+          </View>
+          <View style={styles.accountActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="View alert history"
+              onPress={() => router.push('/(tabs)/history')}
+              testID="home-notifications"
+              style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
+            >
+              <Feather name="bell" size={21} color={sedad.ink} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open account settings"
+              onPress={() => router.push('/(tabs)/settings')}
+              testID="home-account"
+              style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}
+            >
+              <Text style={styles.initials}>SA</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <PoolScene
+          status="Safe"
+          onExpand={() =>
+            Alert.alert(
+              'Camera preview',
+              'This is a local mock camera view. No camera or Raspberry Pi is connected.',
+            )
+          }
+          style={styles.poolScene}
+        />
+
+        <View style={styles.statusCard}>
+          <View style={styles.statusTop}>
+            <View>
+              <Text style={styles.eyebrow}>POOL STATUS</Text>
+              <Text style={styles.statusTitle}>Safe</Text>
+            </View>
+            <View style={styles.risk}>
+              <Text style={styles.riskNumber}>
+                12<Text style={styles.riskLimit}> /100</Text>
+              </Text>
+              <Text style={styles.riskLabel}>Risk Score</Text>
+              <View style={styles.riskTrack}>
+                <View style={styles.riskFill} />
+              </View>
+            </View>
+          </View>
+          <Text style={styles.statusCopy}>All is calm. Enjoy your time together.</Text>
+          <View style={styles.updateRow}>
+            <Text style={styles.updated}>Updated {updated}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={refresh}
+              testID="refresh-pool-status"
+              style={({ pressed }) => [styles.refreshButton, pressed && styles.pressed]}
+            >
+              <Feather name="rotate-cw" size={13} color={sedad.ink} />
+              <Text style={styles.refreshText}>Refresh</Text>
+            </Pressable>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={openEmergency}
+            testID="open-emergency-alert"
+            style={({ pressed }) => [styles.emergencyLink, pressed && styles.pressed]}
+          >
+            <Feather name="alert-triangle" size={14} color={sedad.danger} />
+            <Text style={styles.emergencyLinkText}>Emergency Alert</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.measurements}>
+          <View style={styles.measurementHeader}>
+            <Text style={styles.sectionTitle}>Measurements</Text>
+            <Text style={styles.familyPool}>Family pool</Text>
+          </View>
+          <View style={styles.measurementGrid}>
+            <MeasurementCard
+              label="Water temperature"
+              value="28"
+              unit="°C"
+              icon="thermometer"
+            />
+            <MeasurementCard
+              label="Pool depth"
+              value="1.4"
+              unit="m"
+              icon="arrow-down"
+            />
+            <MeasurementCard
+              label="Salinity"
+              value="Low"
+              icon="droplet"
+            />
+          </View>
+        </View>
+
+        <View style={styles.cameraStatus}>
+          <View style={styles.statusDot} />
+          <Text style={styles.cameraStatusText}>Camera status</Text>
+          <Text style={styles.cameraOnline}>Online</Text>
+        </View>
+      </ScrollView>
+    </AppScreen>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {
+    paddingHorizontal: spacing[5],
+    paddingTop: spacing[2],
+    paddingBottom: spacing[4],
+    gap: spacing[2],
+  },
+  greeting: {
+    minHeight: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing[2],
+  },
+  greetingCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  greetingTitle: {
+    color: sedad.ink,
+    fontSize: 22,
+    fontWeight: '500',
+    letterSpacing: -0.6,
+  },
+  poolLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: spacing[1],
+  },
+  poolLabelText: {
+    color: sedad.muted,
+    fontSize: 11,
+  },
+  statusDot: {
+    height: 6,
+    width: 6,
+    borderRadius: 3,
+    backgroundColor: sedad.safe,
+  },
+  accountActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[1],
+  },
+  iconButton: {
+    height: 48,
+    width: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatar: {
+    height: 48,
+    width: 48,
+    borderRadius: 24,
+    backgroundColor: sedad.wash,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  initials: {
+    color: sedad.ink,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  poolScene: {
+    height: 260,
+    flexShrink: 0,
+  },
+  statusCard: {
+    paddingHorizontal: spacing[4],
+    paddingVertical: spacing[3],
+    borderRadius: spacing[5],
+    backgroundColor: sedad.safeBg,
+    gap: spacing[1],
+  },
+  statusTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  eyebrow: {
+    color: sedad.safe,
+    fontSize: 8,
+    fontWeight: '600',
+    letterSpacing: 1.4,
+  },
+  statusTitle: {
+    color: sedad.safe,
+    fontSize: 25,
+    fontWeight: '500',
+    letterSpacing: -0.6,
+    lineHeight: 31,
+  },
+  risk: {
+    width: 90,
+    alignItems: 'flex-end',
+  },
+  riskNumber: {
+    color: sedad.safe,
+    fontSize: 26,
+    fontWeight: '500',
+    lineHeight: 29,
+  },
+  riskLimit: {
+    fontSize: 10,
+  },
+  riskLabel: {
+    color: sedad.ink,
+    fontSize: 9,
+    marginTop: spacing[1],
+  },
+  riskTrack: {
+    width: '100%',
+    height: 3,
+    marginTop: spacing[1],
+    borderRadius: 3,
+    backgroundColor: '#d4e4d9',
+  },
+  riskFill: {
+    width: '12%',
+    height: '100%',
+    borderRadius: 3,
+    backgroundColor: sedad.safe,
+  },
+  statusCopy: {
+    color: sedad.ink,
+    fontSize: 11,
+  },
+  updateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: 1,
+    borderTopColor: '#d4e4d9',
+    paddingTop: spacing[2],
+    marginTop: spacing[1],
+  },
+  updated: {
+    color: sedad.ink,
+    fontSize: 10,
+  },
+  refreshButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[1],
+  },
+  refreshText: {
+    color: sedad.ink,
+    fontSize: 10,
+  },
+  emergencyLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[1],
+    alignSelf: 'flex-start',
+    minHeight: 34,
+    paddingRight: spacing[2],
+  },
+  emergencyLinkText: {
+    color: sedad.danger,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  measurements: {
+    gap: spacing[2],
+  },
+  measurementHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sectionTitle: {
+    color: sedad.ink,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  familyPool: {
+    color: sedad.muted,
+    fontSize: 10,
+  },
+  measurementGrid: {
+    flexDirection: 'row',
+    gap: spacing[2],
+  },
+  cameraStatus: {
+    minHeight: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  cameraStatusText: {
+    flex: 1,
+    color: sedad.muted,
+    fontSize: 11,
+  },
+  cameraOnline: {
+    color: sedad.safe,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  pressed: {
+    opacity: 0.65,
+  },
+});

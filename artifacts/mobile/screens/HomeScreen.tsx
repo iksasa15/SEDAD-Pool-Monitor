@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +12,7 @@ import { router } from 'expo-router';
 import { AppScreen } from '@/components/AppScreen';
 import { MeasurementCard } from '@/components/MeasurementCard';
 import { PoolScene } from '@/components/PoolScene';
+import { PoolImageViewer } from '@/components/PoolImageViewer';
 import { useAppData } from '@/context/AppContext';
 import { sedad, spacing } from '@/constants/colors';
 
@@ -26,6 +26,7 @@ export function HomeScreen() {
     safetyNetDeviceStatus,
   } = useAppData();
   const [updated, setUpdated] = useState<string | null>(null);
+  const [poolViewerOpen, setPoolViewerOpen] = useState(false);
 
   const refresh = async () => {
     if (await refreshPoolStatus()) setUpdated('just now');
@@ -115,12 +116,7 @@ export function HomeScreen() {
 
         <PoolScene
           status={poolStatus.status}
-          onExpand={() =>
-            Alert.alert(
-              'Camera preview',
-              'This is a local mock camera view. No camera or Raspberry Pi is connected.',
-            )
-          }
+          onExpand={() => setPoolViewerOpen(true)}
           style={styles.poolScene}
         />
 
@@ -182,6 +178,12 @@ export function HomeScreen() {
           </View>
         </View>
       </ScrollView>
+      {poolViewerOpen ? (
+        <PoolImageViewer
+          status={poolStatus.status}
+          onClose={() => setPoolViewerOpen(false)}
+        />
+      ) : null}
     </AppScreen>
   );
 }

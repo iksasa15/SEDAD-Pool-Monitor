@@ -8,21 +8,20 @@ type PoolStatus = 'Safe' | 'Warning' | 'Danger';
 type PoolSceneProps = {
   status?: PoolStatus;
   onExpand?: () => void;
+  showExpand?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
 export function PoolScene({
   status = 'Safe',
   onExpand,
+  showExpand = true,
   style,
 }: PoolSceneProps) {
   const alert = status === 'Danger';
 
-  return (
-    <View
-      accessibilityLabel="Mock garden camera view showing the family pool"
-      style={[styles.scene, style]}
-    >
+  const sceneContent = (
+    <>
       <Svg
         style={StyleSheet.absoluteFill}
         viewBox="0 0 340 450"
@@ -79,15 +78,11 @@ export function PoolScene({
           <View style={styles.liveDot} />
           <Text style={styles.liveText}>LIVE · {status.toUpperCase()}</Text>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Expand camera preview"
-          onPress={onExpand}
-          testID="camera-expand"
-          style={({ pressed }) => [styles.expand, pressed && styles.pressed]}
-        >
-          <Feather name="maximize" size={16} color={sedad.ink} />
-        </Pressable>
+        {showExpand ? (
+          <View pointerEvents="none" style={styles.expand}>
+            <Feather name="maximize" size={16} color={sedad.ink} />
+          </View>
+        ) : null}
       </View>
 
       <View style={[styles.detection, styles.firstDetection, alert && styles.alertDetection]}>
@@ -99,6 +94,28 @@ export function PoolScene({
         <Text style={styles.detectionLabel}>Swimmer 02</Text>
       </View>
       <Text style={styles.cameraLabel}>GARDEN CAMERA</Text>
+    </>
+  );
+
+  const sceneStyle = [styles.scene, style];
+
+  return onExpand ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Open pool image in full-screen viewer"
+      accessibilityHint="Pinch with two fingers to zoom in or out."
+      onPress={onExpand}
+      testID="camera-expand"
+      style={sceneStyle}
+    >
+      {sceneContent}
+    </Pressable>
+  ) : (
+    <View
+      accessibilityLabel="Mock garden camera view showing the family pool"
+      style={sceneStyle}
+    >
+      {sceneContent}
     </View>
   );
 }

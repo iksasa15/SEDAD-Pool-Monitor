@@ -34,7 +34,7 @@ export function MeasurementCard({
         {value}
         {unit ? <Text style={styles.unit}> {unit}</Text> : null}
       </Text>
-      {label === 'Salinity' ? (
+      {label.toLowerCase().includes('salinity') ? (
         <View style={styles.levelBar}>
           <View style={styles.levelOn} />
           <View style={styles.levelOff} />

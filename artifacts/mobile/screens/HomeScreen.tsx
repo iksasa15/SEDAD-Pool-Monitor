@@ -14,6 +14,18 @@ import { MeasurementCard } from '@/components/MeasurementCard';
 import { PoolScene } from '@/components/PoolScene';
 import { sedad, spacing } from '@/constants/colors';
 
+const measurementRows = [
+  [
+    { label: 'Water temperature', value: '28', unit: '°C', icon: 'thermometer' },
+    { label: 'Pool depth', value: '1.4', unit: 'm', icon: 'arrow-down' },
+    { label: 'Water salinity', value: 'Low', icon: 'droplet' },
+  ],
+  [
+    { label: 'Camera status', value: 'Online', icon: 'camera' },
+    { label: 'Safety net status', value: 'Lowered', icon: 'shield' },
+  ],
+] as const;
+
 export function HomeScreen() {
   const [updated, setUpdated] = useState('8 seconds ago');
 
@@ -116,30 +128,15 @@ export function HomeScreen() {
             <Text style={styles.familyPool}>Family pool</Text>
           </View>
           <View style={styles.measurementGrid}>
-            <MeasurementCard
-              label="Water temperature"
-              value="28"
-              unit="°C"
-              icon="thermometer"
-            />
-            <MeasurementCard
-              label="Pool depth"
-              value="1.4"
-              unit="m"
-              icon="arrow-down"
-            />
-            <MeasurementCard
-              label="Salinity"
-              value="Low"
-              icon="droplet"
-            />
+            {measurementRows.map((row, rowIndex) => (
+              <View key={`measurement-row-${rowIndex}`} style={styles.measurementRow}>
+                {row.map((measurement) => (
+                  <MeasurementCard key={measurement.label} {...measurement} />
+                ))}
+                {row.length < 3 ? <View style={styles.measurementSpacer} /> : null}
+              </View>
+            ))}
           </View>
-        </View>
-
-        <View style={styles.cameraStatus}>
-          <View style={styles.statusDot} />
-          <Text style={styles.cameraStatusText}>Camera status</Text>
-          <Text style={styles.cameraOnline}>Online</Text>
         </View>
       </ScrollView>
     </AppScreen>
@@ -329,24 +326,14 @@ const styles = StyleSheet.create({
     fontSize: 10,
   },
   measurementGrid: {
+    gap: spacing[2],
+  },
+  measurementRow: {
     flexDirection: 'row',
     gap: spacing[2],
   },
-  cameraStatus: {
-    minHeight: 28,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing[2],
-  },
-  cameraStatusText: {
+  measurementSpacer: {
     flex: 1,
-    color: sedad.muted,
-    fontSize: 11,
-  },
-  cameraOnline: {
-    color: sedad.safe,
-    fontSize: 11,
-    fontWeight: '600',
   },
   pressed: {
     opacity: 0.65,

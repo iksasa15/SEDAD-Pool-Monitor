@@ -107,7 +107,7 @@ export function LoginScreen() {
             <Text style={styles.link}>Forgot password?</Text>
           </Pressable>
           <AppButton onPress={submit} testID="login-submit" style={styles.submit}>
-            Log in
+            <Text style={styles.loginButtonLabel}>Log in</Text>
             <Feather name="arrow-right" size={18} color={sedad.white} />
           </AppButton>
         </View>
@@ -253,6 +253,11 @@ const styles = StyleSheet.create({
   },
   submit: {
     width: '100%',
+  },
+  loginButtonLabel: {
+    color: sedad.white,
+    fontSize: 13,
+    fontWeight: '600',
   },
   socialBlock: {
     flex: 1,

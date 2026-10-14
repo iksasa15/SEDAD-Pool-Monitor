@@ -1,3 +1,4 @@
+import { Children } from 'react';
 import type { PropsWithChildren, ReactNode } from 'react';
 import {
   Pressable,
@@ -50,10 +51,14 @@ export function AppButton({
       ]}
     >
       {icon}
-      {typeof children === 'string' ? (
-        <Text style={[styles.label, { color: textColor }]}>{children}</Text>
-      ) : (
-        children
+      {Children.map(children, (child, index) =>
+        typeof child === 'string' || typeof child === 'number' ? (
+          <Text key={`button-label-${index}`} style={[styles.label, { color: textColor }]}>
+            {child}
+          </Text>
+        ) : (
+          child
+        ),
       )}
     </Pressable>
   );

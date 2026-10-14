@@ -14,6 +14,8 @@ import * as Clipboard from 'expo-clipboard';
 import { AppScreen } from '@/components/AppScreen';
 import {
   SettingsActionModal,
+  type EmergencyContact,
+  type EmergencyContactDraft,
   type MemberFormValues,
   type SettingsDialog,
 } from '@/components/SettingsActionModal';
@@ -44,6 +46,21 @@ const initialMembers: HouseholdMember[] = [
     name: 'Lina Al Salem',
     email: 'lina.alsalem@example.com',
     role: 'Family Member',
+  },
+];
+
+const initialEmergencyContacts: EmergencyContact[] = [
+  {
+    id: 'contact-sara',
+    name: 'Sara Al Salem',
+    phone: '+966 50 000 0101',
+    relation: 'Pool owner',
+  },
+  {
+    id: 'contact-omar',
+    name: 'Omar Al Salem',
+    phone: '+966 50 000 0102',
+    relation: 'Family member',
   },
 ];
 
@@ -117,6 +134,9 @@ function GroupTitle({ children }: { children: string }) {
 export function SettingsScreen() {
   const { notifications, twoStep, toggleNotifications, toggleTwoStep } = useAppData();
   const [members, setMembers] = useState<HouseholdMember[]>(initialMembers);
+  const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>(
+    initialEmergencyContacts,
+  );
   const [dialog, setDialog] = useState<SettingsDialog | null>(null);
   const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'failed'>('idle');
 
@@ -142,6 +162,34 @@ export function SettingsScreen() {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
     setMembers((current) => [...current, { ...member, id }]);
     setDialog(null);
+  };
+  const openContactForm = (contact?: EmergencyContact) => {
+    setDialog({ kind: 'contact-form', contact: contact ?? null });
+  };
+  const saveEmergencyContact = (
+    contact: EmergencyContactDraft,
+    contactId?: string,
+  ) => {
+    if (contactId) {
+      setEmergencyContacts((current) =>
+        current.map((item) =>
+          item.id === contactId ? { ...item, ...contact } : item,
+        ),
+      );
+    } else {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+      setEmergencyContacts((current) => [
+        ...current,
+        { ...contact, id, relation: 'Emergency contact' },
+      ]);
+    }
+    setDialog({ kind: 'emergency-contacts' });
+  };
+  const deleteEmergencyContact = (contactId: string) => {
+    setEmergencyContacts((current) =>
+      current.filter((contact) => contact.id !== contactId),
+    );
+    setDialog({ kind: 'emergency-contacts' });
   };
 
   return (
@@ -212,7 +260,9 @@ export function SettingsScreen() {
           <SettingRow
             label="Emergency contacts"
             icon="phone"
-            detail="2 contacts ›"
+            detail={`${emergencyContacts.length} ${
+              emergencyContacts.length === 1 ? 'contact' : 'contacts'
+            } ›`}
             onPress={() => setDialog({ kind: 'emergency-contacts' })}
           />
         </View>
@@ -252,10 +302,18 @@ export function SettingsScreen() {
       <SettingsActionModal
         dialog={dialog}
         copyFeedback={copyFeedback}
+        emergencyContacts={emergencyContacts}
         onClose={() => setDialog(null)}
         onCopyInvite={(code) => void copyInviteCode(code)}
         onAddMember={addMember}
         onConfirmRemoval={removeMember}
+        onOpenContactForm={openContactForm}
+        onSaveContact={saveEmergencyContact}
+        onCancelContactAction={() => setDialog({ kind: 'emergency-contacts' })}
+        onRequestDeleteContact={(contact) =>
+          setDialog({ kind: 'delete-contact', contact })
+        }
+        onConfirmDeleteContact={deleteEmergencyContact}
       />
     </AppScreen>
   );

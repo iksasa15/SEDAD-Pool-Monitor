@@ -19,29 +19,41 @@ export type MemberFormValues = {
   role: MemberRole;
 };
 
+export type EmergencyContact = {
+  id: string;
+  name: string;
+  phone: string;
+  relation: string;
+};
+
+export type EmergencyContactDraft = Pick<EmergencyContact, 'name' | 'phone'>;
+
 export type SettingsDialog =
   | { kind: 'invite'; code: string }
   | { kind: 'add-member' }
   | { kind: 'remove-member'; memberId: string; memberName: string }
   | { kind: 'emergency-contacts' }
+  | { kind: 'contact-form'; contact: EmergencyContact | null }
+  | { kind: 'delete-contact'; contact: EmergencyContact }
   | { kind: 'viewing-history' }
   | { kind: 'connected-devices' };
 
 type SettingsActionModalProps = {
   dialog: SettingsDialog | null;
   copyFeedback: 'idle' | 'copied' | 'failed';
+  emergencyContacts: EmergencyContact[];
   onClose: () => void;
   onCopyInvite: (code: string) => void;
   onAddMember: (member: MemberFormValues) => void;
   onConfirmRemoval: (memberId: string) => void;
+  onOpenContactForm: (contact?: EmergencyContact) => void;
+  onSaveContact: (contact: EmergencyContactDraft, contactId?: string) => void;
+  onCancelContactAction: () => void;
+  onRequestDeleteContact: (contact: EmergencyContact) => void;
+  onConfirmDeleteContact: (contactId: string) => void;
 };
 
 const memberRoles: MemberRole[] = ['Family Member', 'Caregiver', 'Guest'];
-
-const emergencyContacts = [
-  { name: 'Sara Al Salem', phone: '+966 50 000 0101', relation: 'Pool owner' },
-  { name: 'Omar Al Salem', phone: '+966 50 000 0102', relation: 'Family member' },
-];
 
 const cameraSessions = [
   { name: 'Sara Al Salem', time: 'Today · 11:16 AM', duration: '2 min 14 sec' },
@@ -59,6 +71,10 @@ function getTitle(dialog: SettingsDialog): string {
       return 'Remove family member?';
     case 'emergency-contacts':
       return 'Emergency contacts';
+    case 'contact-form':
+      return dialog.contact ? 'Edit emergency contact' : 'Add emergency contact';
+    case 'delete-contact':
+      return 'Delete emergency contact?';
     case 'viewing-history':
       return 'Viewing history';
     case 'connected-devices':
@@ -69,10 +85,16 @@ function getTitle(dialog: SettingsDialog): string {
 export function SettingsActionModal({
   dialog,
   copyFeedback,
+  emergencyContacts,
   onClose,
   onCopyInvite,
   onAddMember,
   onConfirmRemoval,
+  onOpenContactForm,
+  onSaveContact,
+  onCancelContactAction,
+  onRequestDeleteContact,
+  onConfirmDeleteContact,
 }: SettingsActionModalProps) {
   if (!dialog) return null;
 
@@ -209,24 +231,125 @@ export function SettingsActionModal({
             ) : null}
 
             {dialog.kind === 'emergency-contacts' ? (
-              <View style={styles.list}>
+              <View style={styles.contactList}>
+                {emergencyContacts.length === 0 ? (
+                  <Text style={styles.description}>
+                    No emergency contacts yet.
+                  </Text>
+                ) : null}
                 {emergencyContacts.map((contact) => (
                   <View
-                    key={contact.phone}
-                    accessible
-                    accessibilityLabel={`${contact.name}, ${contact.phone}, ${contact.relation}`}
-                    style={styles.infoRow}
+                    key={contact.id}
+                    style={styles.contactCard}
+                    testID={`emergency-contact-${contact.id}`}
                   >
-                    <View style={styles.infoIcon}>
-                      <Feather name="phone" size={16} color={sedad.blue} />
+                    <View
+                      accessible
+                      accessibilityLabel={`${contact.name}, ${contact.phone}, ${contact.relation}`}
+                      style={styles.contactInfo}
+                    >
+                      <View style={styles.infoIcon}>
+                        <Feather name="phone" size={16} color={sedad.blue} />
+                      </View>
+                      <View style={styles.infoCopy}>
+                        <Text style={styles.infoTitle}>{contact.name}</Text>
+                        <Text style={styles.infoDetail}>{contact.phone}</Text>
+                        <Text style={styles.infoMeta}>{contact.relation}</Text>
+                      </View>
                     </View>
-                    <View style={styles.infoCopy}>
-                      <Text style={styles.infoTitle}>{contact.name}</Text>
-                      <Text style={styles.infoDetail}>{contact.phone}</Text>
-                      <Text style={styles.infoMeta}>{contact.relation}</Text>
+                    <View style={styles.contactActions}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Edit ${contact.name}`}
+                        onPress={() => onOpenContactForm(contact)}
+                        style={({ pressed }) => [
+                          styles.contactAction,
+                          pressed && styles.pressed,
+                        ]}
+                        testID={`edit-contact-${contact.id}`}
+                      >
+                        <Text style={styles.contactActionText}>Edit</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Delete ${contact.name}`}
+                        onPress={() => onRequestDeleteContact(contact)}
+                        style={({ pressed }) => [
+                          styles.contactAction,
+                          pressed && styles.pressed,
+                        ]}
+                        testID={`delete-contact-${contact.id}`}
+                      >
+                        <Text
+                          style={[
+                            styles.contactActionText,
+                            styles.contactDeleteText,
+                          ]}
+                        >
+                          Delete
+                        </Text>
+                      </Pressable>
                     </View>
                   </View>
                 ))}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Add emergency contact"
+                  onPress={() => onOpenContactForm()}
+                  style={({ pressed }) => [
+                    styles.primaryButton,
+                    pressed && styles.pressed,
+                  ]}
+                  testID="add-emergency-contact"
+                >
+                  <Feather name="plus" size={16} color={sedad.white} />
+                  <Text style={styles.primaryButtonText}>Add contact</Text>
+                </Pressable>
+              </View>
+            ) : null}
+
+            {dialog.kind === 'contact-form' ? (
+              <EmergencyContactForm
+                contact={dialog.contact}
+                onCancel={onCancelContactAction}
+                onSave={(contact) =>
+                  onSaveContact(contact, dialog.contact?.id)
+                }
+              />
+            ) : null}
+
+            {dialog.kind === 'delete-contact' ? (
+              <View style={styles.section}>
+                <Text style={styles.description}>
+                  Delete {dialog.contact.name} ({dialog.contact.phone}) from
+                  emergency contacts?
+                </Text>
+                <View style={styles.actions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Cancel contact deletion"
+                    onPress={onCancelContactAction}
+                    style={({ pressed }) => [
+                      styles.secondaryButton,
+                      pressed && styles.pressed,
+                    ]}
+                    testID="cancel-delete-contact"
+                  >
+                    <Text style={styles.secondaryButtonText}>Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Confirm deletion of ${dialog.contact.name}`}
+                    onPress={() => onConfirmDeleteContact(dialog.contact.id)}
+                    style={({ pressed }) => [
+                      styles.dangerButton,
+                      pressed && styles.pressed,
+                    ]}
+                    testID="confirm-delete-contact"
+                  >
+                    <Text style={styles.dangerButtonText}>Delete</Text>
+                  </Pressable>
+                </View>
               </View>
             ) : null}
 
@@ -408,6 +531,109 @@ function AddMemberForm({ onSave }: { onSave: (member: MemberFormValues) => void 
       >
         <Text style={styles.primaryButtonText}>Save</Text>
       </Pressable>
+    </View>
+  );
+}
+
+function EmergencyContactForm({
+  contact,
+  onSave,
+  onCancel,
+}: {
+  contact: EmergencyContact | null;
+  onSave: (contact: EmergencyContactDraft) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState(contact?.name ?? '');
+  const [phone, setPhone] = useState(contact?.phone ?? '');
+  const trimmedName = name.trim();
+  const trimmedPhone = phone.trim();
+  const phoneDigits = trimmedPhone.replace(/\D/g, '').length;
+  const validPhone = phoneDigits >= 7 && phoneDigits <= 15;
+  const canSave = trimmedName.length > 0 && validPhone;
+
+  const saveContact = () => {
+    if (!canSave) return;
+    onSave({ name: trimmedName, phone: trimmedPhone });
+  };
+
+  return (
+    <View style={styles.section}>
+      <Text style={styles.description}>
+        {contact
+          ? 'Update this emergency contact.'
+          : 'Add a name and phone number for this contact.'}
+      </Text>
+
+      <View style={styles.field}>
+        <Text style={styles.fieldLabel}>Contact name</Text>
+        <TextInput
+          accessibilityLabel="Contact name"
+          autoCapitalize="words"
+          autoCorrect={false}
+          onChangeText={setName}
+          placeholder="Enter contact name"
+          placeholderTextColor={sedad.muted}
+          returnKeyType="next"
+          style={styles.input}
+          testID="emergency-contact-name-input"
+          value={name}
+        />
+      </View>
+
+      <View style={styles.field}>
+        <Text style={styles.fieldLabel}>Phone number</Text>
+        <TextInput
+          accessibilityLabel="Contact phone number"
+          autoComplete="tel"
+          autoCorrect={false}
+          keyboardType="phone-pad"
+          maxLength={24}
+          onChangeText={setPhone}
+          placeholder="+966 5X XXX XXXX"
+          placeholderTextColor={sedad.muted}
+          returnKeyType="done"
+          style={styles.input}
+          testID="emergency-contact-phone-input"
+          value={phone}
+        />
+        {trimmedPhone.length > 0 && !validPhone ? (
+          <Text style={styles.fieldError}>
+            Enter a phone number with 7–15 digits.
+          </Text>
+        ) : null}
+      </View>
+
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Cancel contact changes"
+          onPress={onCancel}
+          style={({ pressed }) => [
+            styles.secondaryButton,
+            pressed && styles.pressed,
+          ]}
+          testID="cancel-emergency-contact"
+        >
+          <Text style={styles.secondaryButtonText}>Cancel</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={contact ? 'Save contact changes' : 'Save contact'}
+          accessibilityState={{ disabled: !canSave }}
+          disabled={!canSave}
+          onPress={saveContact}
+          style={({ pressed }) => [
+            styles.primaryButton,
+            styles.formSaveButton,
+            !canSave && styles.disabledButton,
+            pressed && styles.pressed,
+          ]}
+          testID="save-emergency-contact"
+        >
+          <Text style={styles.primaryButtonText}>Save</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -596,6 +822,42 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: spacing[1],
+  },
+  contactList: {
+    gap: spacing[2],
+  },
+  contactCard: {
+    gap: spacing[1],
+    borderBottomWidth: 1,
+    borderBottomColor: sedad.line,
+    paddingBottom: spacing[2],
+  },
+  contactInfo: {
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[3],
+  },
+  contactActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: spacing[1],
+  },
+  contactAction: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: spacing[2],
+  },
+  contactActionText: {
+    color: sedad.blue,
+    fontSize: 10,
+    fontWeight: '500',
+  },
+  contactDeleteText: {
+    color: sedad.danger,
+  },
+  formSaveButton: {
+    minWidth: 96,
   },
   infoRow: {
     minHeight: 70,

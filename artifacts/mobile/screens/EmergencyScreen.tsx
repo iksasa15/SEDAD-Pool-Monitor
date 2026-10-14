@@ -1,4 +1,4 @@
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
@@ -38,7 +38,20 @@ export function EmergencyScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.topline}>
-          <Text style={styles.eyebrow}>FAMILY POOL</Text>
+          <View style={styles.toplineLeft}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Return to Home dashboard"
+              hitSlop={8}
+              onPress={() => router.replace('/(tabs)')}
+              testID="emergency-home"
+              style={({ pressed }) => [styles.homeButton, pressed && styles.pressed]}
+            >
+              <Feather name="arrow-left" size={14} color={sedad.blue} />
+              <Text style={styles.homeButtonText}>Home</Text>
+            </Pressable>
+            <Text style={styles.eyebrow}>FAMILY POOL</Text>
+          </View>
           <Text style={styles.toplineCaption}>Emergency alert</Text>
         </View>
 
@@ -143,6 +156,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  toplineLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[2],
+  },
+  homeButton: {
+    minHeight: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing[1],
+    paddingHorizontal: spacing[1],
+  },
+  homeButtonText: {
+    color: sedad.blue,
+    fontSize: 10,
+    fontWeight: '600',
   },
   eyebrow: {
     color: sedad.ink,
@@ -288,5 +318,8 @@ const styles = StyleSheet.create({
     color: sedad.muted,
     fontSize: 10,
     marginTop: spacing[1],
+  },
+  pressed: {
+    opacity: 0.65,
   },
 });

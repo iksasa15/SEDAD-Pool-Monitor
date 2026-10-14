@@ -79,6 +79,8 @@ type AppContextValue = {
   setFilter: (filter: HistoryFilter) => void;
   toggleNotifications: () => void;
   toggleTwoStep: () => void;
+  raiseSafetyNet: () => void;
+  lowerSafetyNet: () => void;
   triggerEmergencyAlert: () => Promise<void>;
   respondToAlert: () => Promise<void>;
   reportFalseAlarm: () => Promise<void>;
@@ -131,7 +133,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   const testEmergencyAlert = alerts.find(
     (alert) => alert.category === 'Safety test',
   );
-  const safetyNetDeviceStatus: SafetyNetDeviceStatus =
+  const alertBasedSafetyNetStatus: SafetyNetDeviceStatus =
     testEmergencyAlert?.status === 'False alarm'
       ? 'Lowered'
       : testEmergencyAlert &&
@@ -141,6 +143,10 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   const [filter, setFilter] = useState<HistoryFilter>('All');
   const [notifications, setNotifications] = useState(true);
   const [twoStep, setTwoStep] = useState(false);
+  const [manualSafetyNetStatus, setManualSafetyNetStatus] = useState<
+    Exclude<SafetyNetDeviceStatus, 'Online'> | null
+  >(null);
+  const safetyNetDeviceStatus = manualSafetyNetStatus ?? alertBasedSafetyNetStatus;
 
   const toggleNotifications = useCallback(() => {
     setNotifications((value) => !value);
@@ -150,7 +156,16 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     setTwoStep((value) => !value);
   }, []);
 
+  const raiseSafetyNet = useCallback(() => {
+    setManualSafetyNetStatus('Raised');
+  }, []);
+
+  const lowerSafetyNet = useCallback(() => {
+    setManualSafetyNetStatus('Lowered');
+  }, []);
+
   const triggerEmergencyAlert = useCallback(async () => {
+    setManualSafetyNetStatus('Raised');
     const occurredAt = new Date();
     const localAlert: Alert = {
       id: `local-test-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
@@ -253,10 +268,10 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     [updateCurrentAlert],
   );
 
-  const reportFalseAlarm = useCallback(
-    () => updateCurrentAlert({ status: 'False alarm', response: 'Sara' }),
-    [updateCurrentAlert],
-  );
+  const reportFalseAlarm = useCallback(async () => {
+    await updateCurrentAlert({ status: 'False alarm', response: 'Sara' });
+    setManualSafetyNetStatus('Lowered');
+  }, [updateCurrentAlert]);
 
   const value = useMemo(
     () => ({
@@ -277,6 +292,8 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       setFilter,
       toggleNotifications,
       toggleTwoStep,
+      raiseSafetyNet,
+      lowerSafetyNet,
       triggerEmergencyAlert,
       respondToAlert,
       reportFalseAlarm,
@@ -295,6 +312,8 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       refreshAlerts,
       toggleNotifications,
       toggleTwoStep,
+      raiseSafetyNet,
+      lowerSafetyNet,
       triggerEmergencyAlert,
       respondToAlert,
       reportFalseAlarm,

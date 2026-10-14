@@ -43,6 +43,8 @@ type SettingsActionModalProps = {
   copyFeedback: 'idle' | 'copied' | 'failed';
   emergencyContacts: EmergencyContact[];
   safetyNetDeviceStatus: 'Online' | 'Raised' | 'Lowered';
+  onRaiseNet: () => void;
+  onLowerNet: () => void;
   onClose: () => void;
   onCopyInvite: (code: string) => void;
   onAddMember: (member: MemberFormValues) => void;
@@ -88,6 +90,8 @@ export function SettingsActionModal({
   copyFeedback,
   emergencyContacts,
   safetyNetDeviceStatus,
+  onRaiseNet,
+  onLowerNet,
   onClose,
   onCopyInvite,
   onAddMember,
@@ -448,6 +452,62 @@ export function SettingsActionModal({
                       {safetyNetDeviceStatus}
                     </Text>
                   </View>
+                </View>
+                <View style={styles.netActions}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Raise Net"
+                    accessibilityHint="Sets Safety Net status to Raised"
+                    accessibilityState={{
+                      selected: safetyNetDeviceStatus === 'Raised',
+                    }}
+                    onPress={onRaiseNet}
+                    testID="raise-safety-net"
+                    style={({ pressed }) => [
+                      styles.netAction,
+                      safetyNetDeviceStatus === 'Raised' &&
+                        styles.netActionSelected,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Feather name="arrow-up" size={14} color={sedad.blue} />
+                    <Text
+                      style={[
+                        styles.netActionText,
+                        safetyNetDeviceStatus === 'Raised' &&
+                          styles.netActionTextSelected,
+                      ]}
+                    >
+                      Raise Net
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Lower Net"
+                    accessibilityHint="Sets Safety Net status to Lowered"
+                    accessibilityState={{
+                      selected: safetyNetDeviceStatus === 'Lowered',
+                    }}
+                    onPress={onLowerNet}
+                    testID="lower-safety-net"
+                    style={({ pressed }) => [
+                      styles.netAction,
+                      safetyNetDeviceStatus === 'Lowered' &&
+                        styles.netActionSelected,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <Feather name="arrow-down" size={14} color={sedad.blue} />
+                    <Text
+                      style={[
+                        styles.netActionText,
+                        safetyNetDeviceStatus === 'Lowered' &&
+                          styles.netActionTextSelected,
+                      ]}
+                    >
+                      Lower Net
+                    </Text>
+                  </Pressable>
                 </View>
               </View>
             ) : null}
@@ -963,6 +1023,38 @@ const styles = StyleSheet.create({
   },
   warningPill: {
     backgroundColor: sedad.warningBg,
+  },
+  netActions: {
+    flexDirection: 'row',
+    gap: spacing[2],
+    paddingTop: spacing[2],
+    paddingBottom: spacing[1],
+  },
+  netAction: {
+    flex: 1,
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing[1],
+    borderWidth: 1,
+    borderColor: sedad.line,
+    borderRadius: radius.control,
+    backgroundColor: sedad.white,
+    paddingHorizontal: spacing[2],
+  },
+  netActionSelected: {
+    borderColor: sedad.blue,
+    backgroundColor: sedad.wash,
+  },
+  netActionText: {
+    color: sedad.muted,
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  netActionTextSelected: {
+    color: sedad.blue,
+    fontWeight: '600',
   },
   statusText: {
     fontSize: 9,

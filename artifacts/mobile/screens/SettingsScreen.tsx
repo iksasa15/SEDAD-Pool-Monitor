@@ -137,6 +137,8 @@ export function SettingsScreen() {
     twoStep,
     toggleNotifications,
     toggleTwoStep,
+    raiseSafetyNet,
+    lowerSafetyNet,
     safetyNetDeviceStatus,
   } = useAppData();
   const [members, setMembers] = useState<HouseholdMember[]>(initialMembers);
@@ -310,6 +312,8 @@ export function SettingsScreen() {
         copyFeedback={copyFeedback}
         emergencyContacts={emergencyContacts}
         safetyNetDeviceStatus={safetyNetDeviceStatus}
+        onRaiseNet={raiseSafetyNet}
+        onLowerNet={lowerSafetyNet}
         onClose={() => setDialog(null)}
         onCopyInvite={(code) => void copyInviteCode(code)}
         onAddMember={addMember}

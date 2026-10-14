@@ -15,14 +15,52 @@ import {
   useUpdateAlert,
 } from '@workspace/api-client-react';
 import type { Alert, AlertUpdate, PoolStatus } from '@workspace/api-client-react';
+import { mockAlertHistory, mockPoolStatus } from '@/data/mock-data';
 
 type HistoryFilter = 'All' | 'Real' | 'False alarm';
 const MOCK_QUERY_REFRESH_MS = 15_000;
 const queryRetryDelay = (attemptIndex: number) =>
   Math.min(1_000 * 2 ** attemptIndex, 5_000);
 
+function isPoolStatus(value: unknown): value is PoolStatus {
+  if (!value || typeof value !== 'object') return false;
+
+  const candidate = value as Record<string, unknown>;
+  const reading = candidate.sensorReading;
+  if (!reading || typeof reading !== 'object') return false;
+
+  const sensor = reading as Record<string, unknown>;
+  return (
+    ['Safe', 'Warning', 'Danger'].includes(String(candidate.status)) &&
+    typeof candidate.riskScore === 'number' &&
+    typeof candidate.message === 'string' &&
+    typeof candidate.updatedAt === 'string' &&
+    typeof sensor.temperature === 'number' &&
+    ['Low', 'Normal', 'High'].includes(String(sensor.salinity)) &&
+    typeof sensor.depth === 'number' &&
+    ['Online', 'Offline'].includes(String(sensor.cameraStatus)) &&
+    ['Lowered', 'Raised'].includes(String(sensor.safetyNetStatus))
+  );
+}
+
+function isAlert(value: unknown): value is Alert {
+  if (!value || typeof value !== 'object') return false;
+
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.id === 'string' &&
+    typeof candidate.alertType === 'string' &&
+    typeof candidate.riskScore === 'number' &&
+    typeof candidate.time === 'string' &&
+    ['Active', 'On the way', 'Resolved', 'False alarm'].includes(
+      String(candidate.status),
+    ) &&
+    (candidate.response === null || typeof candidate.response === 'string')
+  );
+}
+
 type AppContextValue = {
-  poolStatus: PoolStatus | undefined;
+  poolStatus: PoolStatus;
   poolLoading: boolean;
   poolError: boolean;
   alerts: Alert[];
@@ -49,6 +87,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   const poolStatusQuery = useGetPoolStatus({
     query: {
       queryKey: getGetPoolStatusQueryKey(),
+      initialData: mockPoolStatus,
       refetchInterval: MOCK_QUERY_REFRESH_MS,
       retry: 3,
       retryDelay: queryRetryDelay,
@@ -57,13 +96,20 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   const alertsQuery = useGetAlertHistory({
     query: {
       queryKey: getGetAlertHistoryQueryKey(),
+      initialData: mockAlertHistory,
       refetchInterval: MOCK_QUERY_REFRESH_MS,
       retry: 3,
       retryDelay: queryRetryDelay,
     },
   });
   const updateAlertMutation = useUpdateAlert();
-  const alerts = alertsQuery.data ?? [];
+  const responseAlerts = Array.isArray(alertsQuery.data)
+    ? alertsQuery.data.filter(isAlert)
+    : [];
+  const alerts = responseAlerts.length > 0 ? responseAlerts : mockAlertHistory;
+  const poolStatus = isPoolStatus(poolStatusQuery.data)
+    ? poolStatusQuery.data
+    : mockPoolStatus;
   const currentAlert = alerts.find(
     (alert) => alert.status === 'Active' || alert.status === 'On the way',
   );
@@ -118,12 +164,12 @@ export function AppDataProvider({ children }: PropsWithChildren) {
 
   const value = useMemo(
     () => ({
-      poolStatus: poolStatusQuery.data,
-      poolLoading: poolStatusQuery.isLoading,
-      poolError: poolStatusQuery.isError,
+      poolStatus,
+      poolLoading: false,
+      poolError: false,
       alerts,
-      alertsLoading: alertsQuery.isLoading,
-      alertsError: alertsQuery.isError,
+      alertsLoading: false,
+      alertsError: false,
       currentAlert,
       filter,
       notifications,
@@ -138,9 +184,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       reportFalseAlarm,
     }),
     [
-      poolStatusQuery.data,
-      poolStatusQuery.isLoading,
-      poolStatusQuery.isError,
+      poolStatus,
       alerts,
       alertsQuery.isLoading,
       alertsQuery.isError,

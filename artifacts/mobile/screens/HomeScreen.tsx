@@ -13,6 +13,7 @@ import { AppScreen } from '@/components/AppScreen';
 import { MeasurementCard } from '@/components/MeasurementCard';
 import { PoolScene } from '@/components/PoolScene';
 import { PoolImageViewer } from '@/components/PoolImageViewer';
+import { SafetyNetControlModal } from '@/components/SafetyNetControlModal';
 import { useAppData } from '@/context/AppContext';
 import { sedad, spacing } from '@/constants/colors';
 
@@ -24,9 +25,12 @@ export function HomeScreen() {
     refreshPoolStatus,
     triggerEmergencyAlert,
     safetyNetDeviceStatus,
+    raiseSafetyNet,
+    lowerSafetyNet,
   } = useAppData();
   const [updated, setUpdated] = useState<string | null>(null);
   const [poolViewerOpen, setPoolViewerOpen] = useState(false);
+  const [safetyNetControlsOpen, setSafetyNetControlsOpen] = useState(false);
 
   const refresh = async () => {
     if (await refreshPoolStatus()) setUpdated('just now');
@@ -178,17 +182,17 @@ export function HomeScreen() {
                       {...measurement}
                       onPress={
                         isSafetyNetCard
-                          ? () => router.push('/emergency')
+                          ? () => setSafetyNetControlsOpen(true)
                           : undefined
                       }
                       accessibilityLabel={
                         isSafetyNetCard
-                          ? `Safety net status ${safetyNetDeviceStatus}. Open Emergency Alert.`
+                          ? `Safety net status ${safetyNetDeviceStatus}. Open Safety Net controls.`
                           : undefined
                       }
                       accessibilityHint={
                         isSafetyNetCard
-                          ? 'Opens the Emergency Alert screen'
+                          ? 'Opens controls to raise or lower the Safety Net'
                           : undefined
                       }
                       testID={isSafetyNetCard ? 'home-safety-net-card' : undefined}
@@ -207,6 +211,13 @@ export function HomeScreen() {
           onClose={() => setPoolViewerOpen(false)}
         />
       ) : null}
+      <SafetyNetControlModal
+        visible={safetyNetControlsOpen}
+        status={safetyNetDeviceStatus}
+        onRaise={raiseSafetyNet}
+        onLower={lowerSafetyNet}
+        onClose={() => setSafetyNetControlsOpen(false)}
+      />
     </AppScreen>
   );
 }

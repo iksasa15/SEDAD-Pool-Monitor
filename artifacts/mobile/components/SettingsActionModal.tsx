@@ -1,17 +1,28 @@
+import { useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import {
   Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { radius, sedad, spacing } from '@/constants/colors';
+import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+
+export type MemberRole = 'Family Member' | 'Caregiver' | 'Guest';
+
+export type MemberFormValues = {
+  name: string;
+  email: string;
+  role: MemberRole;
+};
 
 export type SettingsDialog =
   | { kind: 'invite'; code: string }
-  | { kind: 'remove-member'; member: string }
+  | { kind: 'add-member' }
+  | { kind: 'remove-member'; memberId: string; memberName: string }
   | { kind: 'emergency-contacts' }
   | { kind: 'viewing-history' }
   | { kind: 'connected-devices' };
@@ -21,8 +32,11 @@ type SettingsActionModalProps = {
   copyFeedback: 'idle' | 'copied' | 'failed';
   onClose: () => void;
   onCopyInvite: (code: string) => void;
-  onConfirmRemoval: (member: string) => void;
+  onAddMember: (member: MemberFormValues) => void;
+  onConfirmRemoval: (memberId: string) => void;
 };
+
+const memberRoles: MemberRole[] = ['Family Member', 'Caregiver', 'Guest'];
 
 const emergencyContacts = [
   { name: 'Sara Al Salem', phone: '+966 50 000 0101', relation: 'Pool owner' },
@@ -39,6 +53,8 @@ function getTitle(dialog: SettingsDialog): string {
   switch (dialog.kind) {
     case 'invite':
       return 'Invite family member';
+    case 'add-member':
+      return 'Add family member';
     case 'remove-member':
       return 'Remove family member?';
     case 'emergency-contacts':
@@ -55,6 +71,7 @@ export function SettingsActionModal({
   copyFeedback,
   onClose,
   onCopyInvite,
+  onAddMember,
   onConfirmRemoval,
 }: SettingsActionModalProps) {
   if (!dialog) return null;
@@ -97,9 +114,12 @@ export function SettingsActionModal({
             </Pressable>
           </View>
 
-          <ScrollView
+          <KeyboardAwareScrollViewCompat
+            bottomOffset={24}
             contentContainerStyle={styles.body}
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
+            style={styles.modalScroll}
           >
             {dialog.kind === 'invite' ? (
               <View style={styles.section}>
@@ -154,7 +174,7 @@ export function SettingsActionModal({
             {dialog.kind === 'remove-member' ? (
               <View style={styles.section}>
                 <Text style={styles.description}>
-                  {dialog.member} Al Salem will be removed from this local preview.
+                  {dialog.memberName} will be removed from this local preview.
                 </Text>
                 <View style={styles.actions}>
                   <Pressable
@@ -170,8 +190,8 @@ export function SettingsActionModal({
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Confirm removal of ${dialog.member}`}
-                    onPress={() => onConfirmRemoval(dialog.member)}
+                    accessibilityLabel={`Confirm removal of ${dialog.memberName}`}
+                    onPress={() => onConfirmRemoval(dialog.memberId)}
                     testID="confirm-remove-member"
                     style={({ pressed }) => [
                       styles.dangerButton,
@@ -182,6 +202,10 @@ export function SettingsActionModal({
                   </Pressable>
                 </View>
               </View>
+            ) : null}
+
+            {dialog.kind === 'add-member' ? (
+              <AddMemberForm onSave={onAddMember} />
             ) : null}
 
             {dialog.kind === 'emergency-contacts' ? (
@@ -269,10 +293,122 @@ export function SettingsActionModal({
                 </View>
               </View>
             ) : null}
-          </ScrollView>
+          </KeyboardAwareScrollViewCompat>
         </View>
       </View>
     </Modal>
+  );
+}
+
+function AddMemberForm({ onSave }: { onSave: (member: MemberFormValues) => void }) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState<MemberRole | null>(null);
+  const trimmedEmail = email.trim();
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
+  const canSave = name.trim().length > 0 && validEmail && role !== null;
+
+  const saveMember = () => {
+    if (!canSave || !role) return;
+    onSave({
+      name: name.trim(),
+      email: trimmedEmail.toLowerCase(),
+      role,
+    });
+  };
+
+  return (
+    <View style={styles.section}>
+      <Text style={styles.description}>
+        Add a member to your family pool.
+      </Text>
+
+      <View style={styles.field}>
+        <Text style={styles.fieldLabel}>Member name</Text>
+        <TextInput
+          accessibilityLabel="Member name"
+          autoCapitalize="words"
+          autoCorrect={false}
+          onChangeText={setName}
+          placeholder="Enter member name"
+          placeholderTextColor={sedad.muted}
+          returnKeyType="next"
+          style={styles.input}
+          testID="member-name-input"
+          value={name}
+        />
+      </View>
+
+      <View style={styles.field}>
+        <Text style={styles.fieldLabel}>Email</Text>
+        <TextInput
+          accessibilityLabel="Member email"
+          autoCapitalize="none"
+          autoComplete="email"
+          autoCorrect={false}
+          keyboardType="email-address"
+          onChangeText={setEmail}
+          placeholder="name@example.com"
+          placeholderTextColor={sedad.muted}
+          returnKeyType="done"
+          style={styles.input}
+          testID="member-email-input"
+          value={email}
+        />
+        {trimmedEmail.length > 0 && !validEmail ? (
+          <Text style={styles.fieldError}>Enter a valid email address.</Text>
+        ) : null}
+      </View>
+
+      <View style={styles.field}>
+        <Text style={styles.fieldLabel}>Role</Text>
+        <View style={styles.roleOptions}>
+          {memberRoles.map((item) => {
+            const selected = role === item;
+            return (
+              <Pressable
+                key={item}
+                accessibilityRole="radio"
+                accessibilityLabel={item}
+                accessibilityState={{ checked: selected }}
+                onPress={() => setRole(item)}
+                style={({ pressed }) => [
+                  styles.roleOption,
+                  selected && styles.roleOptionSelected,
+                  pressed && styles.pressed,
+                ]}
+                testID={`member-role-${item.toLowerCase().replace(/\s+/g, '-')}`}
+              >
+                <Text
+                  style={[
+                    styles.roleOptionText,
+                    selected && styles.roleOptionTextSelected,
+                  ]}
+                >
+                  {item}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Save new member"
+        accessibilityState={{ disabled: !canSave }}
+        disabled={!canSave}
+        onPress={saveMember}
+        style={({ pressed }) => [
+          styles.primaryButton,
+          !canSave && styles.disabledButton,
+          pressed && styles.pressed,
+        ]}
+        testID="save-member"
+      >
+        <Text style={styles.primaryButtonText}>Save</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -325,6 +461,9 @@ const styles = StyleSheet.create({
   body: {
     gap: spacing[3],
   },
+  modalScroll: {
+    flexGrow: 0,
+  },
   section: {
     gap: spacing[3],
   },
@@ -332,6 +471,57 @@ const styles = StyleSheet.create({
     color: sedad.muted,
     fontSize: 12,
     lineHeight: 18,
+  },
+  field: {
+    gap: spacing[1],
+  },
+  fieldLabel: {
+    color: sedad.muted,
+    fontSize: 10,
+    fontWeight: '500',
+  },
+  input: {
+    minHeight: 46,
+    borderWidth: 1,
+    borderColor: sedad.line,
+    borderRadius: radius.control,
+    backgroundColor: sedad.white,
+    color: sedad.ink,
+    paddingHorizontal: spacing[3],
+    fontSize: 12,
+  },
+  fieldError: {
+    color: sedad.danger,
+    fontSize: 10,
+  },
+  roleOptions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing[2],
+  },
+  roleOption: {
+    minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: sedad.line,
+    borderRadius: radius.control,
+    paddingHorizontal: spacing[3],
+  },
+  roleOptionSelected: {
+    borderColor: sedad.blue,
+    backgroundColor: sedad.wash,
+  },
+  roleOptionText: {
+    color: sedad.muted,
+    fontSize: 10,
+  },
+  roleOptionTextSelected: {
+    color: sedad.blue,
+    fontWeight: '600',
+  },
+  disabledButton: {
+    opacity: 0.45,
   },
   codeBox: {
     minHeight: 72,

@@ -14,6 +14,7 @@ import * as Clipboard from 'expo-clipboard';
 import { AppScreen } from '@/components/AppScreen';
 import {
   SettingsActionModal,
+  type MemberFormValues,
   type SettingsDialog,
 } from '@/components/SettingsActionModal';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -28,6 +29,23 @@ type SettingRowProps = {
   switchValue?: boolean;
   onSwitchChange?: () => void;
 };
+
+type HouseholdMember = MemberFormValues & { id: string };
+
+const initialMembers: HouseholdMember[] = [
+  {
+    id: 'member-omar',
+    name: 'Omar Al Salem',
+    email: 'omar.alsalem@example.com',
+    role: 'Family Member',
+  },
+  {
+    id: 'member-lina',
+    name: 'Lina Al Salem',
+    email: 'lina.alsalem@example.com',
+    role: 'Family Member',
+  },
+];
 
 function SettingRow({
   label,
@@ -98,7 +116,7 @@ function GroupTitle({ children }: { children: string }) {
 
 export function SettingsScreen() {
   const { notifications, twoStep, toggleNotifications, toggleTwoStep } = useAppData();
-  const [members, setMembers] = useState(['Omar', 'Lina']);
+  const [members, setMembers] = useState<HouseholdMember[]>(initialMembers);
   const [dialog, setDialog] = useState<SettingsDialog | null>(null);
   const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'failed'>('idle');
 
@@ -117,7 +135,12 @@ export function SettingsScreen() {
     }
   };
   const removeMember = (member: string) => {
-    setMembers((current) => current.filter((name) => name !== member));
+    setMembers((current) => current.filter((item) => item.id !== member));
+    setDialog(null);
+  };
+  const addMember = (member: MemberFormValues) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+    setMembers((current) => [...current, { ...member, id }]);
     setDialog(null);
   };
 
@@ -159,11 +182,23 @@ export function SettingsScreen() {
           <GroupTitle>Members</GroupTitle>
           {members.map((member) => (
             <MemberRow
-              key={member}
-              name={member}
-              onRemove={() => setDialog({ kind: 'remove-member', member })}
+              key={member.id}
+              member={member}
+              onRemove={() =>
+                setDialog({
+                  kind: 'remove-member',
+                  memberId: member.id,
+                  memberName: member.name,
+                })
+              }
             />
           ))}
+          <SettingRow
+            label="Add member"
+            icon="plus"
+            detail="＋"
+            onPress={() => setDialog({ kind: 'add-member' })}
+          />
           <SettingRow
             label="Create invite code"
             icon="user-plus"
@@ -219,24 +254,36 @@ export function SettingsScreen() {
         copyFeedback={copyFeedback}
         onClose={() => setDialog(null)}
         onCopyInvite={(code) => void copyInviteCode(code)}
+        onAddMember={addMember}
         onConfirmRemoval={removeMember}
       />
     </AppScreen>
   );
 }
 
-function MemberRow({ name, onRemove }: { name: string; onRemove: () => void }) {
+function MemberRow({
+  member,
+  onRemove,
+}: {
+  member: HouseholdMember;
+  onRemove: () => void;
+}) {
   return (
     <View style={styles.member}>
-      <Text style={styles.memberName}>
-        {name} Al Salem <Text style={styles.memberType}>· Family Member</Text>
-      </Text>
+      <View style={styles.memberInfo}>
+        <Text numberOfLines={1} style={styles.memberName}>
+          {member.name} <Text style={styles.memberType}>· {member.role}</Text>
+        </Text>
+        <Text numberOfLines={1} style={styles.memberEmail}>
+          {member.email}
+        </Text>
+      </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Remove ${name} Al Salem`}
-        accessibilityHint={`Opens confirmation to remove ${name} from the family pool`}
+        accessibilityLabel={`Remove ${member.name}`}
+        accessibilityHint={`Opens confirmation to remove ${member.name} from the family pool`}
         onPress={onRemove}
-        testID={`member-${name.toLowerCase()}`}
+        testID={`member-remove-${member.id}`}
         style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}
       >
         <Text style={styles.removeText}>Remove</Text>
@@ -300,20 +347,27 @@ const styles = StyleSheet.create({
     fontSize: 10,
   },
   member: {
-    minHeight: 42,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing[1],
+    gap: spacing[2],
+  },
+  memberInfo: {
+    flex: 1,
+    gap: 2,
   },
   memberName: {
-    flex: 1,
     color: sedad.ink,
     fontSize: 11,
   },
   memberType: {
     color: sedad.muted,
     fontSize: 10,
+  },
+  memberEmail: {
+    color: sedad.muted,
+    fontSize: 9,
   },
   removeButton: {
     minHeight: 40,

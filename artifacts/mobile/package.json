@@ -9,6 +9,7 @@
     "serve": "node server/serve.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:settings": "playwright test --config playwright.config.ts",
+    "test:settings:preflight": "node --test tests/settings/release-prerequisites.test.mjs",
     "test:settings:native": "jest --config jest.native.config.cjs --runInBand"
   },
   "devDependencies": {

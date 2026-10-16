@@ -16,3 +16,14 @@ Manual Safety Net changes belong to a distinct activity category, not drowning a
 **Why:** The requested audit trail distinguishes user controls from emergency detection and response.
 
 **How to apply:** Preserve that distinction when extending History or adding hardware integration; do not invent risk scores for manual controls.
+
+Mutation-based Settings release checks are development-only; never point them
+at a published app or production database, and never treat passing checks as
+permission to publish.
+
+**Why:** These checks create, edit, and delete records. The release-check request
+explicitly requires the running development services and development database.
+
+**How to apply:** Retain unique test-owned fixtures and cleanup. Fail before
+mutation tests when targets or prerequisites are unsafe/unavailable rather than
+silently skipping tests or accepting mock success.

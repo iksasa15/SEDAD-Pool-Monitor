@@ -4,6 +4,10 @@ Run against the **development** Expo web preview, API, and the workspace's
 existing development PostgreSQL database. The suite rejects production URLs.
 No Raspberry Pi, real sensors, or external services are involved.
 
+The project validation named **`settings-release`** runs the same command below.
+It is an explicitly runnable release check, not a publishing action or an
+automatic production test.
+
 ```sh
 # Start the existing API and Expo workflows first.
 pnpm --filter @workspace/mobile run test:settings
@@ -54,3 +58,38 @@ Seeded records are never deleted, reset, or modified.
 Failure traces/screenshots go to `generated-artifacts/settings-tests/`, excluded
 from Git and publishing. Inspect a trace with
 `pnpm --filter @workspace/mobile exec playwright show-trace <trace.zip>`.
+
+## Release prerequisites and failure behavior
+
+Before any mutation test runs, the global setup:
+
+1. Rejects production mode, production/external URLs, malformed URLs, embedded
+   credentials, and query/fragment-bearing target URLs.
+2. Launches and closes Chromium to confirm the browser and its runtime work.
+3. Checks that the existing Expo development workflow serves the Settings page.
+4. Connects read-only to the development database, with bounded connection/query
+   timeouts, and checks the required Settings/audit tables.
+5. Checks the existing API endpoints, compares member/contact/device IDs and
+   update timestamps with the fixture database, and verifies list/record shapes.
+
+No test fixtures are created before these checks succeed. No workflow is
+started or duplicated by the runner. Use the existing **artifacts/mobile: expo**
+and **artifacts/api-server: API Server** workflows; ensure their API and fixture
+database configuration refer to the same development database.
+
+Missing/unreachable services, schema problems, incompatible browsers, and
+database/API mismatches fail the command with a nonzero exit code and a specific
+remediation message. Nothing is silently skipped or replaced with mock success.
+The diagnostic is retained at
+`generated-artifacts/settings-tests/preflight-failure.txt`. Database connection
+errors and API response bodies are deliberately not dumped into that file.
+
+Run the prerequisite guard tests without services, database, or a browser:
+
+```sh
+pnpm --filter @workspace/mobile run test:settings:preflight
+```
+
+Those tests use Node 24's TypeScript stripping and do not execute any mutations.
+They cover rejected targets and each fail-fast stage. The normal Settings suite
+still owns the unique fixture creation/cleanup and browser failure traces.

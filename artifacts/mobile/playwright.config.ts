@@ -1,27 +1,28 @@
 import { defineConfig } from '@playwright/test';
-import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { settingsTargets, settingsBrowserPath, retainPrerequisiteFailure } from './tests/settings/release-prerequisites';
 
-const baseURL = process.env.SETTINGS_TEST_APP_URL ??
-  (process.env.REPLIT_EXPO_DEV_DOMAIN ? `https://${process.env.REPLIT_EXPO_DEV_DOMAIN}` : undefined);
-if (!baseURL) throw new Error('Set SETTINGS_TEST_APP_URL to the running Expo web preview.');
-const host = new URL(baseURL).hostname;
-if (host !== 'localhost' && host !== '127.0.0.1' && !host.endsWith('.replit.dev')) {
-  throw new Error('Settings tests must use a local/development app preview, never production.');
+const outputDir = resolve(__dirname, '../../generated-artifacts/settings-tests');
+let targets: ReturnType<typeof settingsTargets>;
+try { targets = settingsTargets(); } catch (error) {
+  retainPrerequisiteFailure(outputDir, error instanceof Error ? error.message : 'Invalid development targets.');
+  throw error;
 }
-const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ??
-  (existsSync('/repl/tools/bin/chromium') ? '/repl/tools/bin/chromium' : undefined);
+const executablePath = settingsBrowserPath();
 
 export default defineConfig({
   testDir: './tests/settings',
+  testMatch: '**/*.spec.ts',
+  globalSetup: './tests/settings/release-setup.ts',
   fullyParallel: false,
   workers: 1,
   retries: 0,
   timeout: 120_000,
   expect: { timeout: 15_000 },
-  outputDir: '../../generated-artifacts/settings-tests',
+  outputDir,
   reporter: 'list',
   use: {
-    baseURL,
+    baseURL: targets.appURL,
     viewport: { width: 402, height: 874 },
     browserName: 'chromium',
     trace: 'retain-on-failure',

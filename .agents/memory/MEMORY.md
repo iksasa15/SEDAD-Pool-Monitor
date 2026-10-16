@@ -1,2 +1,3 @@
 - [Generated API and mock responses](api-client-and-cache.md) — include DOM.Iterable for generated header code and prevent Express 304s for the generated fetch client.
 - [SEDAD data and hardware scope](sedad-settings-mock-scope.md) — persist mock-backed API records in PostgreSQL; keep real Raspberry Pi hardware disconnected.
+- [Native test isolation](native-test-isolation.md) — prevent cache-timer leaks and wait for UI recovery separately from native Alert callbacks.

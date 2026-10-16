@@ -1,5 +1,9 @@
 import { Router, type IRouter } from "express";
 import {
+  ApplySafetyNetActionBody,
+  ApplySafetyNetActionParams,
+  ApplySafetyNetActionResponse,
+  GetSafetyNetActivityResponse,
   CreatePoolSensorReadingBody,
   CreatePoolSensorReadingResponse,
   GetPoolDeviceParams,
@@ -22,6 +26,26 @@ const router: IRouter = Router();
 function hasPatchFields(value: object): boolean {
   return Object.keys(value).length > 0;
 }
+
+router.get("/pool/safety-net-activity", async (_req, res): Promise<void> => {
+  const activity = await recordsRepository.listSafetyNetActivity();
+  res.json(GetSafetyNetActivityResponse.parse(activity));
+});
+
+router.post("/pool/devices/:id/safety-net-actions", async (req, res): Promise<void> => {
+  const params = ApplySafetyNetActionParams.safeParse(req.params);
+  const body = ApplySafetyNetActionBody.safeParse(req.body);
+  if (!params.success || !body.success) {
+    res.status(400).json({ error: "Provide a device id and a Raised or Lowered status" });
+    return;
+  }
+  const device = await recordsRepository.applySafetyNetAction(params.data.id, body.data);
+  if (!device) {
+    res.status(404).json({ error: "Safety Net device not found" });
+    return;
+  }
+  res.json(ApplySafetyNetActionResponse.parse(device));
+});
 
 router.get("/pool/devices", async (_req, res): Promise<void> => {
   const devices = await recordsRepository.listPoolDevices();

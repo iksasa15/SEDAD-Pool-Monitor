@@ -65,6 +65,44 @@ export interface PoolStatus {
   sensorReading: SensorReading;
 }
 
+export type SafetyNetActionInputStatus = typeof SafetyNetActionInputStatus[keyof typeof SafetyNetActionInputStatus];
+
+
+export const SafetyNetActionInputStatus = {
+  Raised: 'Raised',
+  Lowered: 'Lowered',
+} as const;
+
+export interface SafetyNetActionInput {
+  status: SafetyNetActionInputStatus;
+}
+
+export type SafetyNetActivityStatus = typeof SafetyNetActivityStatus[keyof typeof SafetyNetActivityStatus];
+
+
+export const SafetyNetActivityStatus = {
+  Raised: 'Raised',
+  Lowered: 'Lowered',
+} as const;
+
+export type SafetyNetActivityCategory = typeof SafetyNetActivityCategory[keyof typeof SafetyNetActivityCategory];
+
+
+export const SafetyNetActivityCategory = {
+  Safety_Net: 'Safety Net',
+} as const;
+
+export interface SafetyNetActivity {
+  id: string;
+  deviceId: string;
+  occurredAt: string;
+  status: SafetyNetActivityStatus;
+  responderId: string;
+  /** Responder name captured when the action was saved. */
+  responder: string;
+  category: SafetyNetActivityCategory;
+}
+
 export type AlertStatus = typeof AlertStatus[keyof typeof AlertStatus];
 
 

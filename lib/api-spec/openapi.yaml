@@ -413,6 +413,49 @@ paths:
           description: Emergency contact removed
         "404":
           description: Emergency contact not found
+  /pool/safety-net-activity:
+    get:
+      operationId: getSafetyNetActivity
+      tags: [pool-records]
+      summary: List saved manual Safety Net changes, newest first
+      responses:
+        "200":
+          description: Manual control audit trail, empty until the first change
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SafetyNetActivity"
+  /pool/devices/{id}/safety-net-actions:
+    post:
+      operationId: applySafetyNetAction
+      tags: [pool-records]
+      summary: Save a manual Safety Net status and its audit record atomically
+      description: Uses the current demo user as responder. Unchanged status is a no-op with no new activity. Does not create emergency alerts or contact hardware.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SafetyNetActionInput"
+      responses:
+        "200":
+          description: Saved Safety Net device
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PoolDevice"
+        "400":
+          description: Invalid status
+        "404":
+          description: Safety Net device not found
   /pool/devices:
     get:
       operationId: getPoolDevices
@@ -604,6 +647,35 @@ components:
         safetyNetStatus:
           type: string
           enum: [Lowered, Raised]
+    SafetyNetActionInput:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [Raised, Lowered]
+    SafetyNetActivity:
+      type: object
+      required: [id, deviceId, occurredAt, status, responderId, responder, category]
+      properties:
+        id:
+          type: string
+        deviceId:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [Raised, Lowered]
+        responderId:
+          type: string
+        responder:
+          type: string
+          description: Responder name captured when the action was saved.
+        category:
+          type: string
+          enum: ["Safety Net"]
     Alert:
       type: object
       required: [id, alertType, riskScore, time, occurredAt, status, response, category]

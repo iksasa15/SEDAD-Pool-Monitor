@@ -435,6 +435,44 @@ export const DeleteEmergencyContactResponse = zod.void()
 
 
 /**
+ * @summary List saved manual Safety Net changes, newest first
+ */
+export const GetSafetyNetActivityResponseItem = zod.object({
+  "id": zod.string(),
+  "deviceId": zod.string(),
+  "occurredAt": zod.coerce.date(),
+  "status": zod.enum(['Raised', 'Lowered']),
+  "responderId": zod.string(),
+  "responder": zod.string().describe('Responder name captured when the action was saved.'),
+  "category": zod.enum(['Safety Net'])
+})
+export const GetSafetyNetActivityResponse = zod.array(GetSafetyNetActivityResponseItem)
+
+
+/**
+ * Uses the current demo user as responder. Unchanged status is a no-op with no new activity. Does not create emergency alerts or contact hardware.
+ * @summary Save a manual Safety Net status and its audit record atomically
+ */
+export const ApplySafetyNetActionParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ApplySafetyNetActionBody = zod.object({
+  "status": zod.enum(['Raised', 'Lowered'])
+})
+
+export const ApplySafetyNetActionResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "type": zod.enum(['Camera', 'Raspberry Pi', 'Safety Net']),
+  "status": zod.enum(['Online', 'Offline', 'Raised', 'Lowered']),
+  "lastSeen": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
  * @summary List pool devices
  */
 export const GetPoolDevicesResponseItem = zod.object({

@@ -17,6 +17,9 @@ import {
   getGetNotificationPreferencesQueryKey,
   getGetPoolDevicesQueryKey,
   getGetPoolStatusQueryKey,
+  getGetSafetyNetActivityQueryKey,
+  useGetSafetyNetActivity,
+  useApplySafetyNetAction,
   useGetAlertHistory,
   useGetNotificationPreferences,
   useGetPoolDevices,
@@ -29,6 +32,7 @@ import {
 import type {
   Alert,
   AlertUpdate,
+  SafetyNetActivity,
   NotificationPreferences,
   PoolDevice,
   PoolDeviceStatus,
@@ -135,6 +139,10 @@ type AppContextValue = {
   poolDevicesUsingMock: boolean;
   poolDevicesSaving: boolean;
   alerts: Alert[];
+  safetyNetActivity: SafetyNetActivity[];
+  safetyNetActivityLoading: boolean;
+  safetyNetActivityError: boolean;
+  refreshSafetyNetActivity: () => Promise<boolean>;
   alertsLoading: boolean;
   alertsError: boolean;
   currentAlert: Alert | undefined;
@@ -199,6 +207,15 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       },
     },
   );
+  const safetyNetActivityQuery = useGetSafetyNetActivity({
+    query: {
+      queryKey: getGetSafetyNetActivityQueryKey(),
+      refetchInterval: MOCK_QUERY_REFRESH_MS,
+      retry: 3,
+      retryDelay: queryRetryDelay,
+    },
+  });
+  const manualSafetyNetMutation = useApplySafetyNetAction();
   const updateAlertMutation = useUpdateAlert();
   const createTestAlertMutation = useCreateTestAlert();
   const updatePoolDeviceMutation = useUpdatePoolDevice();
@@ -392,7 +409,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   }, []);
 
   const setSafetyNetStatus = useCallback(
-    async (status: 'Raised' | 'Lowered') => {
+    async (status: 'Raised' | 'Lowered', manual = false) => {
       const device =
         poolDevices.find((item) => item.type === 'Safety Net') ??
         (poolDevicesQuery.isError
@@ -410,7 +427,10 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       }
 
       try {
-        const updated = await updatePoolDeviceMutation.mutateAsync({
+        const saveDevice = manual
+          ? manualSafetyNetMutation.mutateAsync
+          : updatePoolDeviceMutation.mutateAsync;
+        const updated = await saveDevice({
           id: device.id,
           data: { status },
         });
@@ -420,6 +440,9 @@ export function AppDataProvider({ children }: PropsWithChildren) {
           ),
         );
         setManualSafetyNetStatus(null);
+        if (manual) {
+          await queryClient.invalidateQueries({ queryKey: getGetSafetyNetActivityQueryKey() });
+        }
         await queryClient.invalidateQueries({ queryKey });
       } catch (error) {
         setManualSafetyNetStatus(null);
@@ -434,17 +457,18 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       poolDevicesQuery.isError,
       queryClient,
       updatePoolDeviceMutation.mutateAsync,
+      manualSafetyNetMutation.mutateAsync,
     ],
   );
 
   const raiseSafetyNet = useCallback(() => {
-    void setSafetyNetStatus('Raised').catch((error: unknown) => {
+    void setSafetyNetStatus('Raised', true).catch((error: unknown) => {
       showSaveError('Safety Net change was not saved', error instanceof Error ? error.message : 'Please retry.');
     });
   }, [setSafetyNetStatus]);
 
   const lowerSafetyNet = useCallback(() => {
-    void setSafetyNetStatus('Lowered').catch((error: unknown) => {
+    void setSafetyNetStatus('Lowered', true).catch((error: unknown) => {
       showSaveError('Safety Net change was not saved', error instanceof Error ? error.message : 'Please retry.');
     });
   }, [setSafetyNetStatus]);
@@ -511,6 +535,11 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     return !result.error;
   }, [alertsQuery.refetch]);
 
+  const refreshSafetyNetActivity = useCallback(async () => {
+    const result = await safetyNetActivityQuery.refetch();
+    return !result.error;
+  }, [safetyNetActivityQuery.refetch]);
+
   const refreshPoolDevices = useCallback(async () => {
     const result = await poolDevicesQuery.refetch();
     return !result.error;
@@ -563,7 +592,11 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       poolDevicesError: poolDevicesQuery.isError,
       poolDevicesUsingMock: !Array.isArray(poolDevicesQuery.data) &&
         poolDevicesQuery.isError && isApiUnavailableError(poolDevicesQuery.error),
-      poolDevicesSaving: updatePoolDeviceMutation.isPending,
+      poolDevicesSaving: updatePoolDeviceMutation.isPending || manualSafetyNetMutation.isPending,
+      safetyNetActivity: safetyNetActivityQuery.data ?? [],
+      safetyNetActivityLoading: safetyNetActivityQuery.isLoading,
+      safetyNetActivityError: safetyNetActivityQuery.isError,
+      refreshSafetyNetActivity,
       alerts,
       alertsLoading: alertsQuery.isLoading,
       alertsError: alertsQuery.isError,
@@ -596,6 +629,11 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       poolDevicesQuery.data,
       poolDevicesQuery.error,
       updatePoolDeviceMutation.isPending,
+      manualSafetyNetMutation.isPending,
+      safetyNetActivityQuery.data,
+      safetyNetActivityQuery.isLoading,
+      safetyNetActivityQuery.isError,
+      refreshSafetyNetActivity,
       alerts,
       alertsQuery.isLoading,
       alertsQuery.isError,

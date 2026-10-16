@@ -10,13 +10,17 @@ import { Feather } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { AppScreen } from '@/components/AppScreen';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { ApiDataNotice } from '@/components/ApiDataNotice';
 import { useAppData } from '@/context/AppContext';
 import { radius, sedad, spacing } from '@/constants/colors';
 
 const filters: Array<'All' | 'Real' | 'False alarm'> = ['All', 'Real', 'False alarm'];
 
 export function HistoryScreen() {
-  const { alerts, alertsLoading, alertsError, refreshAlerts, filter, setFilter } = useAppData();
+  const {
+    alerts, alertsLoading, alertsError, refreshAlerts, filter, setFilter,
+    safetyNetActivity, safetyNetActivityLoading, safetyNetActivityError, refreshSafetyNetActivity,
+  } = useAppData();
   const shownAlerts = alerts.filter(
     (alert) =>
       filter === 'All' ||
@@ -24,6 +28,12 @@ export function HistoryScreen() {
         ? alert.status === 'False alarm'
         : alert.status !== 'False alarm'),
   );
+  const shownEvents = [
+    ...shownAlerts.map((alert) => ({ kind: 'alert' as const, record: alert })),
+    ...(filter === 'All'
+      ? safetyNetActivity.map((activity) => ({ kind: 'manual' as const, record: activity }))
+      : []),
+  ].sort((a, b) => new Date(b.record.occurredAt).getTime() - new Date(a.record.occurredAt).getTime());
 
   return (
     <AppScreen backgroundColor={sedad.white}>
@@ -61,12 +71,23 @@ export function HistoryScreen() {
           })}
         </View>
 
-        {alertsLoading ? (
+        {filter === 'All' && (
+          <ApiDataNotice
+            resource="Safety Net activity"
+            loading={safetyNetActivityLoading}
+            saving={false}
+            error={safetyNetActivityError}
+            hasData={safetyNetActivity.length > 0}
+            usingMock={false}
+            onRetry={() => void refreshSafetyNetActivity()}
+          />
+        )}
+        {alertsLoading && shownEvents.length === 0 ? (
           <View style={styles.dataState}>
             <ActivityIndicator color={sedad.blue} />
             <Text style={styles.dataStateText}>Loading alert history…</Text>
           </View>
-        ) : alertsError && alerts.length === 0 ? (
+        ) : alertsError && alerts.length === 0 && shownEvents.length === 0 ? (
           <View style={styles.dataState}>
             <Text style={styles.dataStateText}>Alert history is unavailable.</Text>
             <Pressable
@@ -77,10 +98,30 @@ export function HistoryScreen() {
               <Text style={styles.retryText}>Retry</Text>
             </Pressable>
           </View>
-        ) : shownAlerts.length > 0 ? (
+        ) : shownEvents.length > 0 ? (
           <>
             <View style={styles.events}>
-              {shownAlerts.map((alert) => {
+              {shownEvents.map((event) => {
+                if (event.kind === 'manual') {
+                  const activity = event.record;
+                  return (
+                    <View key={`manual-${activity.id}`} style={styles.event}
+                      testID={`safety-net-activity-${activity.id}`}>
+                      <View style={styles.eventTop}>
+                        <Text style={styles.eventTitle}>Safety Net {activity.status.toLowerCase()}</Text>
+                        <View style={[styles.pill, styles.safePill]}>
+                          <Text style={[styles.pillText, styles.safePillText]}>{activity.status}</Text>
+                        </View>
+                      </View>
+                      <Text style={styles.date}>{new Date(activity.occurredAt).toLocaleString()}</Text>
+                      <View style={styles.eventFoot}>
+                        <Text style={styles.who}>{activity.responder}</Text>
+                        <Text style={styles.risk}>Safety Net · Manual control</Text>
+                      </View>
+                    </View>
+                  );
+                }
+                const alert = event.record;
                 const falseAlarm = alert.status === 'False alarm';
                 return (
                   <View key={alert.id} style={styles.event}>
@@ -118,7 +159,7 @@ export function HistoryScreen() {
             <View style={styles.notice}>
               <Feather name="clock" size={16} color={sedad.muted} />
               <Text style={styles.noticeText}>
-                Showing the {shownAlerts.length} most recent {filter === 'All' ? 'events' : `${filter.toLowerCase()} events`}.
+                Showing the {shownEvents.length} most recent {filter === 'All' ? 'events' : `${filter.toLowerCase()} events`}.
               </Text>
             </View>
           </>

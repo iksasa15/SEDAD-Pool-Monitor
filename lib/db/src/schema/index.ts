@@ -24,4 +24,5 @@ export * from "./notification-preferences";
 export * from "./pool-alerts";
 export * from "./pool-devices";
 export * from "./pool-sensor-readings";
+export * from "./safety-net-activity";
 export * from "./users";

@@ -37,6 +37,8 @@ import type {
   PoolSensorReadingInput,
   PoolSensorReadingUpdate,
   PoolStatus,
+  SafetyNetActionInput,
+  SafetyNetActivity,
   User,
   UserUpdate
 } from './api.schemas';
@@ -1757,6 +1759,173 @@ export const useDeleteEmergencyContact = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteEmergencyContactMutationOptions(options));
+    }
+
+export const getGetSafetyNetActivityUrl = () => {
+
+
+
+
+  return `/api/pool/safety-net-activity`
+}
+
+/**
+ * @summary List saved manual Safety Net changes, newest first
+ */
+export const getSafetyNetActivity = async ( options?: Parameters<typeof customFetch>[1]): Promise<SafetyNetActivity[]> => {
+
+  return customFetch<SafetyNetActivity[]>(getGetSafetyNetActivityUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSafetyNetActivityQueryKey = () => {
+    return [
+    `/api/pool/safety-net-activity`
+    ] as const;
+    }
+
+
+export const getGetSafetyNetActivityQueryOptions = <TData = Awaited<ReturnType<typeof getSafetyNetActivity>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSafetyNetActivity>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSafetyNetActivityQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSafetyNetActivity>>> = ({ signal }) => getSafetyNetActivity({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSafetyNetActivity>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSafetyNetActivityQueryResult = NonNullable<Awaited<ReturnType<typeof getSafetyNetActivity>>>
+export type GetSafetyNetActivityQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List saved manual Safety Net changes, newest first
+ */
+
+export function useGetSafetyNetActivity<TData = Awaited<ReturnType<typeof getSafetyNetActivity>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSafetyNetActivity>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSafetyNetActivityQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getApplySafetyNetActionUrl = (id: string,) => {
+
+
+
+
+  return `/api/pool/devices/${id}/safety-net-actions`
+}
+
+/**
+ * Uses the current demo user as responder. Unchanged status is a no-op with no new activity. Does not create emergency alerts or contact hardware.
+ * @summary Save a manual Safety Net status and its audit record atomically
+ */
+export const applySafetyNetAction = async (id: string,
+    safetyNetActionInput: SafetyNetActionInput, options?: Parameters<typeof customFetch>[1]): Promise<PoolDevice> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PoolDevice>(getApplySafetyNetActionUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyNetActionInput)
+  }
+);}
+
+
+
+
+
+export const getApplySafetyNetActionMutationKey = () => ['applySafetyNetAction'] as const;
+
+export const getApplySafetyNetActionMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof applySafetyNetAction>>, TError,ApplySafetyNetActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof applySafetyNetAction>>, TError,ApplySafetyNetActionMutationVariables, TContext> => {
+
+const mutationKey = getApplySafetyNetActionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof applySafetyNetAction>>, ApplySafetyNetActionMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  applySafetyNetAction(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApplySafetyNetActionMutationResult = NonNullable<Awaited<ReturnType<typeof applySafetyNetAction>>>
+    export type ApplySafetyNetActionMutationBody = BodyType<SafetyNetActionInput>
+    export type ApplySafetyNetActionMutationError = ErrorType<void>
+    export type ApplySafetyNetActionMutationVariables = {id: string;data: BodyType<SafetyNetActionInput>}
+
+    /**
+ * @summary Save a manual Safety Net status and its audit record atomically
+ */
+export const useApplySafetyNetAction = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof applySafetyNetAction>>, TError,ApplySafetyNetActionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof applySafetyNetAction>>,
+        TError,
+        ApplySafetyNetActionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApplySafetyNetActionMutationOptions(options));
     }
 
 export const getGetPoolDevicesUrl = () => {

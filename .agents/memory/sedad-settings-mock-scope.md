@@ -10,3 +10,9 @@ Mock fallback is read-only for Members, Emergency Contacts, Alerts, and Pool Dev
 **Why:** The user repeatedly reported data disappearing on refresh. Successful browser writes were confirmed in PostgreSQL, but failed writes were silently accepted into temporary state. The installed React Native Web implementation also makes `Alert.alert()` a no-op, so it cannot display save errors in Preview.
 
 **How to apply:** Require API confirmation for writes, visibly report failures on web and native, refetch affected lists, and verify create → full app refresh → database/API readback. A passing curl alone does not verify the browser save path. Treat empty lists as valid data and keep mock seeding idempotent.
+
+Manual Safety Net changes belong to a distinct activity category, not drowning alerts. Automatic changes during emergencies must not be attributed to a manual responder action.
+
+**Why:** The requested audit trail distinguishes user controls from emergency detection and response.
+
+**How to apply:** Preserve that distinction when extending History or adding hardware integration; do not invent risk scores for manual controls.

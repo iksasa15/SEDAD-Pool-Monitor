@@ -11,6 +11,8 @@ import type {
   NotificationPreferencesUpdate,
   PoolDevice,
   PoolDeviceUpdate,
+  SafetyNetActionInput,
+  SafetyNetActivity,
   PoolSensorReading,
   PoolSensorReadingInput,
   PoolSensorReadingUpdate,
@@ -25,6 +27,7 @@ import {
   notificationPreferences,
   poolDevices,
   poolSensorReadings,
+  safetyNetActivity,
   users,
 } from "@workspace/db";
 import type { RecordsRepository } from "./records-repository";
@@ -300,6 +303,47 @@ export class DatabaseRecordsRepository implements RecordsRepository {
       .where(eq(emergencyContacts.id, id))
       .returning({ id: emergencyContacts.id });
     return rows.length > 0;
+  }
+
+  async listSafetyNetActivity(): Promise<SafetyNetActivity[]> {
+    return db.select().from(safetyNetActivity)
+      .orderBy(desc(safetyNetActivity.occurredAt), desc(safetyNetActivity.id));
+  }
+
+  async applySafetyNetAction(
+    id: string,
+    input: SafetyNetActionInput,
+  ): Promise<PoolDevice | undefined> {
+    await this.ensureSeedData();
+    return db.transaction(async (tx) => {
+      // Serialize controls for this device so concurrent identical requests
+      // cannot each record the same transition.
+      const [current] = await tx.select().from(poolDevices)
+        .where(eq(poolDevices.id, id)).for("update");
+      if (!current || current.type !== "Safety Net") return undefined;
+      if (current.status === input.status) return mapPoolDevice(current);
+
+      // No real sign-in yet: the app's current demo account is server-owned.
+      const [responder] = await tx.select().from(users)
+        .where(eq(users.id, "user-sara")).limit(1);
+      if (!responder) throw new Error("The current demo responder is unavailable.");
+
+      const now = new Date();
+      const [updated] = await tx.update(poolDevices)
+        .set({ status: input.status, updatedAt: now })
+        .where(eq(poolDevices.id, id)).returning();
+      if (!updated) throw new Error("The Safety Net change could not be saved.");
+      await tx.insert(safetyNetActivity).values({
+        id: randomUUID(),
+        deviceId: id,
+        occurredAt: now,
+        status: input.status,
+        responderId: responder.id,
+        responder: responder.name,
+        category: "Safety Net",
+      });
+      return mapPoolDevice(updated);
+    });
   }
 
   async listPoolDevices(): Promise<PoolDevice[]> {

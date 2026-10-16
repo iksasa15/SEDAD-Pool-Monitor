@@ -9,6 +9,8 @@ import type {
   NotificationPreferencesUpdate,
   PoolDevice,
   PoolDeviceUpdate,
+  SafetyNetActionInput,
+  SafetyNetActivity,
   PoolSensorReading,
   PoolSensorReadingInput,
   PoolSensorReadingUpdate,
@@ -49,6 +51,11 @@ export interface RecordsRepository {
   deleteEmergencyContact(id: string): Promise<boolean>;
 
   listPoolDevices(): Promise<PoolDevice[]>;
+  listSafetyNetActivity(): Promise<SafetyNetActivity[]>;
+  applySafetyNetAction(
+    id: string,
+    input: SafetyNetActionInput,
+  ): Promise<PoolDevice | undefined>;
   getPoolDevice(id: string): Promise<PoolDevice | undefined>;
   updatePoolDevice(
     id: string,

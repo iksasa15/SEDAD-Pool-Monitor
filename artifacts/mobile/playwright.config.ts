@@ -1,11 +1,15 @@
 import { defineConfig } from '@playwright/test';
 import { resolve } from 'node:path';
 import { settingsTargets, settingsBrowserPath, retainPrerequisiteFailure } from './tests/settings/release-prerequisites';
+import { openEvidenceRun, finishEvidence } from './tests/settings/release-evidence';
 
-const outputDir = resolve(__dirname, '../../generated-artifacts/settings-tests');
+const rootDir = resolve(__dirname, '../../generated-artifacts/settings-tests');
+const run = openEvidenceRun(rootDir, process.env.SETTINGS_RELEASE_RUN_ID ?? '');
+const outputDir = run.outputDir;
 let targets: ReturnType<typeof settingsTargets>;
 try { targets = settingsTargets(); } catch (error) {
   retainPrerequisiteFailure(outputDir, error instanceof Error ? error.message : 'Invalid development targets.');
+  finishEvidence(run, 'failed', 'configuration');
   throw error;
 }
 const executablePath = settingsBrowserPath();
@@ -20,7 +24,11 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 15_000 },
   outputDir,
-  reporter: 'list',
+  reporter: [
+    ['list'],
+    ['./tests/settings/release-evidence.ts', { rootDir, runId: run.runId }],
+  ],
+  metadata: { settingsEvidenceRoot: rootDir, settingsEvidenceRunId: run.runId },
   use: {
     baseURL: targets.appURL,
     viewport: { width: 402, height: 874 },

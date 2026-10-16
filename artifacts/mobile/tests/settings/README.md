@@ -55,8 +55,9 @@ response so its controls select that device instead of the family's Safety Net.
 Its status writes and reload reads still use the real API and database.
 Seeded records are never deleted, reset, or modified.
 
-Failure traces/screenshots go to `generated-artifacts/settings-tests/`, excluded
-from Git and publishing. Inspect a trace with
+Failure evidence goes to
+`generated-artifacts/settings-tests/runs/<timestamp-uuid>/`, excluded from Git
+and publishing. Inspect a trace with
 `pnpm --filter @workspace/mobile exec playwright show-trace <trace.zip>`.
 
 ## Release prerequisites and failure behavior
@@ -81,7 +82,7 @@ Missing/unreachable services, schema problems, incompatible browsers, and
 database/API mismatches fail the command with a nonzero exit code and a specific
 remediation message. Nothing is silently skipped or replaced with mock success.
 The diagnostic is retained at
-`generated-artifacts/settings-tests/preflight-failure.txt`. Database connection
+`generated-artifacts/settings-tests/runs/<run-id>/artifacts/preflight-failure.txt`. Database connection
 errors and API response bodies are deliberately not dumped into that file.
 
 Run the prerequisite guard tests without services, database, or a browser:
@@ -93,3 +94,54 @@ pnpm --filter @workspace/mobile run test:settings:preflight
 Those tests use Node 24's TypeScript stripping and do not execute any mutations.
 They cover rejected targets and each fail-fast stage. The normal Settings suite
 still owns the unique fixture creation/cleanup and browser failure traces.
+
+## Finding evidence after a rerun
+
+Always invoke `pnpm --filter @workspace/mobile run test:settings`; its launcher
+creates a fresh run identifier and passes it to Playwright and its workers.
+Normal Playwright filters/flags are forwarded, for example
+`pnpm --filter @workspace/mobile run test:settings --grep "Members"`.
+Direct `playwright test` invocations must not reuse an old run identifier.
+Browser installation and `playwright show-trace` do not require the launcher.
+
+Each invocation prints its evidence directory and final summary path:
+
+```text
+generated-artifacts/settings-tests/
+  latest.json
+  runs/<timestamp-uuid>/
+    summary.json
+    artifacts/
+      preflight-failure.txt          # when configuration/preflight fails
+      <case>/test-failed-1.png       # when Playwright captures a failed test
+      <case>/trace.zip
+```
+
+`latest.json` points to the most recently started invocation's summary and
+artifacts. `summary.json` gives its phase, status, timestamps, totals, and
+per-test status/file/line/relative attachment paths. It remains outside
+Playwright's disposable output folder. A later run or Playwright output cleanup
+cannot erase an earlier run's evidence. Failed configuration/launcher runs also
+receive a final summary even if the reporter cannot start. `--list` is labeled
+`listed`, not a passed release check.
+
+The store keeps the **five newest completed runs plus active runs**. Runs whose
+launcher has exited unexpectedly become `interrupted` on the next retention
+pass. Live launchers are never pruned. Legacy flat files, foreign folders,
+symlinks, and invalid metadata are left untouched rather than deleted.
+This retention is local only; it does not upload evidence or publish the app.
+
+Summaries deliberately omit test stdout/stderr, inline attachment bodies,
+error messages, service URLs, and API responses. Traces/screenshots can still
+contain test data, so review them before sharing. The entire parent folder
+remains excluded by both `.gitignore` and `.replitignore`.
+
+Run the offline evidence-store/reporter checks with:
+
+```sh
+pnpm --filter @workspace/mobile run test:settings:evidence
+```
+
+These verify preflight diagnostic and browser attachment preservation across
+reruns, summaries, retention, interrupted-run recovery, and safe cleanup.
+They do not add or execute any app scenarios.

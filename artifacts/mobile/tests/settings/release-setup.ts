@@ -2,6 +2,7 @@ import { chromium, type FullConfig } from '@playwright/test';
 import {
   checkSettingsPrerequisites, settingsTargets, type Prerequisite,
 } from './release-prerequisites';
+import { openEvidenceRun, updateEvidence } from './release-evidence';
 
 async function getJSON(url: string) {
   const response = await fetch(url, { signal: AbortSignal.timeout(10_000), cache: 'no-store' });
@@ -18,6 +19,11 @@ function signature(rows: Array<{ id: string; updatedAt: Date | string }>) {
 export default async function settingsReleaseSetup(config: FullConfig) {
   const targets = settingsTargets();
   const project = config.projects[0];
+  const evidence = openEvidenceRun(
+    String(config.metadata.settingsEvidenceRoot),
+    String(config.metadata.settingsEvidenceRunId),
+  );
+  updateEvidence(evidence, { phase: 'preflight' });
   let database: typeof import('@workspace/db') | undefined;
   const checks: Prerequisite[] = [
     {

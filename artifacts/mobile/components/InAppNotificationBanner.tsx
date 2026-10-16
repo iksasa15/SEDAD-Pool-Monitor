@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import {
+  Animated,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -11,21 +11,34 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppData } from '@/context/AppContext';
 import { radius, sedad, spacing } from '@/constants/colors';
 
-const BANNER_DURATION_MS = 5_000;
-
 export function InAppNotificationBanner() {
-  const { notificationBanner, dismissNotificationBanner } = useAppData();
+  const { notificationBanner } = useAppData();
   const insets = useSafeAreaInsets();
+  const pulse = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     if (!notificationBanner) return;
 
-    const timeout = setTimeout(
-      dismissNotificationBanner,
-      BANNER_DURATION_MS,
+    const flashing = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 0.55,
+          duration: 420,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 420,
+          useNativeDriver: true,
+        }),
+      ]),
     );
-    return () => clearTimeout(timeout);
-  }, [notificationBanner?.id, dismissNotificationBanner]);
+    flashing.start();
+    return () => {
+      flashing.stop();
+      pulse.setValue(1);
+    };
+  }, [notificationBanner?.id, pulse]);
 
   if (!notificationBanner) return null;
 
@@ -34,25 +47,24 @@ export function InAppNotificationBanner() {
 
   return (
     <View pointerEvents="box-none" style={[styles.host, { top }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Dismiss notification: ${notificationBanner.title}. ${notificationBanner.message}`}
-        onPress={dismissNotificationBanner}
-        style={({ pressed }) => [
-          styles.banner,
-          pressed && styles.pressed,
-        ]}
+      <Animated.View
+        accessibilityRole="alert"
+        accessibilityLiveRegion="assertive"
+        accessibilityLabel={`${notificationBanner.title}. ${notificationBanner.message}. Respond to the alert or report a false alarm to stop the alarm.`}
+        pointerEvents="none"
+        style={[styles.banner, { opacity: pulse }]}
         testID="in-app-notification-banner"
       >
         <View style={styles.icon}>
-          <Feather name="alert-triangle" size={17} color={sedad.danger} />
+          <Feather name="alert-triangle" size={22} color={sedad.white} />
         </View>
         <View style={styles.copy}>
           <Text style={styles.title}>{notificationBanner.title}</Text>
           <Text style={styles.message}>{notificationBanner.message}</Text>
+          <Text style={styles.instruction}>Respond or report false alarm to stop</Text>
         </View>
-        <Feather name="x" size={15} color={sedad.muted} />
-      </Pressable>
+        <Feather name="chevron-right" size={20} color={sedad.white} />
+      </Animated.View>
     </View>
   );
 }
@@ -66,22 +78,21 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   banner: {
-    minHeight: 64,
+    minHeight: 82,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing[3],
-    borderWidth: 1,
-    borderLeftWidth: 3,
-    borderColor: sedad.line,
-    borderLeftColor: sedad.danger,
+    borderWidth: 2,
+    borderColor: sedad.dangerSoft,
     borderRadius: radius.control,
-    backgroundColor: sedad.white,
+    backgroundColor: sedad.danger,
     paddingHorizontal: spacing[3],
-    paddingVertical: spacing[2],
-    shadowColor: sedad.ink,
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
+    paddingVertical: spacing[3],
+    shadowColor: '#000000',
+    shadowOpacity: 0.28,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 18,
   },
   icon: {
     width: 32,
@@ -89,22 +100,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 16,
-    backgroundColor: sedad.dangerBg,
+    backgroundColor: sedad.dangerSoft,
   },
   copy: {
     flex: 1,
     gap: 2,
   },
   title: {
-    color: sedad.ink,
+    color: sedad.white,
+    fontSize: 14,
+    fontWeight: '700',
+    letterSpacing: 0.4,
+  },
+  message: {
+    color: sedad.white,
     fontSize: 12,
     fontWeight: '600',
   },
-  message: {
-    color: sedad.muted,
+  instruction: {
+    color: '#ffe0e5',
     fontSize: 10,
-  },
-  pressed: {
-    opacity: 0.75,
+    marginTop: 2,
   },
 });

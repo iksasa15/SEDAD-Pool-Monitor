@@ -4,11 +4,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type PropsWithChildren,
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAudioPlayer } from 'expo-audio';
+import * as Haptics from 'expo-haptics';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetAlertHistoryQueryKey,
@@ -123,7 +125,6 @@ type AppContextValue = {
   refreshAlerts: () => Promise<boolean>;
   setFilter: (filter: HistoryFilter) => void;
   toggleNotificationPreference: (key: NotificationPreferenceKey) => void;
-  dismissNotificationBanner: () => void;
   toggleTwoStep: () => void;
   raiseSafetyNet: () => void;
   lowerSafetyNet: () => void;
@@ -138,6 +139,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   const alertSoundPlayer = useAudioPlayer(
     require('../assets/sounds/emergency-alert.wav'),
   );
+  const vibrationIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const queryClient = useQueryClient();
   const poolStatusQuery = useGetPoolStatus({
     query: {
@@ -236,7 +238,8 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   }, [notificationPreferences, notificationPreferencesLoaded]);
 
   useEffect(() => {
-    alertSoundPlayer.volume = 0.72;
+    alertSoundPlayer.volume = 1;
+    alertSoundPlayer.loop = true;
   }, [alertSoundPlayer]);
 
   const toggleNotificationPreference = useCallback(
@@ -249,9 +252,49 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     [],
   );
 
-  const dismissNotificationBanner = useCallback(() => {
+  const stopAlertEffects = useCallback(() => {
+    alertSoundPlayer.pause();
+    void alertSoundPlayer.seekTo(0).catch((error: unknown) => {
+      console.warn('Could not reset the emergency alert sound.', error);
+    });
+    if (vibrationIntervalRef.current) {
+      clearInterval(vibrationIntervalRef.current);
+      vibrationIntervalRef.current = null;
+    }
     setNotificationBanner(null);
-  }, []);
+  }, [alertSoundPlayer]);
+
+  const startAlertEffects = useCallback(() => {
+    alertSoundPlayer.volume = 1;
+    alertSoundPlayer.loop = true;
+    void alertSoundPlayer.seekTo(0).catch((error: unknown) => {
+      console.warn('Could not rewind the emergency alert sound.', error);
+    });
+    alertSoundPlayer.play();
+
+    if (vibrationIntervalRef.current) {
+      clearInterval(vibrationIntervalRef.current);
+    }
+    const vibrate = () => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(
+        (error: unknown) => {
+          console.warn('Could not play emergency vibration feedback.', error);
+        },
+      );
+    };
+    vibrate();
+    vibrationIntervalRef.current = setInterval(vibrate, 850);
+  }, [alertSoundPlayer]);
+
+  useEffect(
+    () => () => {
+      alertSoundPlayer.pause();
+      if (vibrationIntervalRef.current) {
+        clearInterval(vibrationIntervalRef.current);
+      }
+    },
+    [alertSoundPlayer],
+  );
 
   const toggleTwoStep = useCallback(() => {
     setTwoStep((value) => !value);
@@ -274,11 +317,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
         message: 'Possible drowning detected · Risk 92/100',
       });
       try {
-        const rewind = alertSoundPlayer.seekTo(0);
-        alertSoundPlayer.play();
-        void rewind.catch((error: unknown) => {
-          console.warn('Could not rewind the emergency alert sound.', error);
-        });
+        startAlertEffects();
       } catch (error) {
         console.warn('Could not play the emergency alert sound.', error);
       }
@@ -325,10 +364,10 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       // Keep the local mock alert in History if the API is unavailable.
     }
   }, [
-    alertSoundPlayer,
     createTestAlertMutation.mutateAsync,
     notificationPreferences.emergencyAlerts,
     queryClient,
+    startAlertEffects,
   ]);
 
   const refreshPoolStatus = useCallback(async () => {
@@ -385,15 +424,16 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     [currentAlert, localTestAlerts, queryClient, updateAlertMutation],
   );
 
-  const respondToAlert = useCallback(
-    () => updateCurrentAlert({ status: 'Responded', response: 'Sara' }),
-    [updateCurrentAlert],
-  );
+  const respondToAlert = useCallback(async () => {
+    stopAlertEffects();
+    await updateCurrentAlert({ status: 'Responded', response: 'Sara' });
+  }, [stopAlertEffects, updateCurrentAlert]);
 
   const reportFalseAlarm = useCallback(async () => {
+    stopAlertEffects();
     await updateCurrentAlert({ status: 'False alarm', response: 'Sara' });
     setManualSafetyNetStatus('Lowered');
-  }, [updateCurrentAlert]);
+  }, [stopAlertEffects, updateCurrentAlert]);
 
   const value = useMemo(
     () => ({
@@ -414,7 +454,6 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       refreshAlerts,
       setFilter,
       toggleNotificationPreference,
-      dismissNotificationBanner,
       toggleTwoStep,
       raiseSafetyNet,
       lowerSafetyNet,
@@ -436,7 +475,6 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       refreshPoolStatus,
       refreshAlerts,
       toggleNotificationPreference,
-      dismissNotificationBanner,
       toggleTwoStep,
       raiseSafetyNet,
       lowerSafetyNet,

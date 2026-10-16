@@ -102,8 +102,8 @@ export function PoolScene({
   return onExpand ? (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Open pool image in full-screen viewer"
-      accessibilityHint="Pinch with two fingers to zoom in or out."
+      accessibilityLabel="Open full-screen camera viewer"
+      accessibilityHint="Opens camera controls with pinch-to-zoom."
       onPress={onExpand}
       testID="camera-expand"
       style={sceneStyle}

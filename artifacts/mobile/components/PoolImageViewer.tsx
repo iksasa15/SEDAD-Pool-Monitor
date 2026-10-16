@@ -63,6 +63,9 @@ export function PoolImageViewer({ status, onClose }: PoolImageViewerProps) {
   const imageTransform = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
+  const zoomBy = (amount: number) => {
+    scale.value = Math.min(MAX_ZOOM, Math.max(1, scale.value + amount));
+  };
 
   return (
     <Modal
@@ -86,6 +89,7 @@ export function PoolImageViewer({ status, onClose }: PoolImageViewerProps) {
                 { width: imageWidth, height: imageHeight },
                 imageTransform,
               ]}
+                testID="camera-viewer-image"
             >
               <PoolScene
                 status={status}
@@ -98,7 +102,7 @@ export function PoolImageViewer({ status, onClose }: PoolImageViewerProps) {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close full-screen pool image"
+          accessibilityLabel="Close full-screen camera viewer"
           onPress={onClose}
           testID="pool-image-close"
           hitSlop={8}
@@ -110,6 +114,41 @@ export function PoolImageViewer({ status, onClose }: PoolImageViewerProps) {
         >
           <Feather name="x" size={22} color={sedad.white} />
         </Pressable>
+
+        <View
+          accessibilityLabel="Camera zoom controls"
+          style={[
+            styles.zoomControls,
+            { bottom: bottomInset + spacing[5] },
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Zoom out"
+            accessibilityHint="Reduces camera preview magnification"
+            onPress={() => zoomBy(-0.5)}
+            testID="camera-zoom-out"
+            style={({ pressed }) => [
+              styles.zoomButton,
+              pressed && styles.zoomButtonPressed,
+            ]}
+          >
+            <Feather name="minus" size={20} color={sedad.white} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Zoom in"
+            accessibilityHint="Increases camera preview magnification"
+            onPress={() => zoomBy(0.5)}
+            testID="camera-zoom-in"
+            style={({ pressed }) => [
+              styles.zoomButton,
+              pressed && styles.zoomButtonPressed,
+            ]}
+          >
+            <Feather name="plus" size={20} color={sedad.white} />
+          </Pressable>
+        </View>
       </View>
     </Modal>
   );
@@ -146,5 +185,28 @@ const styles = StyleSheet.create({
   },
   closeButtonPressed: {
     opacity: 0.7,
+  },
+  zoomControls: {
+    position: 'absolute',
+    left: spacing[4],
+    right: spacing[4],
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing[3],
+    zIndex: 2,
+  },
+  zoomButton: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 24,
+    backgroundColor: 'rgba(21,47,70,0.86)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
+  },
+  zoomButtonPressed: {
+    opacity: 0.65,
   },
 });

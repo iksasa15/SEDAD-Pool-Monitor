@@ -1,6 +1,8 @@
 import { Router, type IRouter } from "express";
 import {
   CreateTestAlertResponse,
+  GetAlertParams,
+  GetAlertResponse,
   GetAlertHistoryResponse,
   UpdateAlertBody,
   UpdateAlertParams,
@@ -8,6 +10,7 @@ import {
 } from "@workspace/api-zod";
 import {
   createTestAlert,
+  getAlertById,
   getAlertHistory,
   updateAlert,
 } from "../services/pool-data";
@@ -17,6 +20,22 @@ const router: IRouter = Router();
 router.get("/alerts", async (_req, res): Promise<void> => {
   const alerts = await getAlertHistory();
   res.json(GetAlertHistoryResponse.parse(alerts));
+});
+
+router.get("/alerts/:id", async (req, res): Promise<void> => {
+  const params = GetAlertParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const alert = await getAlertById(params.data.id);
+  if (!alert) {
+    res.status(404).json({ error: "Alert not found" });
+    return;
+  }
+
+  res.json(GetAlertResponse.parse(alert));
 });
 
 router.post("/alerts/test", async (_req, res): Promise<void> => {

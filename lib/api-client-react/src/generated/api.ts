@@ -22,8 +22,21 @@ import type {
 import type {
   Alert,
   AlertUpdate,
+  EmergencyContact,
+  EmergencyContactInput,
+  EmergencyContactUpdate,
+  FamilyMember,
+  FamilyMemberInput,
+  FamilyMemberUpdate,
   HealthStatus,
-  PoolStatus
+  PoolDevice,
+  PoolDeviceUpdate,
+  PoolSensorReading,
+  PoolSensorReadingInput,
+  PoolSensorReadingUpdate,
+  PoolStatus,
+  User,
+  UserUpdate
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -359,6 +372,83 @@ export const useCreateTestAlert = <TError = ErrorType<unknown>,
       return useMutation(getCreateTestAlertMutationOptions(options));
     }
 
+export const getGetAlertUrl = (id: string,) => {
+
+
+
+
+  return `/api/alerts/${id}`
+}
+
+/**
+ * @summary Get one pool alert
+ */
+export const getAlert = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<Alert> => {
+
+  return customFetch<Alert>(getGetAlertUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAlertQueryKey = (id: string,) => {
+    return [
+    `/api/alerts/${id}`
+    ] as const;
+    }
+
+
+export const getGetAlertQueryOptions = <TData = Awaited<ReturnType<typeof getAlert>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAlert>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAlertQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAlert>>> = ({ signal }) => getAlert(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAlert>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAlertQueryResult = NonNullable<Awaited<ReturnType<typeof getAlert>>>
+export type GetAlertQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get one pool alert
+ */
+
+export function useGetAlert<TData = Awaited<ReturnType<typeof getAlert>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAlert>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAlertQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getUpdateAlertUrl = (id: string,) => {
 
 
@@ -446,5 +536,1632 @@ export const useUpdateAlert = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getUpdateAlertMutationOptions(options));
+    }
+
+export const getGetUsersUrl = () => {
+
+
+
+
+  return `/api/users`
+}
+
+/**
+ * @summary List user records
+ */
+export const getUsers = async ( options?: Parameters<typeof customFetch>[1]): Promise<User[]> => {
+
+  return customFetch<User[]>(getGetUsersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetUsersQueryKey = () => {
+    return [
+    `/api/users`
+    ] as const;
+    }
+
+
+export const getGetUsersQueryOptions = <TData = Awaited<ReturnType<typeof getUsers>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetUsersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getUsers>>> = ({ signal }) => getUsers({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUsers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetUsersQueryResult = NonNullable<Awaited<ReturnType<typeof getUsers>>>
+export type GetUsersQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List user records
+ */
+
+export function useGetUsers<TData = Awaited<ReturnType<typeof getUsers>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetUsersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetUserUrl = (id: string,) => {
+
+
+
+
+  return `/api/users/${id}`
+}
+
+/**
+ * @summary Get one user
+ */
+export const getUser = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<User> => {
+
+  return customFetch<User>(getGetUserUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetUserQueryKey = (id: string,) => {
+    return [
+    `/api/users/${id}`
+    ] as const;
+    }
+
+
+export const getGetUserQueryOptions = <TData = Awaited<ReturnType<typeof getUser>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetUserQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getUser>>> = ({ signal }) => getUser(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetUserQueryResult = NonNullable<Awaited<ReturnType<typeof getUser>>>
+export type GetUserQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get one user
+ */
+
+export function useGetUser<TData = Awaited<ReturnType<typeof getUser>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getUser>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetUserQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateUserUrl = (id: string,) => {
+
+
+
+
+  return `/api/users/${id}`
+}
+
+/**
+ * @summary Update a user
+ */
+export const updateUser = async (id: string,
+    userUpdate: UserUpdate, options?: Parameters<typeof customFetch>[1]): Promise<User> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<User>(getUpdateUserUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(userUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateUserMutationKey = () => ['updateUser'] as const;
+
+export const getUpdateUserMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUser>>, TError,UpdateUserMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateUser>>, TError,UpdateUserMutationVariables, TContext> => {
+
+const mutationKey = getUpdateUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateUser>>, UpdateUserMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateUser(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateUserMutationResult = NonNullable<Awaited<ReturnType<typeof updateUser>>>
+    export type UpdateUserMutationBody = BodyType<UserUpdate>
+    export type UpdateUserMutationError = ErrorType<void>
+    export type UpdateUserMutationVariables = {id: string;data: BodyType<UserUpdate>}
+
+    /**
+ * @summary Update a user
+ */
+export const useUpdateUser = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUser>>, TError,UpdateUserMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateUser>>,
+        TError,
+        UpdateUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateUserMutationOptions(options));
+    }
+
+export const getGetFamilyMembersUrl = () => {
+
+
+
+
+  return `/api/family-members`
+}
+
+/**
+ * @summary List family members
+ */
+export const getFamilyMembers = async ( options?: Parameters<typeof customFetch>[1]): Promise<FamilyMember[]> => {
+
+  return customFetch<FamilyMember[]>(getGetFamilyMembersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFamilyMembersQueryKey = () => {
+    return [
+    `/api/family-members`
+    ] as const;
+    }
+
+
+export const getGetFamilyMembersQueryOptions = <TData = Awaited<ReturnType<typeof getFamilyMembers>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFamilyMembers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFamilyMembersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFamilyMembers>>> = ({ signal }) => getFamilyMembers({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFamilyMembers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFamilyMembersQueryResult = NonNullable<Awaited<ReturnType<typeof getFamilyMembers>>>
+export type GetFamilyMembersQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List family members
+ */
+
+export function useGetFamilyMembers<TData = Awaited<ReturnType<typeof getFamilyMembers>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFamilyMembers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFamilyMembersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateFamilyMemberUrl = () => {
+
+
+
+
+  return `/api/family-members`
+}
+
+/**
+ * @summary Add a family member
+ */
+export const createFamilyMember = async (familyMemberInput: FamilyMemberInput, options?: Parameters<typeof customFetch>[1]): Promise<FamilyMember> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FamilyMember>(getCreateFamilyMemberUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(familyMemberInput)
+  }
+);}
+
+
+
+
+
+export const getCreateFamilyMemberMutationKey = () => ['createFamilyMember'] as const;
+
+export const getCreateFamilyMemberMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFamilyMember>>, TError,CreateFamilyMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createFamilyMember>>, TError,CreateFamilyMemberMutationVariables, TContext> => {
+
+const mutationKey = getCreateFamilyMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createFamilyMember>>, CreateFamilyMemberMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createFamilyMember(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateFamilyMemberMutationResult = NonNullable<Awaited<ReturnType<typeof createFamilyMember>>>
+    export type CreateFamilyMemberMutationBody = BodyType<FamilyMemberInput>
+    export type CreateFamilyMemberMutationError = ErrorType<void>
+    export type CreateFamilyMemberMutationVariables = {data: BodyType<FamilyMemberInput>}
+
+    /**
+ * @summary Add a family member
+ */
+export const useCreateFamilyMember = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFamilyMember>>, TError,CreateFamilyMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createFamilyMember>>,
+        TError,
+        CreateFamilyMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateFamilyMemberMutationOptions(options));
+    }
+
+export const getGetFamilyMemberUrl = (id: string,) => {
+
+
+
+
+  return `/api/family-members/${id}`
+}
+
+/**
+ * @summary Get one family member
+ */
+export const getFamilyMember = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<FamilyMember> => {
+
+  return customFetch<FamilyMember>(getGetFamilyMemberUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFamilyMemberQueryKey = (id: string,) => {
+    return [
+    `/api/family-members/${id}`
+    ] as const;
+    }
+
+
+export const getGetFamilyMemberQueryOptions = <TData = Awaited<ReturnType<typeof getFamilyMember>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFamilyMember>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFamilyMemberQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFamilyMember>>> = ({ signal }) => getFamilyMember(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFamilyMember>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFamilyMemberQueryResult = NonNullable<Awaited<ReturnType<typeof getFamilyMember>>>
+export type GetFamilyMemberQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get one family member
+ */
+
+export function useGetFamilyMember<TData = Awaited<ReturnType<typeof getFamilyMember>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFamilyMember>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFamilyMemberQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateFamilyMemberUrl = (id: string,) => {
+
+
+
+
+  return `/api/family-members/${id}`
+}
+
+/**
+ * @summary Update a family member
+ */
+export const updateFamilyMember = async (id: string,
+    familyMemberUpdate: FamilyMemberUpdate, options?: Parameters<typeof customFetch>[1]): Promise<FamilyMember> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FamilyMember>(getUpdateFamilyMemberUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(familyMemberUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateFamilyMemberMutationKey = () => ['updateFamilyMember'] as const;
+
+export const getUpdateFamilyMemberMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFamilyMember>>, TError,UpdateFamilyMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateFamilyMember>>, TError,UpdateFamilyMemberMutationVariables, TContext> => {
+
+const mutationKey = getUpdateFamilyMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateFamilyMember>>, UpdateFamilyMemberMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateFamilyMember(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateFamilyMemberMutationResult = NonNullable<Awaited<ReturnType<typeof updateFamilyMember>>>
+    export type UpdateFamilyMemberMutationBody = BodyType<FamilyMemberUpdate>
+    export type UpdateFamilyMemberMutationError = ErrorType<void>
+    export type UpdateFamilyMemberMutationVariables = {id: string;data: BodyType<FamilyMemberUpdate>}
+
+    /**
+ * @summary Update a family member
+ */
+export const useUpdateFamilyMember = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFamilyMember>>, TError,UpdateFamilyMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateFamilyMember>>,
+        TError,
+        UpdateFamilyMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateFamilyMemberMutationOptions(options));
+    }
+
+export const getDeleteFamilyMemberUrl = (id: string,) => {
+
+
+
+
+  return `/api/family-members/${id}`
+}
+
+/**
+ * @summary Remove a family member
+ */
+export const deleteFamilyMember = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteFamilyMemberUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteFamilyMemberMutationKey = () => ['deleteFamilyMember'] as const;
+
+export const getDeleteFamilyMemberMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteFamilyMember>>, TError,DeleteFamilyMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteFamilyMember>>, TError,DeleteFamilyMemberMutationVariables, TContext> => {
+
+const mutationKey = getDeleteFamilyMemberMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteFamilyMember>>, DeleteFamilyMemberMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteFamilyMember(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteFamilyMemberMutationResult = NonNullable<Awaited<ReturnType<typeof deleteFamilyMember>>>
+
+    export type DeleteFamilyMemberMutationError = ErrorType<void>
+    export type DeleteFamilyMemberMutationVariables = {id: string}
+
+    /**
+ * @summary Remove a family member
+ */
+export const useDeleteFamilyMember = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteFamilyMember>>, TError,DeleteFamilyMemberMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteFamilyMember>>,
+        TError,
+        DeleteFamilyMemberMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteFamilyMemberMutationOptions(options));
+    }
+
+export const getGetEmergencyContactsUrl = () => {
+
+
+
+
+  return `/api/emergency-contacts`
+}
+
+/**
+ * @summary List emergency contacts
+ */
+export const getEmergencyContacts = async ( options?: Parameters<typeof customFetch>[1]): Promise<EmergencyContact[]> => {
+
+  return customFetch<EmergencyContact[]>(getGetEmergencyContactsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetEmergencyContactsQueryKey = () => {
+    return [
+    `/api/emergency-contacts`
+    ] as const;
+    }
+
+
+export const getGetEmergencyContactsQueryOptions = <TData = Awaited<ReturnType<typeof getEmergencyContacts>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getEmergencyContacts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetEmergencyContactsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getEmergencyContacts>>> = ({ signal }) => getEmergencyContacts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEmergencyContacts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetEmergencyContactsQueryResult = NonNullable<Awaited<ReturnType<typeof getEmergencyContacts>>>
+export type GetEmergencyContactsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List emergency contacts
+ */
+
+export function useGetEmergencyContacts<TData = Awaited<ReturnType<typeof getEmergencyContacts>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getEmergencyContacts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetEmergencyContactsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateEmergencyContactUrl = () => {
+
+
+
+
+  return `/api/emergency-contacts`
+}
+
+/**
+ * @summary Add an emergency contact
+ */
+export const createEmergencyContact = async (emergencyContactInput: EmergencyContactInput, options?: Parameters<typeof customFetch>[1]): Promise<EmergencyContact> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<EmergencyContact>(getCreateEmergencyContactUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(emergencyContactInput)
+  }
+);}
+
+
+
+
+
+export const getCreateEmergencyContactMutationKey = () => ['createEmergencyContact'] as const;
+
+export const getCreateEmergencyContactMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createEmergencyContact>>, TError,CreateEmergencyContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createEmergencyContact>>, TError,CreateEmergencyContactMutationVariables, TContext> => {
+
+const mutationKey = getCreateEmergencyContactMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createEmergencyContact>>, CreateEmergencyContactMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createEmergencyContact(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateEmergencyContactMutationResult = NonNullable<Awaited<ReturnType<typeof createEmergencyContact>>>
+    export type CreateEmergencyContactMutationBody = BodyType<EmergencyContactInput>
+    export type CreateEmergencyContactMutationError = ErrorType<void>
+    export type CreateEmergencyContactMutationVariables = {data: BodyType<EmergencyContactInput>}
+
+    /**
+ * @summary Add an emergency contact
+ */
+export const useCreateEmergencyContact = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createEmergencyContact>>, TError,CreateEmergencyContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createEmergencyContact>>,
+        TError,
+        CreateEmergencyContactMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateEmergencyContactMutationOptions(options));
+    }
+
+export const getGetEmergencyContactUrl = (id: string,) => {
+
+
+
+
+  return `/api/emergency-contacts/${id}`
+}
+
+/**
+ * @summary Get one emergency contact
+ */
+export const getEmergencyContact = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<EmergencyContact> => {
+
+  return customFetch<EmergencyContact>(getGetEmergencyContactUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetEmergencyContactQueryKey = (id: string,) => {
+    return [
+    `/api/emergency-contacts/${id}`
+    ] as const;
+    }
+
+
+export const getGetEmergencyContactQueryOptions = <TData = Awaited<ReturnType<typeof getEmergencyContact>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getEmergencyContact>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetEmergencyContactQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getEmergencyContact>>> = ({ signal }) => getEmergencyContact(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEmergencyContact>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetEmergencyContactQueryResult = NonNullable<Awaited<ReturnType<typeof getEmergencyContact>>>
+export type GetEmergencyContactQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get one emergency contact
+ */
+
+export function useGetEmergencyContact<TData = Awaited<ReturnType<typeof getEmergencyContact>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getEmergencyContact>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetEmergencyContactQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateEmergencyContactUrl = (id: string,) => {
+
+
+
+
+  return `/api/emergency-contacts/${id}`
+}
+
+/**
+ * @summary Update an emergency contact
+ */
+export const updateEmergencyContact = async (id: string,
+    emergencyContactUpdate: EmergencyContactUpdate, options?: Parameters<typeof customFetch>[1]): Promise<EmergencyContact> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<EmergencyContact>(getUpdateEmergencyContactUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(emergencyContactUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateEmergencyContactMutationKey = () => ['updateEmergencyContact'] as const;
+
+export const getUpdateEmergencyContactMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEmergencyContact>>, TError,UpdateEmergencyContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateEmergencyContact>>, TError,UpdateEmergencyContactMutationVariables, TContext> => {
+
+const mutationKey = getUpdateEmergencyContactMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateEmergencyContact>>, UpdateEmergencyContactMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateEmergencyContact(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateEmergencyContactMutationResult = NonNullable<Awaited<ReturnType<typeof updateEmergencyContact>>>
+    export type UpdateEmergencyContactMutationBody = BodyType<EmergencyContactUpdate>
+    export type UpdateEmergencyContactMutationError = ErrorType<void>
+    export type UpdateEmergencyContactMutationVariables = {id: string;data: BodyType<EmergencyContactUpdate>}
+
+    /**
+ * @summary Update an emergency contact
+ */
+export const useUpdateEmergencyContact = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEmergencyContact>>, TError,UpdateEmergencyContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateEmergencyContact>>,
+        TError,
+        UpdateEmergencyContactMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateEmergencyContactMutationOptions(options));
+    }
+
+export const getDeleteEmergencyContactUrl = (id: string,) => {
+
+
+
+
+  return `/api/emergency-contacts/${id}`
+}
+
+/**
+ * @summary Remove an emergency contact
+ */
+export const deleteEmergencyContact = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteEmergencyContactUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteEmergencyContactMutationKey = () => ['deleteEmergencyContact'] as const;
+
+export const getDeleteEmergencyContactMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteEmergencyContact>>, TError,DeleteEmergencyContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteEmergencyContact>>, TError,DeleteEmergencyContactMutationVariables, TContext> => {
+
+const mutationKey = getDeleteEmergencyContactMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteEmergencyContact>>, DeleteEmergencyContactMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteEmergencyContact(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteEmergencyContactMutationResult = NonNullable<Awaited<ReturnType<typeof deleteEmergencyContact>>>
+
+    export type DeleteEmergencyContactMutationError = ErrorType<void>
+    export type DeleteEmergencyContactMutationVariables = {id: string}
+
+    /**
+ * @summary Remove an emergency contact
+ */
+export const useDeleteEmergencyContact = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteEmergencyContact>>, TError,DeleteEmergencyContactMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteEmergencyContact>>,
+        TError,
+        DeleteEmergencyContactMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteEmergencyContactMutationOptions(options));
+    }
+
+export const getGetPoolDevicesUrl = () => {
+
+
+
+
+  return `/api/pool/devices`
+}
+
+/**
+ * @summary List pool devices
+ */
+export const getPoolDevices = async ( options?: Parameters<typeof customFetch>[1]): Promise<PoolDevice[]> => {
+
+  return customFetch<PoolDevice[]>(getGetPoolDevicesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPoolDevicesQueryKey = () => {
+    return [
+    `/api/pool/devices`
+    ] as const;
+    }
+
+
+export const getGetPoolDevicesQueryOptions = <TData = Awaited<ReturnType<typeof getPoolDevices>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPoolDevices>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPoolDevicesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPoolDevices>>> = ({ signal }) => getPoolDevices({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPoolDevices>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPoolDevicesQueryResult = NonNullable<Awaited<ReturnType<typeof getPoolDevices>>>
+export type GetPoolDevicesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List pool devices
+ */
+
+export function useGetPoolDevices<TData = Awaited<ReturnType<typeof getPoolDevices>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPoolDevices>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPoolDevicesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPoolDeviceUrl = (id: string,) => {
+
+
+
+
+  return `/api/pool/devices/${id}`
+}
+
+/**
+ * @summary Get one pool device
+ */
+export const getPoolDevice = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<PoolDevice> => {
+
+  return customFetch<PoolDevice>(getGetPoolDeviceUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPoolDeviceQueryKey = (id: string,) => {
+    return [
+    `/api/pool/devices/${id}`
+    ] as const;
+    }
+
+
+export const getGetPoolDeviceQueryOptions = <TData = Awaited<ReturnType<typeof getPoolDevice>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPoolDevice>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPoolDeviceQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPoolDevice>>> = ({ signal }) => getPoolDevice(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPoolDevice>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPoolDeviceQueryResult = NonNullable<Awaited<ReturnType<typeof getPoolDevice>>>
+export type GetPoolDeviceQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get one pool device
+ */
+
+export function useGetPoolDevice<TData = Awaited<ReturnType<typeof getPoolDevice>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPoolDevice>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPoolDeviceQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdatePoolDeviceUrl = (id: string,) => {
+
+
+
+
+  return `/api/pool/devices/${id}`
+}
+
+/**
+ * @summary Update a pool device
+ */
+export const updatePoolDevice = async (id: string,
+    poolDeviceUpdate: PoolDeviceUpdate, options?: Parameters<typeof customFetch>[1]): Promise<PoolDevice> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PoolDevice>(getUpdatePoolDeviceUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(poolDeviceUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdatePoolDeviceMutationKey = () => ['updatePoolDevice'] as const;
+
+export const getUpdatePoolDeviceMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePoolDevice>>, TError,UpdatePoolDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePoolDevice>>, TError,UpdatePoolDeviceMutationVariables, TContext> => {
+
+const mutationKey = getUpdatePoolDeviceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePoolDevice>>, UpdatePoolDeviceMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updatePoolDevice(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePoolDeviceMutationResult = NonNullable<Awaited<ReturnType<typeof updatePoolDevice>>>
+    export type UpdatePoolDeviceMutationBody = BodyType<PoolDeviceUpdate>
+    export type UpdatePoolDeviceMutationError = ErrorType<void>
+    export type UpdatePoolDeviceMutationVariables = {id: string;data: BodyType<PoolDeviceUpdate>}
+
+    /**
+ * @summary Update a pool device
+ */
+export const useUpdatePoolDevice = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePoolDevice>>, TError,UpdatePoolDeviceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updatePoolDevice>>,
+        TError,
+        UpdatePoolDeviceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdatePoolDeviceMutationOptions(options));
+    }
+
+export const getGetPoolSensorReadingsUrl = () => {
+
+
+
+
+  return `/api/pool/sensor-readings`
+}
+
+/**
+ * @summary List pool sensor readings, newest first
+ */
+export const getPoolSensorReadings = async ( options?: Parameters<typeof customFetch>[1]): Promise<PoolSensorReading[]> => {
+
+  return customFetch<PoolSensorReading[]>(getGetPoolSensorReadingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPoolSensorReadingsQueryKey = () => {
+    return [
+    `/api/pool/sensor-readings`
+    ] as const;
+    }
+
+
+export const getGetPoolSensorReadingsQueryOptions = <TData = Awaited<ReturnType<typeof getPoolSensorReadings>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPoolSensorReadings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPoolSensorReadingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPoolSensorReadings>>> = ({ signal }) => getPoolSensorReadings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPoolSensorReadings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPoolSensorReadingsQueryResult = NonNullable<Awaited<ReturnType<typeof getPoolSensorReadings>>>
+export type GetPoolSensorReadingsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List pool sensor readings, newest first
+ */
+
+export function useGetPoolSensorReadings<TData = Awaited<ReturnType<typeof getPoolSensorReadings>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPoolSensorReadings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPoolSensorReadingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreatePoolSensorReadingUrl = () => {
+
+
+
+
+  return `/api/pool/sensor-readings`
+}
+
+/**
+ * @summary Record a pool sensor reading
+ */
+export const createPoolSensorReading = async (poolSensorReadingInput: PoolSensorReadingInput, options?: Parameters<typeof customFetch>[1]): Promise<PoolSensorReading> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PoolSensorReading>(getCreatePoolSensorReadingUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(poolSensorReadingInput)
+  }
+);}
+
+
+
+
+
+export const getCreatePoolSensorReadingMutationKey = () => ['createPoolSensorReading'] as const;
+
+export const getCreatePoolSensorReadingMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPoolSensorReading>>, TError,CreatePoolSensorReadingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPoolSensorReading>>, TError,CreatePoolSensorReadingMutationVariables, TContext> => {
+
+const mutationKey = getCreatePoolSensorReadingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPoolSensorReading>>, CreatePoolSensorReadingMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPoolSensorReading(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePoolSensorReadingMutationResult = NonNullable<Awaited<ReturnType<typeof createPoolSensorReading>>>
+    export type CreatePoolSensorReadingMutationBody = BodyType<PoolSensorReadingInput>
+    export type CreatePoolSensorReadingMutationError = ErrorType<void>
+    export type CreatePoolSensorReadingMutationVariables = {data: BodyType<PoolSensorReadingInput>}
+
+    /**
+ * @summary Record a pool sensor reading
+ */
+export const useCreatePoolSensorReading = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPoolSensorReading>>, TError,CreatePoolSensorReadingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createPoolSensorReading>>,
+        TError,
+        CreatePoolSensorReadingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreatePoolSensorReadingMutationOptions(options));
+    }
+
+export const getGetPoolSensorReadingUrl = (id: string,) => {
+
+
+
+
+  return `/api/pool/sensor-readings/${id}`
+}
+
+/**
+ * @summary Get one sensor reading
+ */
+export const getPoolSensorReading = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<PoolSensorReading> => {
+
+  return customFetch<PoolSensorReading>(getGetPoolSensorReadingUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPoolSensorReadingQueryKey = (id: string,) => {
+    return [
+    `/api/pool/sensor-readings/${id}`
+    ] as const;
+    }
+
+
+export const getGetPoolSensorReadingQueryOptions = <TData = Awaited<ReturnType<typeof getPoolSensorReading>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPoolSensorReading>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPoolSensorReadingQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPoolSensorReading>>> = ({ signal }) => getPoolSensorReading(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPoolSensorReading>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPoolSensorReadingQueryResult = NonNullable<Awaited<ReturnType<typeof getPoolSensorReading>>>
+export type GetPoolSensorReadingQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get one sensor reading
+ */
+
+export function useGetPoolSensorReading<TData = Awaited<ReturnType<typeof getPoolSensorReading>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPoolSensorReading>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPoolSensorReadingQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdatePoolSensorReadingUrl = (id: string,) => {
+
+
+
+
+  return `/api/pool/sensor-readings/${id}`
+}
+
+/**
+ * @summary Correct a pool sensor reading
+ */
+export const updatePoolSensorReading = async (id: string,
+    poolSensorReadingUpdate: PoolSensorReadingUpdate, options?: Parameters<typeof customFetch>[1]): Promise<PoolSensorReading> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PoolSensorReading>(getUpdatePoolSensorReadingUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(poolSensorReadingUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdatePoolSensorReadingMutationKey = () => ['updatePoolSensorReading'] as const;
+
+export const getUpdatePoolSensorReadingMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePoolSensorReading>>, TError,UpdatePoolSensorReadingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePoolSensorReading>>, TError,UpdatePoolSensorReadingMutationVariables, TContext> => {
+
+const mutationKey = getUpdatePoolSensorReadingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePoolSensorReading>>, UpdatePoolSensorReadingMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updatePoolSensorReading(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePoolSensorReadingMutationResult = NonNullable<Awaited<ReturnType<typeof updatePoolSensorReading>>>
+    export type UpdatePoolSensorReadingMutationBody = BodyType<PoolSensorReadingUpdate>
+    export type UpdatePoolSensorReadingMutationError = ErrorType<void>
+    export type UpdatePoolSensorReadingMutationVariables = {id: string;data: BodyType<PoolSensorReadingUpdate>}
+
+    /**
+ * @summary Correct a pool sensor reading
+ */
+export const useUpdatePoolSensorReading = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePoolSensorReading>>, TError,UpdatePoolSensorReadingMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updatePoolSensorReading>>,
+        TError,
+        UpdatePoolSensorReadingMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdatePoolSensorReadingMutationOptions(options));
     }
 

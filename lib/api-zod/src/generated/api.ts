@@ -82,6 +82,30 @@ export const CreateTestAlertResponse = zod.object({
 
 
 /**
+ * @summary Get one pool alert
+ */
+export const GetAlertParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const getAlertResponseRiskScoreMin = 0;
+export const getAlertResponseRiskScoreMax = 100;
+
+
+
+export const GetAlertResponse = zod.object({
+  "id": zod.string(),
+  "alertType": zod.string(),
+  "riskScore": zod.number().int().min(getAlertResponseRiskScoreMin).max(getAlertResponseRiskScoreMax),
+  "time": zod.string().describe('Display-ready date and time for the alert.'),
+  "occurredAt": zod.coerce.date().describe('ISO date and time when the alert occurred.'),
+  "status": zod.enum(['Active', 'On the way', 'Responded', 'Resolved', 'False alarm']),
+  "response": zod.string().nullable().describe('Responder associated with the alert, when available.'),
+  "category": zod.string().describe('Alert category.')
+})
+
+
+/**
  * @summary Record a response or false-alarm report for an alert
  */
 export const UpdateAlertParams = zod.object({
@@ -107,6 +131,435 @@ export const UpdateAlertResponse = zod.object({
   "status": zod.enum(['Active', 'On the way', 'Responded', 'Resolved', 'False alarm']),
   "response": zod.string().nullable().describe('Responder associated with the alert, when available.'),
   "category": zod.string().describe('Alert category.')
+})
+
+
+/**
+ * @summary List user records
+ */
+export const GetUsersResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "role": zod.enum(['Owner', 'Admin', 'Member']),
+  "phone": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const GetUsersResponse = zod.array(GetUsersResponseItem)
+
+
+/**
+ * @summary Get one user
+ */
+export const GetUserParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetUserResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "role": zod.enum(['Owner', 'Admin', 'Member']),
+  "phone": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update a user
+ */
+export const UpdateUserParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+
+
+export const UpdateUserBody = zod.object({
+  "name": zod.string().min(1).optional(),
+  "email": zod.string().email().optional(),
+  "role": zod.enum(['Owner', 'Admin', 'Member']).optional(),
+  "phone": zod.string().nullish()
+})
+
+export const UpdateUserResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "role": zod.enum(['Owner', 'Admin', 'Member']),
+  "phone": zod.string().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List family members
+ */
+export const GetFamilyMembersResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "role": zod.enum(['Family Member', 'Caregiver', 'Guest']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const GetFamilyMembersResponse = zod.array(GetFamilyMembersResponseItem)
+
+
+/**
+ * @summary Add a family member
+ */
+
+
+
+export const CreateFamilyMemberBody = zod.object({
+  "name": zod.string().min(1),
+  "email": zod.string().email(),
+  "role": zod.enum(['Family Member', 'Caregiver', 'Guest'])
+})
+
+export const CreateFamilyMemberResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "role": zod.enum(['Family Member', 'Caregiver', 'Guest']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Get one family member
+ */
+export const GetFamilyMemberParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetFamilyMemberResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "role": zod.enum(['Family Member', 'Caregiver', 'Guest']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update a family member
+ */
+export const UpdateFamilyMemberParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+
+
+export const UpdateFamilyMemberBody = zod.object({
+  "name": zod.string().min(1).optional(),
+  "email": zod.string().email().optional(),
+  "role": zod.enum(['Family Member', 'Caregiver', 'Guest']).optional()
+})
+
+export const UpdateFamilyMemberResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "role": zod.enum(['Family Member', 'Caregiver', 'Guest']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Remove a family member
+ */
+export const DeleteFamilyMemberParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteFamilyMemberResponse = zod.void()
+
+
+/**
+ * @summary List emergency contacts
+ */
+
+
+
+export const GetEmergencyContactsResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "relation": zod.string(),
+  "priority": zod.number().int().min(1),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const GetEmergencyContactsResponse = zod.array(GetEmergencyContactsResponseItem)
+
+
+/**
+ * @summary Add an emergency contact
+ */
+
+export const createEmergencyContactBodyPhoneMin = 3;
+
+
+export const createEmergencyContactBodyPriorityDefault = 1;
+
+
+
+export const CreateEmergencyContactBody = zod.object({
+  "name": zod.string().min(1),
+  "phone": zod.string().min(createEmergencyContactBodyPhoneMin),
+  "relation": zod.string().min(1),
+  "priority": zod.number().int().min(1).default(createEmergencyContactBodyPriorityDefault)
+})
+
+
+
+
+export const CreateEmergencyContactResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "relation": zod.string(),
+  "priority": zod.number().int().min(1),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Get one emergency contact
+ */
+export const GetEmergencyContactParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+
+
+export const GetEmergencyContactResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "relation": zod.string(),
+  "priority": zod.number().int().min(1),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update an emergency contact
+ */
+export const UpdateEmergencyContactParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+export const updateEmergencyContactBodyPhoneMin = 3;
+
+
+
+
+
+export const UpdateEmergencyContactBody = zod.object({
+  "name": zod.string().min(1).optional(),
+  "phone": zod.string().min(updateEmergencyContactBodyPhoneMin).optional(),
+  "relation": zod.string().min(1).optional(),
+  "priority": zod.number().int().min(1).optional()
+})
+
+
+
+
+export const UpdateEmergencyContactResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "relation": zod.string(),
+  "priority": zod.number().int().min(1),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Remove an emergency contact
+ */
+export const DeleteEmergencyContactParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteEmergencyContactResponse = zod.void()
+
+
+/**
+ * @summary List pool devices
+ */
+export const GetPoolDevicesResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "type": zod.enum(['Camera', 'Raspberry Pi', 'Safety Net']),
+  "status": zod.enum(['Online', 'Offline', 'Raised', 'Lowered']),
+  "lastSeen": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const GetPoolDevicesResponse = zod.array(GetPoolDevicesResponseItem)
+
+
+/**
+ * @summary Get one pool device
+ */
+export const GetPoolDeviceParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetPoolDeviceResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "type": zod.enum(['Camera', 'Raspberry Pi', 'Safety Net']),
+  "status": zod.enum(['Online', 'Offline', 'Raised', 'Lowered']),
+  "lastSeen": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Update a pool device
+ */
+export const UpdatePoolDeviceParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+
+
+export const UpdatePoolDeviceBody = zod.object({
+  "name": zod.string().min(1).optional(),
+  "status": zod.enum(['Online', 'Offline', 'Raised', 'Lowered']).optional(),
+  "lastSeen": zod.coerce.date().optional()
+})
+
+export const UpdatePoolDeviceResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "type": zod.enum(['Camera', 'Raspberry Pi', 'Safety Net']),
+  "status": zod.enum(['Online', 'Offline', 'Raised', 'Lowered']),
+  "lastSeen": zod.coerce.date(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List pool sensor readings, newest first
+ */
+export const GetPoolSensorReadingsResponseItem = zod.object({
+  "id": zod.string(),
+  "deviceId": zod.string(),
+  "recordedAt": zod.coerce.date(),
+  "temperature": zod.number().describe('Water temperature in degrees Celsius.'),
+  "salinity": zod.enum(['Low', 'Normal', 'High']),
+  "depth": zod.number().describe('Pool depth in meters.'),
+  "cameraStatus": zod.enum(['Online', 'Offline']),
+  "safetyNetStatus": zod.enum(['Lowered', 'Raised'])
+})
+export const GetPoolSensorReadingsResponse = zod.array(GetPoolSensorReadingsResponseItem)
+
+
+/**
+ * @summary Record a pool sensor reading
+ */
+
+export const createPoolSensorReadingBodyTemperatureMin = -10;
+export const createPoolSensorReadingBodyTemperatureMax = 60;
+
+export const createPoolSensorReadingBodyDepthMin = 0;
+export const createPoolSensorReadingBodyDepthMax = 10;
+
+
+
+export const CreatePoolSensorReadingBody = zod.object({
+  "deviceId": zod.string().min(1),
+  "temperature": zod.number().min(createPoolSensorReadingBodyTemperatureMin).max(createPoolSensorReadingBodyTemperatureMax),
+  "salinity": zod.enum(['Low', 'Normal', 'High']),
+  "depth": zod.number().min(createPoolSensorReadingBodyDepthMin).max(createPoolSensorReadingBodyDepthMax),
+  "cameraStatus": zod.enum(['Online', 'Offline']),
+  "safetyNetStatus": zod.enum(['Lowered', 'Raised'])
+})
+
+export const CreatePoolSensorReadingResponse = zod.object({
+  "id": zod.string(),
+  "deviceId": zod.string(),
+  "recordedAt": zod.coerce.date(),
+  "temperature": zod.number().describe('Water temperature in degrees Celsius.'),
+  "salinity": zod.enum(['Low', 'Normal', 'High']),
+  "depth": zod.number().describe('Pool depth in meters.'),
+  "cameraStatus": zod.enum(['Online', 'Offline']),
+  "safetyNetStatus": zod.enum(['Lowered', 'Raised'])
+})
+
+
+/**
+ * @summary Get one sensor reading
+ */
+export const GetPoolSensorReadingParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetPoolSensorReadingResponse = zod.object({
+  "id": zod.string(),
+  "deviceId": zod.string(),
+  "recordedAt": zod.coerce.date(),
+  "temperature": zod.number().describe('Water temperature in degrees Celsius.'),
+  "salinity": zod.enum(['Low', 'Normal', 'High']),
+  "depth": zod.number().describe('Pool depth in meters.'),
+  "cameraStatus": zod.enum(['Online', 'Offline']),
+  "safetyNetStatus": zod.enum(['Lowered', 'Raised'])
+})
+
+
+/**
+ * @summary Correct a pool sensor reading
+ */
+export const UpdatePoolSensorReadingParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updatePoolSensorReadingBodyTemperatureMin = -10;
+export const updatePoolSensorReadingBodyTemperatureMax = 60;
+
+export const updatePoolSensorReadingBodyDepthMin = 0;
+export const updatePoolSensorReadingBodyDepthMax = 10;
+
+
+
+export const UpdatePoolSensorReadingBody = zod.object({
+  "temperature": zod.number().min(updatePoolSensorReadingBodyTemperatureMin).max(updatePoolSensorReadingBodyTemperatureMax).optional(),
+  "salinity": zod.enum(['Low', 'Normal', 'High']).optional(),
+  "depth": zod.number().min(updatePoolSensorReadingBodyDepthMin).max(updatePoolSensorReadingBodyDepthMax).optional(),
+  "cameraStatus": zod.enum(['Online', 'Offline']).optional(),
+  "safetyNetStatus": zod.enum(['Lowered', 'Raised']).optional()
+})
+
+export const UpdatePoolSensorReadingResponse = zod.object({
+  "id": zod.string(),
+  "deviceId": zod.string(),
+  "recordedAt": zod.coerce.date(),
+  "temperature": zod.number().describe('Water temperature in degrees Celsius.'),
+  "salinity": zod.enum(['Low', 'Normal', 'High']),
+  "depth": zod.number().describe('Pool depth in meters.'),
+  "cameraStatus": zod.enum(['Online', 'Offline']),
+  "safetyNetStatus": zod.enum(['Lowered', 'Raised'])
 })
 
 

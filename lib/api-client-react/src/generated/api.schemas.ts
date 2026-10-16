@@ -112,3 +112,292 @@ export interface AlertUpdate {
   response: string;
 }
 
+export type UserRole = typeof UserRole[keyof typeof UserRole];
+
+
+export const UserRole = {
+  Owner: 'Owner',
+  Admin: 'Admin',
+  Member: 'Member',
+} as const;
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  /** @nullable */
+  phone: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type UserUpdateRole = typeof UserUpdateRole[keyof typeof UserUpdateRole];
+
+
+export const UserUpdateRole = {
+  Owner: 'Owner',
+  Admin: 'Admin',
+  Member: 'Member',
+} as const;
+
+export interface UserUpdate {
+  /** @minLength 1 */
+  name?: string;
+  email?: string;
+  role?: UserUpdateRole;
+  /** @nullable */
+  phone?: string | null;
+}
+
+export type FamilyMemberRole = typeof FamilyMemberRole[keyof typeof FamilyMemberRole];
+
+
+export const FamilyMemberRole = {
+  Family_Member: 'Family Member',
+  Caregiver: 'Caregiver',
+  Guest: 'Guest',
+} as const;
+
+export interface FamilyMember {
+  id: string;
+  name: string;
+  email: string;
+  role: FamilyMemberRole;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type FamilyMemberInputRole = typeof FamilyMemberInputRole[keyof typeof FamilyMemberInputRole];
+
+
+export const FamilyMemberInputRole = {
+  Family_Member: 'Family Member',
+  Caregiver: 'Caregiver',
+  Guest: 'Guest',
+} as const;
+
+export interface FamilyMemberInput {
+  /** @minLength 1 */
+  name: string;
+  email: string;
+  role: FamilyMemberInputRole;
+}
+
+export type FamilyMemberUpdateRole = typeof FamilyMemberUpdateRole[keyof typeof FamilyMemberUpdateRole];
+
+
+export const FamilyMemberUpdateRole = {
+  Family_Member: 'Family Member',
+  Caregiver: 'Caregiver',
+  Guest: 'Guest',
+} as const;
+
+export interface FamilyMemberUpdate {
+  /** @minLength 1 */
+  name?: string;
+  email?: string;
+  role?: FamilyMemberUpdateRole;
+}
+
+export interface EmergencyContact {
+  id: string;
+  name: string;
+  phone: string;
+  relation: string;
+  /** @minimum 1 */
+  priority: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EmergencyContactInput {
+  /** @minLength 1 */
+  name: string;
+  /** @minLength 3 */
+  phone: string;
+  /** @minLength 1 */
+  relation: string;
+  /** @minimum 1 */
+  priority?: number;
+}
+
+export interface EmergencyContactUpdate {
+  /** @minLength 1 */
+  name?: string;
+  /** @minLength 3 */
+  phone?: string;
+  /** @minLength 1 */
+  relation?: string;
+  /** @minimum 1 */
+  priority?: number;
+}
+
+export type PoolDeviceType = typeof PoolDeviceType[keyof typeof PoolDeviceType];
+
+
+export const PoolDeviceType = {
+  Camera: 'Camera',
+  Raspberry_Pi: 'Raspberry Pi',
+  Safety_Net: 'Safety Net',
+} as const;
+
+export type PoolDeviceStatus = typeof PoolDeviceStatus[keyof typeof PoolDeviceStatus];
+
+
+export const PoolDeviceStatus = {
+  Online: 'Online',
+  Offline: 'Offline',
+  Raised: 'Raised',
+  Lowered: 'Lowered',
+} as const;
+
+export interface PoolDevice {
+  id: string;
+  name: string;
+  type: PoolDeviceType;
+  status: PoolDeviceStatus;
+  lastSeen: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PoolDeviceUpdateStatus = typeof PoolDeviceUpdateStatus[keyof typeof PoolDeviceUpdateStatus];
+
+
+export const PoolDeviceUpdateStatus = {
+  Online: 'Online',
+  Offline: 'Offline',
+  Raised: 'Raised',
+  Lowered: 'Lowered',
+} as const;
+
+export interface PoolDeviceUpdate {
+  /** @minLength 1 */
+  name?: string;
+  status?: PoolDeviceUpdateStatus;
+  lastSeen?: string;
+}
+
+export type PoolSensorReadingSalinity = typeof PoolSensorReadingSalinity[keyof typeof PoolSensorReadingSalinity];
+
+
+export const PoolSensorReadingSalinity = {
+  Low: 'Low',
+  Normal: 'Normal',
+  High: 'High',
+} as const;
+
+export type PoolSensorReadingCameraStatus = typeof PoolSensorReadingCameraStatus[keyof typeof PoolSensorReadingCameraStatus];
+
+
+export const PoolSensorReadingCameraStatus = {
+  Online: 'Online',
+  Offline: 'Offline',
+} as const;
+
+export type PoolSensorReadingSafetyNetStatus = typeof PoolSensorReadingSafetyNetStatus[keyof typeof PoolSensorReadingSafetyNetStatus];
+
+
+export const PoolSensorReadingSafetyNetStatus = {
+  Lowered: 'Lowered',
+  Raised: 'Raised',
+} as const;
+
+export interface PoolSensorReading {
+  id: string;
+  deviceId: string;
+  recordedAt: string;
+  /** Water temperature in degrees Celsius. */
+  temperature: number;
+  salinity: PoolSensorReadingSalinity;
+  /** Pool depth in meters. */
+  depth: number;
+  cameraStatus: PoolSensorReadingCameraStatus;
+  safetyNetStatus: PoolSensorReadingSafetyNetStatus;
+}
+
+export type PoolSensorReadingInputSalinity = typeof PoolSensorReadingInputSalinity[keyof typeof PoolSensorReadingInputSalinity];
+
+
+export const PoolSensorReadingInputSalinity = {
+  Low: 'Low',
+  Normal: 'Normal',
+  High: 'High',
+} as const;
+
+export type PoolSensorReadingInputCameraStatus = typeof PoolSensorReadingInputCameraStatus[keyof typeof PoolSensorReadingInputCameraStatus];
+
+
+export const PoolSensorReadingInputCameraStatus = {
+  Online: 'Online',
+  Offline: 'Offline',
+} as const;
+
+export type PoolSensorReadingInputSafetyNetStatus = typeof PoolSensorReadingInputSafetyNetStatus[keyof typeof PoolSensorReadingInputSafetyNetStatus];
+
+
+export const PoolSensorReadingInputSafetyNetStatus = {
+  Lowered: 'Lowered',
+  Raised: 'Raised',
+} as const;
+
+export interface PoolSensorReadingInput {
+  /** @minLength 1 */
+  deviceId: string;
+  /**
+     * @minimum -10
+     * @maximum 60
+     */
+  temperature: number;
+  salinity: PoolSensorReadingInputSalinity;
+  /**
+     * @minimum 0
+     * @maximum 10
+     */
+  depth: number;
+  cameraStatus: PoolSensorReadingInputCameraStatus;
+  safetyNetStatus: PoolSensorReadingInputSafetyNetStatus;
+}
+
+export type PoolSensorReadingUpdateSalinity = typeof PoolSensorReadingUpdateSalinity[keyof typeof PoolSensorReadingUpdateSalinity];
+
+
+export const PoolSensorReadingUpdateSalinity = {
+  Low: 'Low',
+  Normal: 'Normal',
+  High: 'High',
+} as const;
+
+export type PoolSensorReadingUpdateCameraStatus = typeof PoolSensorReadingUpdateCameraStatus[keyof typeof PoolSensorReadingUpdateCameraStatus];
+
+
+export const PoolSensorReadingUpdateCameraStatus = {
+  Online: 'Online',
+  Offline: 'Offline',
+} as const;
+
+export type PoolSensorReadingUpdateSafetyNetStatus = typeof PoolSensorReadingUpdateSafetyNetStatus[keyof typeof PoolSensorReadingUpdateSafetyNetStatus];
+
+
+export const PoolSensorReadingUpdateSafetyNetStatus = {
+  Lowered: 'Lowered',
+  Raised: 'Raised',
+} as const;
+
+export interface PoolSensorReadingUpdate {
+  /**
+     * @minimum -10
+     * @maximum 60
+     */
+  temperature?: number;
+  salinity?: PoolSensorReadingUpdateSalinity;
+  /**
+     * @minimum 0
+     * @maximum 10
+     */
+  depth?: number;
+  cameraStatus?: PoolSensorReadingUpdateCameraStatus;
+  safetyNetStatus?: PoolSensorReadingUpdateSafetyNetStatus;
+}
+

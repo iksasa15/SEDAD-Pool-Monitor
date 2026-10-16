@@ -14,6 +14,10 @@ tags:
     description: Pool monitoring operations
   - name: alerts
     description: Pool safety alert operations
+  - name: household
+    description: User, family member, and emergency contact records
+  - name: pool-records
+    description: Pool device and sensor reading records
 paths:
   /healthz:
     get:
@@ -67,6 +71,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/Alert"
   /alerts/{id}:
+    get:
+      operationId: getAlert
+      tags: [alerts]
+      summary: Get one pool alert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Alert record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        "404":
+          description: Alert not found
     patch:
       operationId: updateAlert
       tags: [alerts]
@@ -92,6 +115,398 @@ paths:
                 $ref: "#/components/schemas/Alert"
         "404":
           description: Alert not found
+  /users:
+    get:
+      operationId: getUsers
+      tags: [household]
+      summary: List user records
+      responses:
+        "200":
+          description: User records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [household]
+      summary: Get one user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: User not found
+    patch:
+      operationId: updateUser
+      tags: [household]
+      summary: Update a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated user record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Invalid update
+        "404":
+          description: User not found
+  /family-members:
+    get:
+      operationId: getFamilyMembers
+      tags: [household]
+      summary: List family members
+      responses:
+        "200":
+          description: Family member records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FamilyMember"
+    post:
+      operationId: createFamilyMember
+      tags: [household]
+      summary: Add a family member
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FamilyMemberInput"
+      responses:
+        "201":
+          description: Created family member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyMember"
+        "400":
+          description: Invalid family member
+  /family-members/{id}:
+    get:
+      operationId: getFamilyMember
+      tags: [household]
+      summary: Get one family member
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Family member record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyMember"
+        "404":
+          description: Family member not found
+    patch:
+      operationId: updateFamilyMember
+      tags: [household]
+      summary: Update a family member
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FamilyMemberUpdate"
+      responses:
+        "200":
+          description: Updated family member
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FamilyMember"
+        "400":
+          description: Invalid update
+        "404":
+          description: Family member not found
+    delete:
+      operationId: deleteFamilyMember
+      tags: [household]
+      summary: Remove a family member
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Family member removed
+        "404":
+          description: Family member not found
+  /emergency-contacts:
+    get:
+      operationId: getEmergencyContacts
+      tags: [household]
+      summary: List emergency contacts
+      responses:
+        "200":
+          description: Emergency contact records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmergencyContact"
+    post:
+      operationId: createEmergencyContact
+      tags: [household]
+      summary: Add an emergency contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmergencyContactInput"
+      responses:
+        "201":
+          description: Created emergency contact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyContact"
+        "400":
+          description: Invalid emergency contact
+  /emergency-contacts/{id}:
+    get:
+      operationId: getEmergencyContact
+      tags: [household]
+      summary: Get one emergency contact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Emergency contact record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyContact"
+        "404":
+          description: Emergency contact not found
+    patch:
+      operationId: updateEmergencyContact
+      tags: [household]
+      summary: Update an emergency contact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmergencyContactUpdate"
+      responses:
+        "200":
+          description: Updated emergency contact
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmergencyContact"
+        "400":
+          description: Invalid update
+        "404":
+          description: Emergency contact not found
+    delete:
+      operationId: deleteEmergencyContact
+      tags: [household]
+      summary: Remove an emergency contact
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Emergency contact removed
+        "404":
+          description: Emergency contact not found
+  /pool/devices:
+    get:
+      operationId: getPoolDevices
+      tags: [pool-records]
+      summary: List pool devices
+      responses:
+        "200":
+          description: Pool device records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PoolDevice"
+  /pool/devices/{id}:
+    get:
+      operationId: getPoolDevice
+      tags: [pool-records]
+      summary: Get one pool device
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pool device record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PoolDevice"
+        "404":
+          description: Pool device not found
+    patch:
+      operationId: updatePoolDevice
+      tags: [pool-records]
+      summary: Update a pool device
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PoolDeviceUpdate"
+      responses:
+        "200":
+          description: Updated pool device
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PoolDevice"
+        "400":
+          description: Invalid update
+        "404":
+          description: Pool device not found
+  /pool/sensor-readings:
+    get:
+      operationId: getPoolSensorReadings
+      tags: [pool-records]
+      summary: List pool sensor readings, newest first
+      responses:
+        "200":
+          description: Pool sensor reading records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PoolSensorReading"
+    post:
+      operationId: createPoolSensorReading
+      tags: [pool-records]
+      summary: Record a pool sensor reading
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PoolSensorReadingInput"
+      responses:
+        "201":
+          description: Created sensor reading
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PoolSensorReading"
+        "400":
+          description: Invalid sensor reading
+  /pool/sensor-readings/{id}:
+    get:
+      operationId: getPoolSensorReading
+      tags: [pool-records]
+      summary: Get one sensor reading
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pool sensor reading record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PoolSensorReading"
+        "404":
+          description: Pool sensor reading not found
+    patch:
+      operationId: updatePoolSensorReading
+      tags: [pool-records]
+      summary: Correct a pool sensor reading
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PoolSensorReadingUpdate"
+      responses:
+        "200":
+          description: Updated sensor reading
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PoolSensorReading"
+        "400":
+          description: Invalid update
+        "404":
+          description: Pool sensor reading not found
 components:
   schemas:
     HealthStatus:
@@ -179,4 +594,257 @@ components:
           enum: ["On the way", Responded, "False alarm"]
         response:
           type: string
+    User:
+      type: object
+      required: [id, name, email, role, phone, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [Owner, Admin, Member]
+        phone:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    UserUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [Owner, Admin, Member]
+        phone:
+          type: ["string", "null"]
+    FamilyMember:
+      type: object
+      required: [id, name, email, role, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: ["Family Member", Caregiver, Guest]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    FamilyMemberInput:
+      type: object
+      required: [name, email, role]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: ["Family Member", Caregiver, Guest]
+    FamilyMemberUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: ["Family Member", Caregiver, Guest]
+    EmergencyContact:
+      type: object
+      required: [id, name, phone, relation, priority, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        phone:
+          type: string
+        relation:
+          type: string
+        priority:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    EmergencyContactInput:
+      type: object
+      required: [name, phone, relation]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        phone:
+          type: string
+          minLength: 3
+        relation:
+          type: string
+          minLength: 1
+        priority:
+          type: integer
+          minimum: 1
+          default: 1
+    EmergencyContactUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        phone:
+          type: string
+          minLength: 3
+        relation:
+          type: string
+          minLength: 1
+        priority:
+          type: integer
+          minimum: 1
+    PoolDevice:
+      type: object
+      required: [id, name, type, status, lastSeen, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          enum: [Camera, "Raspberry Pi", "Safety Net"]
+        status:
+          type: string
+          enum: [Online, Offline, Raised, Lowered]
+        lastSeen:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    PoolDeviceUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        status:
+          type: string
+          enum: [Online, Offline, Raised, Lowered]
+        lastSeen:
+          type: string
+          format: date-time
+    PoolSensorReading:
+      type: object
+      required:
+        - id
+        - deviceId
+        - recordedAt
+        - temperature
+        - salinity
+        - depth
+        - cameraStatus
+        - safetyNetStatus
+      properties:
+        id:
+          type: string
+        deviceId:
+          type: string
+        recordedAt:
+          type: string
+          format: date-time
+        temperature:
+          type: number
+          description: Water temperature in degrees Celsius.
+        salinity:
+          type: string
+          enum: [Low, Normal, High]
+        depth:
+          type: number
+          description: Pool depth in meters.
+        cameraStatus:
+          type: string
+          enum: [Online, Offline]
+        safetyNetStatus:
+          type: string
+          enum: [Lowered, Raised]
+    PoolSensorReadingInput:
+      type: object
+      required:
+        - deviceId
+        - temperature
+        - salinity
+        - depth
+        - cameraStatus
+        - safetyNetStatus
+      properties:
+        deviceId:
+          type: string
+          minLength: 1
+        temperature:
+          type: number
+          minimum: -10
+          maximum: 60
+        salinity:
+          type: string
+          enum: [Low, Normal, High]
+        depth:
+          type: number
+          minimum: 0
+          maximum: 10
+        cameraStatus:
+          type: string
+          enum: [Online, Offline]
+        safetyNetStatus:
+          type: string
+          enum: [Lowered, Raised]
+    PoolSensorReadingUpdate:
+      type: object
+      properties:
+        temperature:
+          type: number
+          minimum: -10
+          maximum: 60
+        salinity:
+          type: string
+          enum: [Low, Normal, High]
+        depth:
+          type: number
+          minimum: 0
+          maximum: 10
+        cameraStatus:
+          type: string
+          enum: [Online, Offline]
+        safetyNetStatus:
+          type: string
+          enum: [Lowered, Raised]
 

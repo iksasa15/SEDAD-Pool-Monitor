@@ -7,6 +7,7 @@ import {
   type NewPoolAlert,
   type PoolAlertRow,
 } from "@workspace/db";
+import { recordsRepository } from "./records";
 
 const poolStatus: PoolStatus = {
   status: "Safe",
@@ -161,15 +162,30 @@ async function ensureAlertRows(): Promise<PoolAlertRow[]> {
 }
 
 export async function getCurrentPoolStatus(): Promise<PoolStatus> {
+  const [latestReading] = await recordsRepository.listPoolSensorReadings();
   return {
     ...poolStatus,
-    sensorReading: { ...poolStatus.sensorReading },
+    sensorReading: latestReading
+      ? {
+          temperature: latestReading.temperature,
+          salinity: latestReading.salinity,
+          depth: latestReading.depth,
+          cameraStatus: latestReading.cameraStatus,
+          safetyNetStatus: latestReading.safetyNetStatus,
+        }
+      : { ...poolStatus.sensorReading },
   };
 }
 
 export async function getAlertHistory(): Promise<Alert[]> {
   const rows = await ensureAlertRows();
   return rows.map(toApiAlert);
+}
+
+export async function getAlertById(id: string): Promise<Alert | undefined> {
+  await ensureAlertRows();
+  const [row] = await db.select().from(poolAlerts).where(eq(poolAlerts.id, id));
+  return row ? toApiAlert(row) : undefined;
 }
 
 export async function createTestAlert(): Promise<Alert> {

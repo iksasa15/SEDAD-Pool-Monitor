@@ -39,6 +39,7 @@ import {
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { useAppData } from '@/context/AppContext';
 import { sedad, spacing } from '@/constants/colors';
+import { showSaveError } from '@/utils/showSaveError';
 
 type SettingRowProps = {
   label: string;
@@ -168,10 +169,10 @@ export function SettingsScreen() {
   } = useAppData();
   const queryClient = useQueryClient();
   const familyMembersQuery = useGetFamilyMembers({
-    query: { queryKey: getGetFamilyMembersQueryKey(), retry: 2 },
+    query: { queryKey: getGetFamilyMembersQueryKey(), retry: 2, refetchOnMount: 'always' },
   });
   const emergencyContactsQuery = useGetEmergencyContacts({
-    query: { queryKey: getGetEmergencyContactsQueryKey(), retry: 2 },
+    query: { queryKey: getGetEmergencyContactsQueryKey(), retry: 2, refetchOnMount: 'always' },
   });
   const createFamilyMemberMutation = useCreateFamilyMember();
   const updateFamilyMemberMutation = useUpdateFamilyMember();
@@ -179,10 +180,6 @@ export function SettingsScreen() {
   const createEmergencyContactMutation = useCreateEmergencyContact();
   const updateEmergencyContactMutation = useUpdateEmergencyContact();
   const deleteEmergencyContactMutation = useDeleteEmergencyContact();
-  const [offlineMembers, setOfflineMembers] =
-    useState<HouseholdMember[]>(initialMembers);
-  const [offlineEmergencyContacts, setOfflineEmergencyContacts] =
-    useState<EmergencyContact[]>(initialEmergencyContacts);
   const members: HouseholdMember[] =
     familyMembersQuery.data?.map(({ id, name, email, role }) => ({
       id,
@@ -191,7 +188,7 @@ export function SettingsScreen() {
       role,
     })) ??
     (familyMembersQuery.isError && isApiUnavailableError(familyMembersQuery.error)
-      ? offlineMembers
+      ? initialMembers
       : []);
   const emergencyContacts: EmergencyContact[] =
     emergencyContactsQuery.data?.map(({ id, name, phone, relation }) => ({
@@ -202,7 +199,7 @@ export function SettingsScreen() {
     })) ??
     (emergencyContactsQuery.isError &&
     isApiUnavailableError(emergencyContactsQuery.error)
-      ? offlineEmergencyContacts
+      ? initialEmergencyContacts
       : []);
   const [dialog, setDialog] = useState<SettingsDialog | null>(null);
   const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'failed'>('idle');
@@ -211,10 +208,11 @@ export function SettingsScreen() {
   const showRequestError = (error: unknown) => {
     const message =
       error instanceof Error ? error.message : 'Please try again.';
-    Alert.alert('Could not save changes', message);
+    showSaveError(
+      'Changes were not saved',
+      `The server could not confirm this change. Check your connection and try again.\n\n${message}`,
+    );
   };
-  const makeLocalId = () =>
-    `offline-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
   const createInviteCode = () => {
     const code = String(Math.floor(100_000 + Math.random() * 900_000));
@@ -238,27 +236,10 @@ export function SettingsScreen() {
         familyMembersQuery.queryKey,
         (current) => [...(current ?? []), created],
       );
-      setOfflineMembers((current) => [...current, created]);
+      await queryClient.invalidateQueries({ queryKey: familyMembersQuery.queryKey });
       setDialog(null);
     } catch (error) {
-      if (!isApiUnavailableError(error)) {
-        showRequestError(error);
-        return;
-      }
-      const fallbackMember = { ...member, id: makeLocalId() };
-      setOfflineMembers((current) => [...current, fallbackMember]);
-      queryClient.setQueryData<ApiFamilyMember[]>(
-        familyMembersQuery.queryKey,
-        (current) => [
-          ...(current ?? []),
-          {
-            ...fallbackMember,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          },
-        ],
-      );
-      setDialog(null);
+      showRequestError(error);
     }
   };
   const updateMember = async (
@@ -277,35 +258,10 @@ export function SettingsScreen() {
             item.id === memberId ? updated : item,
           ),
       );
-      setOfflineMembers((current) =>
-        current.map((item) =>
-          item.id === memberId ? { ...member, id: memberId } : item,
-        ),
-      );
+      await queryClient.invalidateQueries({ queryKey: familyMembersQuery.queryKey });
       setDialog(null);
     } catch (error) {
-      if (!isApiUnavailableError(error)) {
-        showRequestError(error);
-        return;
-      }
-      const fallbackMember = { ...member, id: memberId };
-      setOfflineMembers((current) =>
-        current.map((item) => (item.id === memberId ? fallbackMember : item)),
-      );
-      queryClient.setQueryData<ApiFamilyMember[]>(
-        familyMembersQuery.queryKey,
-        (current) =>
-          (current ?? []).map((item) =>
-            item.id === memberId
-              ? {
-                  ...item,
-                  ...member,
-                  updatedAt: new Date().toISOString(),
-                }
-              : item,
-          ),
-      );
-      setDialog(null);
+      showRequestError(error);
     }
   };
   const removeMember = async (memberId: string) => {
@@ -315,23 +271,10 @@ export function SettingsScreen() {
         familyMembersQuery.queryKey,
         (current) => current?.filter((item) => item.id !== memberId) ?? [],
       );
-      setOfflineMembers((current) =>
-        current.filter((item) => item.id !== memberId),
-      );
+      await queryClient.invalidateQueries({ queryKey: familyMembersQuery.queryKey });
       setDialog(null);
     } catch (error) {
-      if (!isApiUnavailableError(error)) {
-        showRequestError(error);
-        return;
-      }
-      setOfflineMembers((current) =>
-        current.filter((item) => item.id !== memberId),
-      );
-      queryClient.setQueryData<ApiFamilyMember[]>(
-        familyMembersQuery.queryKey,
-        (current) => current?.filter((item) => item.id !== memberId) ?? [],
-      );
-      setDialog(null);
+      showRequestError(error);
     }
   };
   const openContactForm = (contact?: EmergencyContact) => {
@@ -341,8 +284,8 @@ export function SettingsScreen() {
     contact: EmergencyContactDraft,
     contactId?: string,
   ) => {
-    if (contactId) {
-      try {
+    try {
+      if (contactId) {
         const updated = await updateEmergencyContactMutation.mutateAsync({
           id: contactId,
           data: contact,
@@ -354,42 +297,12 @@ export function SettingsScreen() {
               item.id === contactId ? updated : item,
             ),
         );
-        setOfflineEmergencyContacts((current) =>
-          current.map((item) =>
-            item.id === contactId ? { ...item, ...contact } : item,
-          ),
-        );
-      } catch (error) {
-        if (!isApiUnavailableError(error)) {
-          showRequestError(error);
-          return;
-        }
-        setOfflineEmergencyContacts((current) =>
-          current.map((item) =>
-            item.id === contactId ? { ...item, ...contact } : item,
-          ),
-        );
-        queryClient.setQueryData<ApiEmergencyContact[]>(
-          emergencyContactsQuery.queryKey,
-          (current) =>
-            (current ?? []).map((item) =>
-              item.id === contactId
-                ? {
-                    ...item,
-                    ...contact,
-                    updatedAt: new Date().toISOString(),
-                  }
-                : item,
-            ),
-        );
-      }
-    } else {
-      const input = {
-        ...contact,
-        relation: 'Emergency contact',
-        priority: emergencyContacts.length + 1,
-      };
-      try {
+      } else {
+        const input = {
+          ...contact,
+          relation: 'Emergency contact',
+          priority: emergencyContacts.length + 1,
+        };
         const created = await createEmergencyContactMutation.mutateAsync({
           data: input,
         });
@@ -397,27 +310,12 @@ export function SettingsScreen() {
           emergencyContactsQuery.queryKey,
           (current) => [...(current ?? []), created],
         );
-        setOfflineEmergencyContacts((current) => [...current, created]);
-      } catch (error) {
-        if (!isApiUnavailableError(error)) {
-          showRequestError(error);
-          return;
-        }
-        const fallbackContact: ApiEmergencyContact = {
-          ...input,
-          id: makeLocalId(),
-          priority: input.priority,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-        setOfflineEmergencyContacts((current) => [...current, fallbackContact]);
-        queryClient.setQueryData<ApiEmergencyContact[]>(
-          emergencyContactsQuery.queryKey,
-          (current) => [...(current ?? []), fallbackContact],
-        );
       }
+      await queryClient.invalidateQueries({ queryKey: emergencyContactsQuery.queryKey });
+      setDialog({ kind: 'emergency-contacts' });
+    } catch (error) {
+      showRequestError(error);
     }
-    setDialog({ kind: 'emergency-contacts' });
   };
   const deleteEmergencyContact = async (contactId: string) => {
     try {
@@ -426,23 +324,11 @@ export function SettingsScreen() {
         emergencyContactsQuery.queryKey,
         (current) => current?.filter((contact) => contact.id !== contactId) ?? [],
       );
-      setOfflineEmergencyContacts((current) =>
-        current.filter((contact) => contact.id !== contactId),
-      );
+      await queryClient.invalidateQueries({ queryKey: emergencyContactsQuery.queryKey });
+      setDialog({ kind: 'emergency-contacts' });
     } catch (error) {
-      if (!isApiUnavailableError(error)) {
-        showRequestError(error);
-        return;
-      }
-      queryClient.setQueryData<ApiEmergencyContact[]>(
-        emergencyContactsQuery.queryKey,
-        (current) => current?.filter((contact) => contact.id !== contactId) ?? [],
-      );
-      setOfflineEmergencyContacts((current) =>
-        current.filter((contact) => contact.id !== contactId),
-      );
+      showRequestError(error);
     }
-    setDialog({ kind: 'emergency-contacts' });
   };
 
   return (

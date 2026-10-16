@@ -17,6 +17,7 @@ import { PoolImageViewer } from '@/components/PoolImageViewer';
 import { SafetyNetControlModal } from '@/components/SafetyNetControlModal';
 import { useAppData } from '@/context/AppContext';
 import { sedad, spacing } from '@/constants/colors';
+import { showSaveError } from '@/utils/showSaveError';
 
 function getTimeGreeting(date = new Date()) {
   const hour = date.getHours();
@@ -59,8 +60,15 @@ export function HomeScreen() {
   };
 
   const openEmergency = async () => {
-    await triggerEmergencyAlert();
-    router.push('/emergency');
+    try {
+      await triggerEmergencyAlert();
+      router.push('/emergency');
+    } catch {
+      showSaveError(
+        'Test alert was not saved',
+        'The API could not save the test alert. Check your connection and try again.',
+      );
+    }
   };
 
   if (!poolStatus) {

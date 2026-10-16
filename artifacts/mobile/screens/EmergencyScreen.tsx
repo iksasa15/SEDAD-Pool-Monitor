@@ -14,6 +14,7 @@ import { AppScreen } from '@/components/AppScreen';
 import { PoolScene } from '@/components/PoolScene';
 import { useAppData } from '@/context/AppContext';
 import { radius, sedad, spacing } from '@/constants/colors';
+import { showSaveError } from '@/utils/showSaveError';
 
 export function EmergencyScreen() {
   const {
@@ -40,7 +41,10 @@ export function EmergencyScreen() {
       await respondToAlert();
       Alert.alert('Response recorded', `${currentAlert?.response ?? 'Sara'} is on the way.`);
     } catch {
-      Alert.alert('Could not record response', 'Please try again.');
+      showSaveError(
+        'Response was not saved',
+        'The API could not save your response. Check your connection and try again.',
+      );
     }
   };
 
@@ -49,7 +53,10 @@ export function EmergencyScreen() {
       await reportFalseAlarm();
       router.replace('/(tabs)');
     } catch {
-      Alert.alert('Could not update alert', 'Please try again.');
+      showSaveError(
+        'Alert was not updated',
+        'The API could not save this change. Check your connection and try again.',
+      );
     }
   };
 

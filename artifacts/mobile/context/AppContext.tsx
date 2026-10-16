@@ -200,20 +200,11 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   const updatePoolDeviceMutation = useUpdatePoolDevice();
   const updateNotificationPreferencesMutation =
     useUpdateNotificationPreferences();
-  const [localTestAlerts, setLocalTestAlerts] = useState<Alert[]>([]);
-  const responseAlerts = Array.isArray(alertsQuery.data)
+  const alerts = Array.isArray(alertsQuery.data)
     ? alertsQuery.data.filter(isAlert)
-    : [];
-  const storedAlerts =
-    alertsQuery.isError && isApiUnavailableError(alertsQuery.error)
+    : alertsQuery.isError && isApiUnavailableError(alertsQuery.error)
       ? mockAlertHistory
-      : responseAlerts;
-  const alerts = [
-    ...localTestAlerts,
-    ...storedAlerts.filter(
-      (alert) => !localTestAlerts.some((localAlert) => localAlert.id === alert.id),
-    ),
-  ];
+      : [];
   const poolStatus = isPoolStatus(poolStatusQuery.data)
     ? poolStatusQuery.data
     : poolStatusQuery.isError &&
@@ -456,11 +447,6 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   }, [setSafetyNetStatus]);
 
   const triggerEmergencyAlert = useCallback(async () => {
-    try {
-      await setSafetyNetStatus('Raised');
-    } catch (error) {
-      console.warn('Could not update the Safety Net for the alert.', error);
-    }
     if (notificationPreferences.emergencyAlerts) {
       setNotificationBanner({
         id: `emergency-${Date.now()}`,
@@ -473,32 +459,12 @@ export function AppDataProvider({ children }: PropsWithChildren) {
         console.warn('Could not play the emergency alert sound.', error);
       }
     }
-    const occurredAt = new Date();
-    const localAlert: Alert = {
-      id: `local-test-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`,
-      alertType: 'Possible drowning detected',
-      riskScore: 92,
-      time: `Today · ${occurredAt.toLocaleTimeString('en-US', {
-        hour: 'numeric',
-        minute: '2-digit',
-      })}`,
-      occurredAt: occurredAt.toISOString(),
-      status: 'Active',
-      response: null,
-      category: 'Safety test',
-    };
-
-    setLocalTestAlerts((current) => [localAlert, ...current]);
-
     try {
       const savedAlert = await createTestAlertMutation.mutateAsync();
       if (!isAlert(savedAlert)) {
         throw new Error('The test alert API returned no usable alert record.');
       }
 
-      setLocalTestAlerts((current) =>
-        current.filter((alert) => alert.id !== localAlert.id),
-      );
       queryClient.setQueryData<Alert[]>(
         getGetAlertHistoryQueryKey(),
         (current) => [
@@ -508,17 +474,17 @@ export function AppDataProvider({ children }: PropsWithChildren) {
             : []),
         ],
       );
-      void queryClient.invalidateQueries({
+      await queryClient.invalidateQueries({
         queryKey: getGetAlertHistoryQueryKey(),
       });
-    } catch (error) {
-      if (!isApiUnavailableError(error)) {
-        setLocalTestAlerts((current) =>
-          current.filter((alert) => alert.id !== localAlert.id),
-        );
-        throw error;
+      try {
+        await setSafetyNetStatus('Raised');
+      } catch (error) {
+        console.warn('Could not update the Safety Net for the saved alert.', error);
       }
-      // Keep the local mock alert in History only while the API is unavailable.
+    } catch (error) {
+      stopAlertEffects();
+      throw error;
     }
   }, [
     createTestAlertMutation.mutateAsync,
@@ -526,6 +492,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     queryClient,
     setSafetyNetStatus,
     startAlertEffects,
+    stopAlertEffects,
   ]);
 
   const refreshPoolStatus = useCallback(async () => {
@@ -547,43 +514,24 @@ export function AppDataProvider({ children }: PropsWithChildren) {
         throw new Error('There is no active alert to update.');
       }
 
-      try {
-        const updatedAlert = await updateAlertMutation.mutateAsync({
-          id: currentAlert.id,
-          data: update,
-        });
-        setLocalTestAlerts((current) =>
-          current.filter((alert) => alert.id !== currentAlert.id),
-        );
-        queryClient.setQueryData<Alert[]>(
-          getGetAlertHistoryQueryKey(),
-          (current) =>
-            Array.isArray(current)
-              ? current.map((alert) =>
-                  alert.id === updatedAlert.id ? updatedAlert : alert,
-                )
-              : [updatedAlert],
-        );
-        void queryClient.invalidateQueries({
-          queryKey: getGetAlertHistoryQueryKey(),
-        });
-      } catch (error) {
-        const localAlert = localTestAlerts.find(
-          (alert) => alert.id === currentAlert.id,
-        );
-        if (!isApiUnavailableError(error)) throw error;
-        const updatedLocalAlert = {
-          ...(localAlert ?? currentAlert),
-          status: update.status,
-          response: update.response,
-        };
-        setLocalTestAlerts((current) => [
-          updatedLocalAlert,
-          ...current.filter((alert) => alert.id !== currentAlert.id),
-        ]);
-      }
+      const updatedAlert = await updateAlertMutation.mutateAsync({
+        id: currentAlert.id,
+        data: update,
+      });
+      queryClient.setQueryData<Alert[]>(
+        getGetAlertHistoryQueryKey(),
+        (current) =>
+          Array.isArray(current)
+            ? current.map((alert) =>
+                alert.id === updatedAlert.id ? updatedAlert : alert,
+              )
+            : [updatedAlert],
+      );
+      await queryClient.invalidateQueries({
+        queryKey: getGetAlertHistoryQueryKey(),
+      });
     },
-    [currentAlert, localTestAlerts, queryClient, updateAlertMutation],
+    [currentAlert, queryClient, updateAlertMutation],
   );
 
   const respondToAlert = useCallback(async () => {

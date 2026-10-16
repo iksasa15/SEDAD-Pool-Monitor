@@ -1,7 +1,8 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { Alert, AlertUpdate, PoolStatus } from "@workspace/api-zod";
 import {
+  appSeedMarkers,
   db,
   poolAlerts,
   type NewPoolAlert,
@@ -103,6 +104,7 @@ const alertStatuses: Alert["status"][] = [
   "Resolved",
   "False alarm",
 ];
+const ALERT_SEED_MARKER = "sedad-initial-alert-data-v1";
 
 function formatAlertTime(occurredAt: Date): string {
   const today = new Date();
@@ -153,11 +155,28 @@ async function readAlertRows(): Promise<PoolAlertRow[]> {
 }
 
 async function ensureAlertRows(): Promise<PoolAlertRow[]> {
-  const existingRows = await readAlertRows();
-  if (existingRows.length > 0) return existingRows;
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(570184237)`);
+    const [marker] = await tx
+      .select({ id: appSeedMarkers.id })
+      .from(appSeedMarkers)
+      .where(eq(appSeedMarkers.id, ALERT_SEED_MARKER))
+      .limit(1);
+    if (marker) return;
 
-  // Seed the persistent store with the current mock history only when empty.
-  await db.insert(poolAlerts).values(mockAlertRows).onConflictDoNothing();
+    const [existing] = await tx
+      .select({ id: poolAlerts.id })
+      .from(poolAlerts)
+      .limit(1);
+    if (!existing) {
+      await tx.insert(poolAlerts).values(mockAlertRows).onConflictDoNothing();
+    }
+    await tx
+      .insert(appSeedMarkers)
+      .values({ id: ALERT_SEED_MARKER })
+      .onConflictDoNothing();
+  });
+
   return readAlertRows();
 }
 

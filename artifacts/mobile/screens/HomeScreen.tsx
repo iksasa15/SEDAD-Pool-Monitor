@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +18,13 @@ import { SafetyNetControlModal } from '@/components/SafetyNetControlModal';
 import { useAppData } from '@/context/AppContext';
 import { sedad, spacing } from '@/constants/colors';
 
+function getTimeGreeting(date = new Date()) {
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
 export function HomeScreen() {
   const {
     poolStatus,
@@ -28,9 +36,23 @@ export function HomeScreen() {
     raiseSafetyNet,
     lowerSafetyNet,
   } = useAppData();
+  const [greeting, setGreeting] = useState(() => getTimeGreeting());
   const [updated, setUpdated] = useState<string | null>(null);
   const [poolViewerOpen, setPoolViewerOpen] = useState(false);
   const [safetyNetControlsOpen, setSafetyNetControlsOpen] = useState(false);
+
+  useEffect(() => {
+    const refreshGreeting = () => setGreeting(getTimeGreeting());
+    const interval = setInterval(refreshGreeting, 30_000);
+    const appStateSubscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refreshGreeting();
+    });
+
+    return () => {
+      clearInterval(interval);
+      appStateSubscription.remove();
+    };
+  }, []);
 
   const refresh = async () => {
     if (await refreshPoolStatus()) setUpdated('just now');
@@ -90,7 +112,7 @@ export function HomeScreen() {
       >
         <View style={styles.greeting}>
           <View style={styles.greetingCopy}>
-            <Text style={styles.greetingTitle}>Good morning, Sara</Text>
+              <Text style={styles.greetingTitle}>{greeting}, Sara</Text>
             <View style={styles.poolLabel}>
               <View style={styles.statusDot} />
               <Text style={styles.poolLabelText}>Family pool</Text>

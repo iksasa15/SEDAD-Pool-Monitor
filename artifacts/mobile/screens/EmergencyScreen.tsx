@@ -53,16 +53,6 @@ export function EmergencyScreen() {
     }
   };
 
-  const confirmFalseAlarm = () => {
-    Alert.alert('Report false alarm?', 'This will add the alert to history as a false alarm.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Report',
-        onPress: () => { void handleFalseAlarm(); },
-      },
-    ]);
-  };
-
   if (!currentAlert) {
     return (
       <AppScreen backgroundColor={sedad.white}>
@@ -204,7 +194,7 @@ export function EmergencyScreen() {
             {responded ? `${currentAlert.response ?? 'Sara'} is on the way` : "I'm on my way"}
           </AppButton>
           <AppButton
-            onPress={confirmFalseAlarm}
+            onPress={() => { void handleFalseAlarm(); }}
             variant="secondary"
             testID="report-false-alarm"
             icon={<Feather name="x" size={18} color={sedad.ink} />}

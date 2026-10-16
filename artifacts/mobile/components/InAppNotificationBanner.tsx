@@ -24,12 +24,12 @@ export function InAppNotificationBanner() {
         Animated.timing(pulse, {
           toValue: 0.55,
           duration: 420,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
         Animated.timing(pulse, {
           toValue: 1,
           duration: 420,
-          useNativeDriver: true,
+          useNativeDriver: Platform.OS !== 'web',
         }),
       ]),
     );

@@ -40,6 +40,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { useAppData } from '@/context/AppContext';
 import { sedad, spacing } from '@/constants/colors';
 import { showSaveError } from '@/utils/showSaveError';
+import { ApiDataNotice } from '@/components/ApiDataNotice';
 
 type SettingRowProps = {
   label: string;
@@ -166,6 +167,11 @@ export function SettingsScreen() {
     lowerSafetyNet,
     safetyNetDeviceStatus,
     poolDevices,
+    poolDevicesLoading,
+    poolDevicesError,
+    poolDevicesUsingMock,
+    poolDevicesSaving,
+    refreshPoolDevices,
   } = useAppData();
   const queryClient = useQueryClient();
   const familyMembersQuery = useGetFamilyMembers({
@@ -203,6 +209,48 @@ export function SettingsScreen() {
       : []);
   const [dialog, setDialog] = useState<SettingsDialog | null>(null);
   const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const membersSaving = createFamilyMemberMutation.isPending ||
+    updateFamilyMemberMutation.isPending || deleteFamilyMemberMutation.isPending;
+  const contactsSaving = createEmergencyContactMutation.isPending ||
+    updateEmergencyContactMutation.isPending || deleteEmergencyContactMutation.isPending;
+  const memberNotice = (
+    <ApiDataNotice
+      resource="members"
+      loading={familyMembersQuery.isLoading}
+      saving={membersSaving}
+      error={familyMembersQuery.isError}
+      hasData={familyMembersQuery.data !== undefined}
+      usingMock={!familyMembersQuery.data && isApiUnavailableError(familyMembersQuery.error)}
+      onRetry={() => void familyMembersQuery.refetch()}
+    />
+  );
+  const contactNotice = (
+    <ApiDataNotice
+      resource="emergency contacts"
+      loading={emergencyContactsQuery.isLoading}
+      saving={contactsSaving}
+      error={emergencyContactsQuery.isError}
+      hasData={emergencyContactsQuery.data !== undefined}
+      usingMock={!emergencyContactsQuery.data && isApiUnavailableError(emergencyContactsQuery.error)}
+      onRetry={() => void emergencyContactsQuery.refetch()}
+    />
+  );
+  const deviceNotice = (
+    <ApiDataNotice
+      resource="connected devices"
+      loading={poolDevicesLoading}
+      saving={poolDevicesSaving}
+      error={poolDevicesError}
+      hasData={poolDevices.length > 0 && !poolDevicesUsingMock}
+      usingMock={poolDevicesUsingMock}
+      onRetry={() => void refreshPoolDevices()}
+    />
+  );
+  const memberDialog = dialog?.kind === 'add-member' ||
+    dialog?.kind === 'edit-member' || dialog?.kind === 'remove-member';
+  const contactDialog = dialog?.kind === 'emergency-contacts' ||
+    dialog?.kind === 'contact-form' || dialog?.kind === 'delete-contact';
+  const deviceDialog = dialog?.kind === 'connected-devices';
 
   const showInfo = (title: string, message: string) => Alert.alert(title, message);
   const showRequestError = (error: unknown) => {
@@ -236,8 +284,8 @@ export function SettingsScreen() {
         familyMembersQuery.queryKey,
         (current) => [...(current ?? []), created],
       );
-      await queryClient.invalidateQueries({ queryKey: familyMembersQuery.queryKey });
       setDialog(null);
+      await queryClient.invalidateQueries({ queryKey: familyMembersQuery.queryKey });
     } catch (error) {
       showRequestError(error);
     }
@@ -258,8 +306,8 @@ export function SettingsScreen() {
             item.id === memberId ? updated : item,
           ),
       );
-      await queryClient.invalidateQueries({ queryKey: familyMembersQuery.queryKey });
       setDialog(null);
+      await queryClient.invalidateQueries({ queryKey: familyMembersQuery.queryKey });
     } catch (error) {
       showRequestError(error);
     }
@@ -271,8 +319,8 @@ export function SettingsScreen() {
         familyMembersQuery.queryKey,
         (current) => current?.filter((item) => item.id !== memberId) ?? [],
       );
-      await queryClient.invalidateQueries({ queryKey: familyMembersQuery.queryKey });
       setDialog(null);
+      await queryClient.invalidateQueries({ queryKey: familyMembersQuery.queryKey });
     } catch (error) {
       showRequestError(error);
     }
@@ -311,8 +359,8 @@ export function SettingsScreen() {
           (current) => [...(current ?? []), created],
         );
       }
-      await queryClient.invalidateQueries({ queryKey: emergencyContactsQuery.queryKey });
       setDialog({ kind: 'emergency-contacts' });
+      await queryClient.invalidateQueries({ queryKey: emergencyContactsQuery.queryKey });
     } catch (error) {
       showRequestError(error);
     }
@@ -324,8 +372,8 @@ export function SettingsScreen() {
         emergencyContactsQuery.queryKey,
         (current) => current?.filter((contact) => contact.id !== contactId) ?? [],
       );
-      await queryClient.invalidateQueries({ queryKey: emergencyContactsQuery.queryKey });
       setDialog({ kind: 'emergency-contacts' });
+      await queryClient.invalidateQueries({ queryKey: emergencyContactsQuery.queryKey });
     } catch (error) {
       showRequestError(error);
     }
@@ -383,6 +431,7 @@ export function SettingsScreen() {
 
         <View style={styles.group}>
           <GroupTitle>Members</GroupTitle>
+          {memberNotice}
           {members.map((member) => (
             <MemberRow
               key={member.id}
@@ -426,7 +475,7 @@ export function SettingsScreen() {
           <SettingRow
             label="Emergency contacts"
             icon="phone"
-            detail={`${emergencyContacts.length} ${
+            detail={emergencyContactsQuery.isLoading ? 'Loading…' : `${emergencyContacts.length} ${
               emergencyContacts.length === 1 ? 'contact' : 'contacts'
             } ›`}
             onPress={() => setDialog({ kind: 'emergency-contacts' })}
@@ -468,6 +517,11 @@ export function SettingsScreen() {
       <SettingsActionModal
         dialog={dialog}
         copyFeedback={copyFeedback}
+        statusNotice={memberDialog ? memberNotice : contactDialog ? contactNotice : deviceDialog ? deviceNotice : null}
+        saving={memberDialog ? membersSaving : contactDialog ? contactsSaving : deviceDialog && poolDevicesSaving}
+        showEmptyState={contactDialog
+          ? emergencyContactsQuery.isSuccess
+          : !poolDevicesLoading && !poolDevicesError}
         emergencyContacts={emergencyContacts}
         poolDevices={poolDevices}
         safetyNetDeviceStatus={safetyNetDeviceStatus}

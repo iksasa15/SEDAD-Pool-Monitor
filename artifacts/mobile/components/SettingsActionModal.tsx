@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Feather } from '@expo/vector-icons';
 import {
   Modal,
@@ -43,6 +43,9 @@ export type SettingsDialog =
 type SettingsActionModalProps = {
   dialog: SettingsDialog | null;
   copyFeedback: 'idle' | 'copied' | 'failed';
+  statusNotice?: ReactNode;
+  saving?: boolean;
+  showEmptyState?: boolean;
   emergencyContacts: EmergencyContact[];
   poolDevices: PoolDevice[];
   safetyNetDeviceStatus: 'Online' | 'Offline' | 'Raised' | 'Lowered';
@@ -94,6 +97,9 @@ function getTitle(dialog: SettingsDialog): string {
 export function SettingsActionModal({
   dialog,
   copyFeedback,
+  statusNotice,
+  saving = false,
+  showEmptyState = true,
   emergencyContacts,
   poolDevices,
   safetyNetDeviceStatus,
@@ -167,6 +173,7 @@ export function SettingsActionModal({
             showsVerticalScrollIndicator={false}
             style={styles.modalScroll}
           >
+            {statusNotice}
             {dialog.kind === 'invite' ? (
               <View style={styles.section}>
                 <Text style={styles.description}>
@@ -237,6 +244,8 @@ export function SettingsActionModal({
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Confirm removal of ${dialog.memberName}`}
+                    disabled={saving}
+                    accessibilityState={{ disabled: saving }}
                     onPress={() => onConfirmRemoval(dialog.memberId)}
                     testID="confirm-remove-member"
                     style={({ pressed }) => [
@@ -252,6 +261,7 @@ export function SettingsActionModal({
 
             {dialog.kind === 'add-member' || dialog.kind === 'edit-member' ? (
               <AddMemberForm
+                saving={saving}
                 member={
                   dialog.kind === 'edit-member' ? dialog.member : undefined
                 }
@@ -266,7 +276,7 @@ export function SettingsActionModal({
 
             {dialog.kind === 'emergency-contacts' ? (
               <View style={styles.contactList}>
-                {emergencyContacts.length === 0 ? (
+                {showEmptyState && emergencyContacts.length === 0 ? (
                   <Text style={styles.description}>
                     No emergency contacts yet.
                   </Text>
@@ -344,6 +354,7 @@ export function SettingsActionModal({
 
             {dialog.kind === 'contact-form' ? (
               <EmergencyContactForm
+                saving={saving}
                 contact={dialog.contact}
                 onCancel={onCancelContactAction}
                 onSave={(contact) =>
@@ -374,6 +385,8 @@ export function SettingsActionModal({
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Confirm deletion of ${dialog.contact.name}`}
+                    disabled={saving}
+                    accessibilityState={{ disabled: saving }}
                     onPress={() => onConfirmDeleteContact(dialog.contact.id)}
                     style={({ pressed }) => [
                       styles.dangerButton,
@@ -414,7 +427,7 @@ export function SettingsActionModal({
 
             {dialog.kind === 'connected-devices' ? (
               <View style={styles.list}>
-                {poolDevices.length === 0 ? (
+                {showEmptyState && poolDevices.length === 0 ? (
                   <Text style={styles.description}>
                     No connected devices are available.
                   </Text>
@@ -534,8 +547,10 @@ export function SettingsActionModal({
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Raise Net"
+                    disabled={saving}
                     accessibilityHint="Sets Safety Net status to Raised"
                     accessibilityState={{
+                      disabled: saving,
                       selected: safetyNetDeviceStatus === 'Raised',
                     }}
                     onPress={onRaiseNet}
@@ -561,8 +576,10 @@ export function SettingsActionModal({
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Lower Net"
+                    disabled={saving}
                     accessibilityHint="Sets Safety Net status to Lowered"
                     accessibilityState={{
+                      disabled: saving,
                       selected: safetyNetDeviceStatus === 'Lowered',
                     }}
                     onPress={onLowerNet}
@@ -600,10 +617,12 @@ export function SettingsActionModal({
 function AddMemberForm({
   member,
   isEditing,
+  saving,
   onSave,
 }: {
   member?: MemberFormValues;
   isEditing: boolean;
+  saving: boolean;
   onSave: (member: MemberFormValues) => void;
 }) {
   const [name, setName] = useState(member?.name ?? '');
@@ -611,7 +630,7 @@ function AddMemberForm({
   const [role, setRole] = useState<MemberRole | null>(member?.role ?? null);
   const trimmedEmail = email.trim();
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
-  const canSave = name.trim().length > 0 && validEmail && role !== null;
+  const canSave = !saving && name.trim().length > 0 && validEmail && role !== null;
 
   const saveMember = () => {
     if (!canSave || !role) return;
@@ -723,10 +742,12 @@ function AddMemberForm({
 
 function EmergencyContactForm({
   contact,
+  saving,
   onSave,
   onCancel,
 }: {
   contact: EmergencyContact | null;
+  saving: boolean;
   onSave: (contact: EmergencyContactDraft) => void;
   onCancel: () => void;
 }) {
@@ -736,7 +757,7 @@ function EmergencyContactForm({
   const trimmedPhone = phone.trim();
   const phoneDigits = trimmedPhone.replace(/\D/g, '').length;
   const validPhone = phoneDigits >= 7 && phoneDigits <= 15;
-  const canSave = trimmedName.length > 0 && validPhone;
+  const canSave = !saving && trimmedName.length > 0 && validPhone;
 
   const saveContact = () => {
     if (!canSave) return;

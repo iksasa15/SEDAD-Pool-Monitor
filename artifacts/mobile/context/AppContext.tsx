@@ -35,6 +35,7 @@ import type {
   PoolStatus,
 } from '@workspace/api-client-react';
 import { mockAlertHistory, mockPoolDevices, mockPoolStatus } from '@/data/mock-data';
+import { showSaveError } from '@/utils/showSaveError';
 
 type HistoryFilter = 'All' | 'Real' | 'False alarm';
 export type SafetyNetDeviceStatus = PoolDeviceStatus;
@@ -131,6 +132,8 @@ type AppContextValue = {
   poolDevices: PoolDevice[];
   poolDevicesLoading: boolean;
   poolDevicesError: boolean;
+  poolDevicesUsingMock: boolean;
+  poolDevicesSaving: boolean;
   alerts: Alert[];
   alertsLoading: boolean;
   alertsError: boolean;
@@ -143,6 +146,7 @@ type AppContextValue = {
   responded: boolean;
   refreshPoolStatus: () => Promise<boolean>;
   refreshAlerts: () => Promise<boolean>;
+  refreshPoolDevices: () => Promise<boolean>;
   setFilter: (filter: HistoryFilter) => void;
   toggleNotificationPreference: (key: NotificationPreferenceKey) => void;
   toggleTwoStep: () => void;
@@ -394,15 +398,16 @@ export function AppDataProvider({ children }: PropsWithChildren) {
         (poolDevicesQuery.isError
           ? mockPoolDevices.find((item) => item.type === 'Safety Net')
           : undefined);
-      if (!device) return;
+      if (!device) throw new Error('Safety Net data is not loaded. Please retry.');
 
       const queryKey = getGetPoolDevicesQueryKey();
+      const previousDevices = queryClient.getQueryData<PoolDevice[]>(queryKey);
       setManualSafetyNetStatus(status);
-      queryClient.setQueryData<PoolDevice[]>(queryKey, (current) =>
-        (current ?? poolDevices).map((item) =>
+      if (previousDevices) {
+        queryClient.setQueryData<PoolDevice[]>(queryKey, previousDevices.map((item) =>
           item.id === device.id ? { ...item, status } : item,
-        ),
-      );
+        ));
+      }
 
       try {
         const updated = await updatePoolDeviceMutation.mutateAsync({
@@ -410,19 +415,17 @@ export function AppDataProvider({ children }: PropsWithChildren) {
           data: { status },
         });
         queryClient.setQueryData<PoolDevice[]>(queryKey, (current) =>
-          (current ?? poolDevices).map((item) =>
+          (current ?? [updated]).map((item) =>
             item.id === updated.id ? updated : item,
           ),
         );
         setManualSafetyNetStatus(null);
+        await queryClient.invalidateQueries({ queryKey });
       } catch (error) {
-        if (isApiUnavailableError(error)) return;
         setManualSafetyNetStatus(null);
-        queryClient.setQueryData<PoolDevice[]>(queryKey, (current) =>
-          (current ?? poolDevices).map((item) =>
-            item.id === device.id ? device : item,
-          ),
-        );
+        if (previousDevices) {
+          queryClient.setQueryData<PoolDevice[]>(queryKey, previousDevices);
+        }
         throw error;
       }
     },
@@ -436,13 +439,13 @@ export function AppDataProvider({ children }: PropsWithChildren) {
 
   const raiseSafetyNet = useCallback(() => {
     void setSafetyNetStatus('Raised').catch((error: unknown) => {
-      console.warn('Could not raise the Safety Net.', error);
+      showSaveError('Safety Net change was not saved', error instanceof Error ? error.message : 'Please retry.');
     });
   }, [setSafetyNetStatus]);
 
   const lowerSafetyNet = useCallback(() => {
     void setSafetyNetStatus('Lowered').catch((error: unknown) => {
-      console.warn('Could not lower the Safety Net.', error);
+      showSaveError('Safety Net change was not saved', error instanceof Error ? error.message : 'Please retry.');
     });
   }, [setSafetyNetStatus]);
 
@@ -508,6 +511,11 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     return !result.error;
   }, [alertsQuery.refetch]);
 
+  const refreshPoolDevices = useCallback(async () => {
+    const result = await poolDevicesQuery.refetch();
+    return !result.error;
+  }, [poolDevicesQuery.refetch]);
+
   const updateCurrentAlert = useCallback(
     async (update: AlertUpdate) => {
       if (!currentAlert) {
@@ -553,6 +561,9 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       poolDevices,
       poolDevicesLoading: poolDevicesQuery.isLoading,
       poolDevicesError: poolDevicesQuery.isError,
+      poolDevicesUsingMock: !Array.isArray(poolDevicesQuery.data) &&
+        poolDevicesQuery.isError && isApiUnavailableError(poolDevicesQuery.error),
+      poolDevicesSaving: updatePoolDeviceMutation.isPending,
       alerts,
       alertsLoading: alertsQuery.isLoading,
       alertsError: alertsQuery.isError,
@@ -565,6 +576,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       responded: currentAlert?.status === 'Responded',
       refreshPoolStatus,
       refreshAlerts,
+      refreshPoolDevices,
       setFilter,
       toggleNotificationPreference,
       toggleTwoStep,
@@ -581,6 +593,9 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       poolDevices,
       poolDevicesQuery.isLoading,
       poolDevicesQuery.isError,
+      poolDevicesQuery.data,
+      poolDevicesQuery.error,
+      updatePoolDeviceMutation.isPending,
       alerts,
       alertsQuery.isLoading,
       alertsQuery.isError,
@@ -592,6 +607,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       safetyNetDeviceStatus,
       refreshPoolStatus,
       refreshAlerts,
+      refreshPoolDevices,
       toggleNotificationPreference,
       toggleTwoStep,
       raiseSafetyNet,

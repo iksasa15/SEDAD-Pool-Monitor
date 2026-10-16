@@ -5,7 +5,7 @@ description: Persist mock-backed API records while keeping real Raspberry Pi har
 
 Use the shared backend API for Home pool status and alerts, Members, Emergency Contacts, History, Connected Devices, and Notifications. Persist these records in PostgreSQL and seed demo data only once so updates and deletions survive API restarts. Use local mock fallback only when a request is unavailable, not when a successful response is empty. Keep invite codes and camera-view sessions local. Do not connect external services or real Raspberry Pi hardware unless the user explicitly asks.
 
-Mock fallback is read-only for Members, Emergency Contacts, and Alerts. Never turn a failed API write into a local-only create, update, or deletion that appears saved.
+Mock fallback is read-only for Members, Emergency Contacts, Alerts, and Pool Devices. Never turn a failed API write into a local-only create, update, or deletion that appears saved. Failed device saves must restore the last confirmed status.
 
 **Why:** The user repeatedly reported data disappearing on refresh. Successful browser writes were confirmed in PostgreSQL, but failed writes were silently accepted into temporary state. The installed React Native Web implementation also makes `Alert.alert()` a no-op, so it cannot display save errors in Preview.
 

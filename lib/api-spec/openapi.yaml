@@ -176,6 +176,53 @@ paths:
           description: Invalid update
         "404":
           description: User not found
+  /users/{id}/notification-preferences:
+    get:
+      operationId: getNotificationPreferences
+      tags: [household]
+      summary: Get notification preferences for a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Notification preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferences"
+        "404":
+          description: User not found
+    patch:
+      operationId: updateNotificationPreferences
+      tags: [household]
+      summary: Update notification preferences for a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationPreferencesUpdate"
+      responses:
+        "200":
+          description: Updated notification preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferences"
+        "400":
+          description: Invalid update
+        "404":
+          description: User not found
   /family-members:
     get:
       operationId: getFamilyMembers
@@ -630,6 +677,25 @@ components:
           enum: [Owner, Admin, Member]
         phone:
           type: ["string", "null"]
+    NotificationPreferences:
+      type: object
+      required: [emergencyAlerts, safetyNetUpdates, waterConditionAlerts]
+      properties:
+        emergencyAlerts:
+          type: boolean
+        safetyNetUpdates:
+          type: boolean
+        waterConditionAlerts:
+          type: boolean
+    NotificationPreferencesUpdate:
+      type: object
+      properties:
+        emergencyAlerts:
+          type: boolean
+        safetyNetUpdates:
+          type: boolean
+        waterConditionAlerts:
+          type: boolean
     FamilyMember:
       type: object
       required: [id, name, email, role, createdAt, updatedAt]

@@ -6,6 +6,8 @@ import type {
   FamilyMember,
   FamilyMemberInput,
   FamilyMemberUpdate,
+  NotificationPreferences,
+  NotificationPreferencesUpdate,
   PoolDevice,
   PoolDeviceUpdate,
   PoolSensorReading,
@@ -83,9 +85,9 @@ const seededPoolDevices: PoolDevice[] = [
   },
   {
     id: "raspberry-pi-main",
-    name: "Pool Controller",
+    name: "Raspberry Pi",
     type: "Raspberry Pi",
-    status: "Online",
+    status: "Offline",
     lastSeen: minutesAgo(1),
     createdAt: minutesAgo(60 * 24 * 10),
     updatedAt: minutesAgo(1),
@@ -128,6 +130,13 @@ const copy = <T>(record: T): T => structuredClone(record);
 
 export class InMemoryRecordsRepository implements RecordsRepository {
   private users = copy(seededUsers);
+  private notificationPreferences: Record<string, NotificationPreferences> = {
+    "user-sara": {
+      emergencyAlerts: true,
+      safetyNetUpdates: true,
+      waterConditionAlerts: true,
+    },
+  };
   private familyMembers = copy(seededFamilyMembers);
   private emergencyContacts = copy(seededEmergencyContacts);
   private poolDevices = copy(seededPoolDevices);
@@ -152,6 +161,24 @@ export class InMemoryRecordsRepository implements RecordsRepository {
       updatedAt: new Date(),
     };
     return copy(this.users[index]!);
+  }
+
+  async getNotificationPreferences(
+    userId: string,
+  ): Promise<NotificationPreferences | undefined> {
+    const preferences = this.notificationPreferences[userId];
+    return preferences ? copy(preferences) : undefined;
+  }
+
+  async updateNotificationPreferences(
+    userId: string,
+    update: NotificationPreferencesUpdate,
+  ): Promise<NotificationPreferences | undefined> {
+    const current = this.notificationPreferences[userId];
+    if (!current) return undefined;
+
+    this.notificationPreferences[userId] = { ...current, ...update };
+    return copy(this.notificationPreferences[userId]!);
   }
 
   async listFamilyMembers(): Promise<FamilyMember[]> {

@@ -150,6 +150,18 @@ export interface UserUpdate {
   phone?: string | null;
 }
 
+export interface NotificationPreferences {
+  emergencyAlerts: boolean;
+  safetyNetUpdates: boolean;
+  waterConditionAlerts: boolean;
+}
+
+export interface NotificationPreferencesUpdate {
+  emergencyAlerts?: boolean;
+  safetyNetUpdates?: boolean;
+  waterConditionAlerts?: boolean;
+}
+
 export type FamilyMemberRole = typeof FamilyMemberRole[keyof typeof FamilyMemberRole];
 
 

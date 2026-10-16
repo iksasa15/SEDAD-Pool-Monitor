@@ -3,8 +3,8 @@ name: SEDAD Settings mock-only scope
 description: Keep Settings actions local and mock-only unless the user asks for real service integrations.
 ---
 
-Use local mock data for SEDAD Settings actions such as invite codes, member changes, emergency contacts, camera-view sessions, and connected-device status. Do not connect external services or Raspberry Pi hardware for these Settings flows unless the user explicitly asks.
+Use the shared backend API for Home pool status and alerts, Members, Emergency Contacts, History, Connected Devices, and Notifications. The API is mock-seeded; use local mock fallback only when a request is unavailable, not when a successful response is empty. Keep invite codes and camera-view sessions local. Do not connect external services or real Raspberry Pi hardware unless the user explicitly asks.
 
-**Why:** The user requested mock-only Settings behavior and explicitly deferred real services.
+**Why:** The user requested API-backed app data while explicitly deferring real Raspberry Pi hardware and external services.
 
-**How to apply:** Keep these interactions local while preserving existing API or hardware integrations elsewhere in the app.
+**How to apply:** Use typed API hooks for the listed data flows and treat an empty list as valid API data; fall back to mock records only for network or server failures.

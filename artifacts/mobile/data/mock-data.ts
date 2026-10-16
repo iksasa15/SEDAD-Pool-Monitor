@@ -1,4 +1,4 @@
-import type { Alert, PoolStatus } from '@workspace/api-client-react';
+import type { Alert, PoolDevice, PoolStatus } from '@workspace/api-client-react';
 
 function mockOccurredAt(daysAgo: number, hour: number, minute: number): string {
   const date = new Date();
@@ -20,6 +20,38 @@ export const mockPoolStatus: PoolStatus = {
     safetyNetStatus: 'Lowered',
   },
 };
+
+const mockDeviceTime = new Date().toISOString();
+
+export const mockPoolDevices: PoolDevice[] = [
+  {
+    id: 'camera-garden',
+    name: 'Garden Camera',
+    type: 'Camera',
+    status: 'Online',
+    lastSeen: mockDeviceTime,
+    createdAt: mockDeviceTime,
+    updatedAt: mockDeviceTime,
+  },
+  {
+    id: 'raspberry-pi-main',
+    name: 'Raspberry Pi',
+    type: 'Raspberry Pi',
+    status: 'Offline',
+    lastSeen: mockDeviceTime,
+    createdAt: mockDeviceTime,
+    updatedAt: mockDeviceTime,
+  },
+  {
+    id: 'safety-net-main',
+    name: 'Safety Net',
+    type: 'Safety Net',
+    status: 'Lowered',
+    lastSeen: mockDeviceTime,
+    createdAt: mockDeviceTime,
+    updatedAt: mockDeviceTime,
+  },
+];
 
 export const mockAlertHistory: Alert[] = [
   {

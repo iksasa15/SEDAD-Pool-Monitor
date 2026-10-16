@@ -196,6 +196,40 @@ export const UpdateUserResponse = zod.object({
 
 
 /**
+ * @summary Get notification preferences for a user
+ */
+export const GetNotificationPreferencesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetNotificationPreferencesResponse = zod.object({
+  "emergencyAlerts": zod.boolean(),
+  "safetyNetUpdates": zod.boolean(),
+  "waterConditionAlerts": zod.boolean()
+})
+
+
+/**
+ * @summary Update notification preferences for a user
+ */
+export const UpdateNotificationPreferencesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateNotificationPreferencesBody = zod.object({
+  "emergencyAlerts": zod.boolean().optional(),
+  "safetyNetUpdates": zod.boolean().optional(),
+  "waterConditionAlerts": zod.boolean().optional()
+})
+
+export const UpdateNotificationPreferencesResponse = zod.object({
+  "emergencyAlerts": zod.boolean(),
+  "safetyNetUpdates": zod.boolean(),
+  "waterConditionAlerts": zod.boolean()
+})
+
+
+/**
  * @summary List family members
  */
 export const GetFamilyMembersResponseItem = zod.object({

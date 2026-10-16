@@ -12,6 +12,8 @@ import {
   GetFamilyMemberParams,
   GetFamilyMemberResponse,
   GetFamilyMembersResponse,
+  GetNotificationPreferencesParams,
+  GetNotificationPreferencesResponse,
   GetUserParams,
   GetUserResponse,
   GetUsersResponse,
@@ -21,6 +23,9 @@ import {
   UpdateFamilyMemberBody,
   UpdateFamilyMemberParams,
   UpdateFamilyMemberResponse,
+  UpdateNotificationPreferencesBody,
+  UpdateNotificationPreferencesParams,
+  UpdateNotificationPreferencesResponse,
   UpdateUserBody,
   UpdateUserParams,
   UpdateUserResponse,
@@ -77,6 +82,60 @@ router.patch("/users/:id", async (req, res): Promise<void> => {
 
   res.json(UpdateUserResponse.parse(user));
 });
+
+router.get(
+  "/users/:id/notification-preferences",
+  async (req, res): Promise<void> => {
+    const params = GetNotificationPreferencesParams.safeParse(req.params);
+    if (!params.success) {
+      res.status(400).json({ error: params.error.message });
+      return;
+    }
+
+    const preferences = await recordsRepository.getNotificationPreferences(
+      params.data.id,
+    );
+    if (!preferences) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+
+    res.json(GetNotificationPreferencesResponse.parse(preferences));
+  },
+);
+
+router.patch(
+  "/users/:id/notification-preferences",
+  async (req, res): Promise<void> => {
+    const params = UpdateNotificationPreferencesParams.safeParse(req.params);
+    if (!params.success) {
+      res.status(400).json({ error: params.error.message });
+      return;
+    }
+
+    const body = UpdateNotificationPreferencesBody.safeParse(req.body);
+    if (!body.success || !hasPatchFields(body.data ?? {})) {
+      res.status(400).json({
+        error: body.success
+          ? "Provide at least one field to update"
+          : body.error.message,
+      });
+      return;
+    }
+
+    const preferences =
+      await recordsRepository.updateNotificationPreferences(
+        params.data.id,
+        body.data,
+      );
+    if (!preferences) {
+      res.status(404).json({ error: "User not found" });
+      return;
+    }
+
+    res.json(UpdateNotificationPreferencesResponse.parse(preferences));
+  },
+);
 
 router.get("/family-members", async (_req, res): Promise<void> => {
   const members = await recordsRepository.listFamilyMembers();

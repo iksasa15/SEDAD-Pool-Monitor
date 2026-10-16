@@ -20,6 +20,8 @@ export * from './familyMemberRole';
 export * from './familyMemberUpdate';
 export * from './familyMemberUpdateRole';
 export * from './healthStatus';
+export * from './notificationPreferences';
+export * from './notificationPreferencesUpdate';
 export * from './poolDevice';
 export * from './poolDeviceStatus';
 export * from './poolDeviceType';

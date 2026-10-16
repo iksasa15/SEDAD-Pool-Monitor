@@ -5,6 +5,8 @@ import type {
   FamilyMember,
   FamilyMemberInput,
   FamilyMemberUpdate,
+  NotificationPreferences,
+  NotificationPreferencesUpdate,
   PoolDevice,
   PoolDeviceUpdate,
   PoolSensorReading,
@@ -18,6 +20,13 @@ export interface RecordsRepository {
   listUsers(): Promise<User[]>;
   getUser(id: string): Promise<User | undefined>;
   updateUser(id: string, update: UserUpdate): Promise<User | undefined>;
+  getNotificationPreferences(
+    userId: string,
+  ): Promise<NotificationPreferences | undefined>;
+  updateNotificationPreferences(
+    userId: string,
+    update: NotificationPreferencesUpdate,
+  ): Promise<NotificationPreferences | undefined>;
 
   listFamilyMembers(): Promise<FamilyMember[]>;
   getFamilyMember(id: string): Promise<FamilyMember | undefined>;

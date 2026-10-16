@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { radius, sedad, spacing } from '@/constants/colors';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
+import type { PoolDevice } from '@workspace/api-client-react';
 
 export type MemberRole = 'Family Member' | 'Caregiver' | 'Guest';
 
@@ -31,6 +32,7 @@ export type EmergencyContactDraft = Pick<EmergencyContact, 'name' | 'phone'>;
 export type SettingsDialog =
   | { kind: 'invite'; code: string }
   | { kind: 'add-member' }
+  | { kind: 'edit-member'; member: MemberFormValues & { id: string } }
   | { kind: 'remove-member'; memberId: string; memberName: string }
   | { kind: 'emergency-contacts' }
   | { kind: 'contact-form'; contact: EmergencyContact | null }
@@ -42,12 +44,14 @@ type SettingsActionModalProps = {
   dialog: SettingsDialog | null;
   copyFeedback: 'idle' | 'copied' | 'failed';
   emergencyContacts: EmergencyContact[];
-  safetyNetDeviceStatus: 'Online' | 'Raised' | 'Lowered';
+  poolDevices: PoolDevice[];
+  safetyNetDeviceStatus: 'Online' | 'Offline' | 'Raised' | 'Lowered';
   onRaiseNet: () => void;
   onLowerNet: () => void;
   onClose: () => void;
   onCopyInvite: (code: string) => void;
   onAddMember: (member: MemberFormValues) => void;
+  onUpdateMember: (memberId: string, member: MemberFormValues) => void;
   onConfirmRemoval: (memberId: string) => void;
   onOpenContactForm: (contact?: EmergencyContact) => void;
   onSaveContact: (contact: EmergencyContactDraft, contactId?: string) => void;
@@ -70,6 +74,8 @@ function getTitle(dialog: SettingsDialog): string {
       return 'Invite family member';
     case 'add-member':
       return 'Add family member';
+    case 'edit-member':
+      return 'Edit family member';
     case 'remove-member':
       return 'Remove family member?';
     case 'emergency-contacts':
@@ -89,12 +95,14 @@ export function SettingsActionModal({
   dialog,
   copyFeedback,
   emergencyContacts,
+  poolDevices,
   safetyNetDeviceStatus,
   onRaiseNet,
   onLowerNet,
   onClose,
   onCopyInvite,
   onAddMember,
+  onUpdateMember,
   onConfirmRemoval,
   onOpenContactForm,
   onSaveContact,
@@ -105,6 +113,16 @@ export function SettingsActionModal({
   if (!dialog) return null;
 
   const title = getTitle(dialog);
+  const cameraDevice = poolDevices.find((device) => device.type === 'Camera');
+  const controllerDevice = poolDevices.find(
+    (device) => device.type === 'Raspberry Pi',
+  );
+  const safetyNetDevice = poolDevices.find(
+    (device) => device.type === 'Safety Net',
+  );
+  const cameraStatus = cameraDevice?.status === 'Online' ? 'Online' : 'Offline';
+  const controllerStatus =
+    controllerDevice?.status === 'Online' ? 'Online' : 'Not connected';
 
   return (
     <Modal
@@ -202,7 +220,7 @@ export function SettingsActionModal({
             {dialog.kind === 'remove-member' ? (
               <View style={styles.section}>
                 <Text style={styles.description}>
-                  {dialog.memberName} will be removed from this local preview.
+                  {dialog.memberName} will be removed from your family pool.
                 </Text>
                 <View style={styles.actions}>
                   <Pressable
@@ -232,8 +250,18 @@ export function SettingsActionModal({
               </View>
             ) : null}
 
-            {dialog.kind === 'add-member' ? (
-              <AddMemberForm onSave={onAddMember} />
+            {dialog.kind === 'add-member' || dialog.kind === 'edit-member' ? (
+              <AddMemberForm
+                member={
+                  dialog.kind === 'edit-member' ? dialog.member : undefined
+                }
+                isEditing={dialog.kind === 'edit-member'}
+                onSave={
+                  dialog.kind === 'edit-member'
+                    ? (member) => onUpdateMember(dialog.member.id, member)
+                    : onAddMember
+                }
+              />
             ) : null}
 
             {dialog.kind === 'emergency-contacts' ? (
@@ -386,9 +414,16 @@ export function SettingsActionModal({
 
             {dialog.kind === 'connected-devices' ? (
               <View style={styles.list}>
+                {poolDevices.length === 0 ? (
+                  <Text style={styles.description}>
+                    No connected devices are available.
+                  </Text>
+                ) : null}
+                {cameraDevice ? (
+                  <>
                 <View
                   accessible
-                  accessibilityLabel="Garden camera, Online"
+                  accessibilityLabel={`Garden camera, ${cameraStatus}`}
                   style={styles.deviceRow}
                 >
                   <View style={styles.deviceLeft}>
@@ -398,13 +433,33 @@ export function SettingsActionModal({
                       <Text style={styles.infoMeta}>Mock preview device</Text>
                     </View>
                   </View>
-                  <View style={[styles.statusPill, styles.onlinePill]}>
-                    <Text style={[styles.statusText, styles.onlineText]}>Online</Text>
+                  <View
+                    style={[
+                      styles.statusPill,
+                      cameraStatus === 'Online'
+                        ? styles.onlinePill
+                        : styles.offlinePill,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusText,
+                        cameraStatus === 'Online'
+                          ? styles.onlineText
+                          : styles.offlineText,
+                      ]}
+                    >
+                      {cameraStatus}
+                    </Text>
                   </View>
                 </View>
+                  </>
+                ) : null}
+                {controllerDevice ? (
+                  <>
                 <View
                   accessible
-                  accessibilityLabel="Raspberry Pi, Not connected"
+                  accessibilityLabel={`Raspberry Pi, ${controllerStatus}`}
                   style={styles.deviceRow}
                 >
                   <View style={styles.deviceLeft}>
@@ -414,15 +469,33 @@ export function SettingsActionModal({
                       <Text style={styles.infoMeta}>No hardware connected</Text>
                     </View>
                   </View>
-                  <View style={[styles.statusPill, styles.offlinePill]}>
-                    <Text style={[styles.statusText, styles.offlineText]}>
-                      Not connected
+                  <View
+                    style={[
+                      styles.statusPill,
+                      controllerStatus === 'Online'
+                        ? styles.onlinePill
+                        : styles.offlinePill,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusText,
+                        controllerStatus === 'Online'
+                          ? styles.onlineText
+                          : styles.offlineText,
+                      ]}
+                    >
+                      {controllerStatus}
                     </Text>
                   </View>
                 </View>
+                  </>
+                ) : null}
+                {safetyNetDevice ? (
+                  <>
                 <View
                   accessible
-                  accessibilityLabel={`Safety Net, ${safetyNetDeviceStatus}`}
+                  accessibilityLabel={`Safety Net, ${safetyNetDevice?.status ?? safetyNetDeviceStatus}`}
                   style={styles.deviceRow}
                   testID="connected-device-safety-net"
                 >
@@ -436,17 +509,21 @@ export function SettingsActionModal({
                   <View
                     style={[
                       styles.statusPill,
-                      safetyNetDeviceStatus === 'Online'
-                        ? styles.onlinePill
-                        : styles.warningPill,
+                      safetyNetDevice?.status === 'Offline'
+                        ? styles.offlinePill
+                        : safetyNetDeviceStatus === 'Online'
+                          ? styles.onlinePill
+                          : styles.warningPill,
                     ]}
                   >
                     <Text
                       style={[
                         styles.statusText,
-                        safetyNetDeviceStatus === 'Online'
-                          ? styles.onlineText
-                          : styles.warningText,
+                        safetyNetDevice?.status === 'Offline'
+                          ? styles.offlineText
+                          : safetyNetDeviceStatus === 'Online'
+                            ? styles.onlineText
+                            : styles.warningText,
                       ]}
                     >
                       {safetyNetDeviceStatus}
@@ -509,6 +586,8 @@ export function SettingsActionModal({
                     </Text>
                   </Pressable>
                 </View>
+                  </>
+                ) : null}
               </View>
             ) : null}
           </KeyboardAwareScrollViewCompat>
@@ -518,10 +597,18 @@ export function SettingsActionModal({
   );
 }
 
-function AddMemberForm({ onSave }: { onSave: (member: MemberFormValues) => void }) {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [role, setRole] = useState<MemberRole | null>(null);
+function AddMemberForm({
+  member,
+  isEditing,
+  onSave,
+}: {
+  member?: MemberFormValues;
+  isEditing: boolean;
+  onSave: (member: MemberFormValues) => void;
+}) {
+  const [name, setName] = useState(member?.name ?? '');
+  const [email, setEmail] = useState(member?.email ?? '');
+  const [role, setRole] = useState<MemberRole | null>(member?.role ?? null);
   const trimmedEmail = email.trim();
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
   const canSave = name.trim().length > 0 && validEmail && role !== null;
@@ -538,7 +625,9 @@ function AddMemberForm({ onSave }: { onSave: (member: MemberFormValues) => void 
   return (
     <View style={styles.section}>
       <Text style={styles.description}>
-        Add a member to your family pool.
+        {isEditing
+          ? 'Update this family member.'
+          : 'Add a member to your family pool.'}
       </Text>
 
       <View style={styles.field}>
@@ -613,7 +702,7 @@ function AddMemberForm({ onSave }: { onSave: (member: MemberFormValues) => void 
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Save new member"
+        accessibilityLabel={isEditing ? 'Save member changes' : 'Save new member'}
         accessibilityState={{ disabled: !canSave }}
         disabled={!canSave}
         onPress={saveMember}
@@ -622,9 +711,11 @@ function AddMemberForm({ onSave }: { onSave: (member: MemberFormValues) => void 
           !canSave && styles.disabledButton,
           pressed && styles.pressed,
         ]}
-        testID="save-member"
+        testID={isEditing ? 'save-member-changes' : 'save-member'}
       >
-        <Text style={styles.primaryButtonText}>Save</Text>
+        <Text style={styles.primaryButtonText}>
+          {isEditing ? 'Save changes' : 'Save'}
+        </Text>
       </Pressable>
     </View>
   );

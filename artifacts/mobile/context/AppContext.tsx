@@ -14,22 +14,30 @@ import * as Haptics from 'expo-haptics';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   getGetAlertHistoryQueryKey,
+  getGetNotificationPreferencesQueryKey,
+  getGetPoolDevicesQueryKey,
   getGetPoolStatusQueryKey,
   useGetAlertHistory,
+  useGetNotificationPreferences,
+  useGetPoolDevices,
   useGetPoolStatus,
   useCreateTestAlert,
+  useUpdateNotificationPreferences,
+  useUpdatePoolDevice,
   useUpdateAlert,
 } from '@workspace/api-client-react';
-import type { Alert, AlertUpdate, PoolStatus } from '@workspace/api-client-react';
-import { mockAlertHistory, mockPoolStatus } from '@/data/mock-data';
+import type {
+  Alert,
+  AlertUpdate,
+  NotificationPreferences,
+  PoolDevice,
+  PoolDeviceStatus,
+  PoolStatus,
+} from '@workspace/api-client-react';
+import { mockAlertHistory, mockPoolDevices, mockPoolStatus } from '@/data/mock-data';
 
 type HistoryFilter = 'All' | 'Real' | 'False alarm';
-export type SafetyNetDeviceStatus = 'Online' | 'Raised' | 'Lowered';
-export type NotificationPreferences = {
-  emergencyAlerts: boolean;
-  safetyNetUpdates: boolean;
-  waterConditionAlerts: boolean;
-};
+export type SafetyNetDeviceStatus = PoolDeviceStatus;
 export type NotificationPreferenceKey = keyof NotificationPreferences;
 export type InAppNotification = {
   id: string;
@@ -38,6 +46,7 @@ export type InAppNotification = {
 };
 
 const NOTIFICATION_PREFERENCES_KEY = '@sedad/notification-preferences';
+const CURRENT_USER_ID = 'user-sara';
 const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   emergencyAlerts: true,
   safetyNetUpdates: true,
@@ -46,6 +55,14 @@ const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
 const MOCK_QUERY_REFRESH_MS = 15_000;
 const queryRetryDelay = (attemptIndex: number) =>
   Math.min(1_000 * 2 ** attemptIndex, 5_000);
+
+function isApiUnavailableError(error: unknown): boolean {
+  if (error && typeof error === 'object' && 'status' in error) {
+    const status = Number((error as { status: unknown }).status);
+    return status >= 500;
+  }
+  return true;
+}
 
 function parseNotificationPreferences(raw: string): NotificationPreferences {
   const parsed: unknown = JSON.parse(raw);
@@ -108,9 +125,12 @@ function isAlert(value: unknown): value is Alert {
 }
 
 type AppContextValue = {
-  poolStatus: PoolStatus;
+  poolStatus: PoolStatus | null;
   poolLoading: boolean;
   poolError: boolean;
+  poolDevices: PoolDevice[];
+  poolDevicesLoading: boolean;
+  poolDevicesError: boolean;
   alerts: Alert[];
   alertsLoading: boolean;
   alertsError: boolean;
@@ -144,7 +164,6 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   const poolStatusQuery = useGetPoolStatus({
     query: {
       queryKey: getGetPoolStatusQueryKey(),
-      initialData: mockPoolStatus,
       refetchInterval: MOCK_QUERY_REFRESH_MS,
       retry: 3,
       retryDelay: queryRetryDelay,
@@ -153,19 +172,42 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   const alertsQuery = useGetAlertHistory({
     query: {
       queryKey: getGetAlertHistoryQueryKey(),
-      initialData: mockAlertHistory,
       refetchInterval: MOCK_QUERY_REFRESH_MS,
       retry: 3,
       retryDelay: queryRetryDelay,
     },
   });
+  const poolDevicesQuery = useGetPoolDevices({
+    query: {
+      queryKey: getGetPoolDevicesQueryKey(),
+      refetchInterval: MOCK_QUERY_REFRESH_MS,
+      retry: 3,
+      retryDelay: queryRetryDelay,
+    },
+  });
+  const notificationPreferencesQuery = useGetNotificationPreferences(
+    CURRENT_USER_ID,
+    {
+      query: {
+        queryKey: getGetNotificationPreferencesQueryKey(CURRENT_USER_ID),
+        retry: 3,
+        retryDelay: queryRetryDelay,
+      },
+    },
+  );
   const updateAlertMutation = useUpdateAlert();
   const createTestAlertMutation = useCreateTestAlert();
+  const updatePoolDeviceMutation = useUpdatePoolDevice();
+  const updateNotificationPreferencesMutation =
+    useUpdateNotificationPreferences();
   const [localTestAlerts, setLocalTestAlerts] = useState<Alert[]>([]);
   const responseAlerts = Array.isArray(alertsQuery.data)
     ? alertsQuery.data.filter(isAlert)
     : [];
-  const storedAlerts = responseAlerts.length > 0 ? responseAlerts : mockAlertHistory;
+  const storedAlerts =
+    alertsQuery.isError && isApiUnavailableError(alertsQuery.error)
+      ? mockAlertHistory
+      : responseAlerts;
   const alerts = [
     ...localTestAlerts,
     ...storedAlerts.filter(
@@ -174,7 +216,16 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   ];
   const poolStatus = isPoolStatus(poolStatusQuery.data)
     ? poolStatusQuery.data
-    : mockPoolStatus;
+    : poolStatusQuery.isError &&
+        isApiUnavailableError(poolStatusQuery.error)
+      ? mockPoolStatus
+      : null;
+  const poolDevices = Array.isArray(poolDevicesQuery.data)
+    ? poolDevicesQuery.data
+    : poolDevicesQuery.isError &&
+        isApiUnavailableError(poolDevicesQuery.error)
+      ? mockPoolDevices
+      : [];
   const currentAlert = alerts.find(
     (alert) =>
       alert.status === 'Active' ||
@@ -191,18 +242,30 @@ export function AppDataProvider({ children }: PropsWithChildren) {
           ['Active', 'On the way', 'Responded'].includes(testEmergencyAlert.status)
         ? 'Raised'
         : 'Online';
+  const safetyNetDevice = poolDevices.find(
+    (device) => device.type === 'Safety Net',
+  );
+  const deviceSafetyNetStatus = safetyNetDevice?.status;
   const [filter, setFilter] = useState<HistoryFilter>('All');
-  const [notificationPreferences, setNotificationPreferences] =
-    useState<NotificationPreferences>(DEFAULT_NOTIFICATION_PREFERENCES);
-  const [notificationPreferencesLoaded, setNotificationPreferencesLoaded] =
-    useState(false);
+  const [offlineNotificationPreferences, setOfflineNotificationPreferences] =
+    useState<NotificationPreferences | null>(null);
+  const notificationPreferences =
+    notificationPreferencesQuery.data ??
+    (notificationPreferencesQuery.isError &&
+    isApiUnavailableError(notificationPreferencesQuery.error)
+      ? offlineNotificationPreferences ?? DEFAULT_NOTIFICATION_PREFERENCES
+      : DEFAULT_NOTIFICATION_PREFERENCES);
   const [notificationBanner, setNotificationBanner] =
     useState<InAppNotification | null>(null);
   const [twoStep, setTwoStep] = useState(false);
   const [manualSafetyNetStatus, setManualSafetyNetStatus] = useState<
-    Exclude<SafetyNetDeviceStatus, 'Online'> | null
+    Exclude<SafetyNetDeviceStatus, 'Online' | 'Offline'> | null
   >(null);
-  const safetyNetDeviceStatus = manualSafetyNetStatus ?? alertBasedSafetyNetStatus;
+  const safetyNetDeviceStatus =
+    manualSafetyNetStatus ??
+    deviceSafetyNetStatus ??
+    poolStatus?.sensorReading.safetyNetStatus ??
+    alertBasedSafetyNetStatus;
 
   useEffect(() => {
     let active = true;
@@ -210,13 +273,11 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     const loadNotificationPreferences = async () => {
       try {
         const saved = await AsyncStorage.getItem(NOTIFICATION_PREFERENCES_KEY);
-        if (saved && active) {
-          setNotificationPreferences(parseNotificationPreferences(saved));
+        if (saved && active && !notificationPreferencesQuery.data) {
+          setOfflineNotificationPreferences(parseNotificationPreferences(saved));
         }
       } catch (error) {
         console.warn('Could not load saved notification settings.', error);
-      } finally {
-        if (active) setNotificationPreferencesLoaded(true);
       }
     };
 
@@ -224,18 +285,20 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [notificationPreferencesQuery.data]);
 
   useEffect(() => {
-    if (!notificationPreferencesLoaded) return;
+    const preferences = notificationPreferencesQuery.data;
+    if (!preferences) return;
 
+    setOfflineNotificationPreferences(preferences);
     AsyncStorage.setItem(
       NOTIFICATION_PREFERENCES_KEY,
-      JSON.stringify(notificationPreferences),
+      JSON.stringify(preferences),
     ).catch((error: unknown) => {
-      console.warn('Could not save notification settings.', error);
+      console.warn('Could not cache notification settings.', error);
     });
-  }, [notificationPreferences, notificationPreferencesLoaded]);
+  }, [notificationPreferencesQuery.data]);
 
   useEffect(() => {
     alertSoundPlayer.volume = 1;
@@ -244,12 +307,45 @@ export function AppDataProvider({ children }: PropsWithChildren) {
 
   const toggleNotificationPreference = useCallback(
     (key: NotificationPreferenceKey) => {
-      setNotificationPreferences((current) => ({
-        ...current,
-        [key]: !current[key],
-      }));
+      const next = {
+        ...notificationPreferences,
+        [key]: !notificationPreferences[key],
+      };
+      const queryKey = getGetNotificationPreferencesQueryKey(CURRENT_USER_ID);
+      setOfflineNotificationPreferences(next);
+      queryClient.setQueryData<NotificationPreferences>(queryKey, next);
+      AsyncStorage.setItem(
+        NOTIFICATION_PREFERENCES_KEY,
+        JSON.stringify(next),
+      ).catch((error: unknown) => {
+        console.warn('Could not cache notification settings.', error);
+      });
+
+      void updateNotificationPreferencesMutation
+        .mutateAsync({ id: CURRENT_USER_ID, data: next })
+        .then((saved) => {
+          queryClient.setQueryData<NotificationPreferences>(queryKey, saved);
+          setOfflineNotificationPreferences(saved);
+        })
+        .catch((error: unknown) => {
+          if (isApiUnavailableError(error)) return;
+
+          queryClient.setQueryData<NotificationPreferences>(
+            queryKey,
+            notificationPreferences,
+          );
+          setOfflineNotificationPreferences(notificationPreferences);
+          void AsyncStorage.setItem(
+            NOTIFICATION_PREFERENCES_KEY,
+            JSON.stringify(notificationPreferences),
+          );
+        });
     },
-    [],
+    [
+      notificationPreferences,
+      queryClient,
+      updateNotificationPreferencesMutation.mutateAsync,
+    ],
   );
 
   const stopAlertEffects = useCallback(() => {
@@ -300,16 +396,71 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     setTwoStep((value) => !value);
   }, []);
 
+  const setSafetyNetStatus = useCallback(
+    async (status: 'Raised' | 'Lowered') => {
+      const device =
+        poolDevices.find((item) => item.type === 'Safety Net') ??
+        (poolDevicesQuery.isError
+          ? mockPoolDevices.find((item) => item.type === 'Safety Net')
+          : undefined);
+      if (!device) return;
+
+      const queryKey = getGetPoolDevicesQueryKey();
+      setManualSafetyNetStatus(status);
+      queryClient.setQueryData<PoolDevice[]>(queryKey, (current) =>
+        (current ?? poolDevices).map((item) =>
+          item.id === device.id ? { ...item, status } : item,
+        ),
+      );
+
+      try {
+        const updated = await updatePoolDeviceMutation.mutateAsync({
+          id: device.id,
+          data: { status },
+        });
+        queryClient.setQueryData<PoolDevice[]>(queryKey, (current) =>
+          (current ?? poolDevices).map((item) =>
+            item.id === updated.id ? updated : item,
+          ),
+        );
+        setManualSafetyNetStatus(null);
+      } catch (error) {
+        if (isApiUnavailableError(error)) return;
+        setManualSafetyNetStatus(null);
+        queryClient.setQueryData<PoolDevice[]>(queryKey, (current) =>
+          (current ?? poolDevices).map((item) =>
+            item.id === device.id ? device : item,
+          ),
+        );
+        throw error;
+      }
+    },
+    [
+      poolDevices,
+      poolDevicesQuery.isError,
+      queryClient,
+      updatePoolDeviceMutation.mutateAsync,
+    ],
+  );
+
   const raiseSafetyNet = useCallback(() => {
-    setManualSafetyNetStatus('Raised');
-  }, []);
+    void setSafetyNetStatus('Raised').catch((error: unknown) => {
+      console.warn('Could not raise the Safety Net.', error);
+    });
+  }, [setSafetyNetStatus]);
 
   const lowerSafetyNet = useCallback(() => {
-    setManualSafetyNetStatus('Lowered');
-  }, []);
+    void setSafetyNetStatus('Lowered').catch((error: unknown) => {
+      console.warn('Could not lower the Safety Net.', error);
+    });
+  }, [setSafetyNetStatus]);
 
   const triggerEmergencyAlert = useCallback(async () => {
-    setManualSafetyNetStatus('Raised');
+    try {
+      await setSafetyNetStatus('Raised');
+    } catch (error) {
+      console.warn('Could not update the Safety Net for the alert.', error);
+    }
     if (notificationPreferences.emergencyAlerts) {
       setNotificationBanner({
         id: `emergency-${Date.now()}`,
@@ -360,20 +511,30 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       void queryClient.invalidateQueries({
         queryKey: getGetAlertHistoryQueryKey(),
       });
-    } catch {
-      // Keep the local mock alert in History if the API is unavailable.
+    } catch (error) {
+      if (!isApiUnavailableError(error)) {
+        setLocalTestAlerts((current) =>
+          current.filter((alert) => alert.id !== localAlert.id),
+        );
+        throw error;
+      }
+      // Keep the local mock alert in History only while the API is unavailable.
     }
   }, [
     createTestAlertMutation.mutateAsync,
     notificationPreferences.emergencyAlerts,
     queryClient,
+    setSafetyNetStatus,
     startAlertEffects,
   ]);
 
   const refreshPoolStatus = useCallback(async () => {
-    const result = await poolStatusQuery.refetch();
-    return !result.error;
-  }, [poolStatusQuery.refetch]);
+    const [statusResult, deviceResult] = await Promise.all([
+      poolStatusQuery.refetch(),
+      poolDevicesQuery.refetch(),
+    ]);
+    return !statusResult.error && !deviceResult.error;
+  }, [poolDevicesQuery.refetch, poolStatusQuery.refetch]);
 
   const refreshAlerts = useCallback(async () => {
     const result = await alertsQuery.refetch();
@@ -410,15 +571,16 @@ export function AppDataProvider({ children }: PropsWithChildren) {
         const localAlert = localTestAlerts.find(
           (alert) => alert.id === currentAlert.id,
         );
-        if (!localAlert) throw error;
-
-        setLocalTestAlerts((current) =>
-          current.map((alert) =>
-            alert.id === currentAlert.id
-              ? { ...alert, status: update.status, response: update.response }
-              : alert,
-          ),
-        );
+        if (!isApiUnavailableError(error)) throw error;
+        const updatedLocalAlert = {
+          ...(localAlert ?? currentAlert),
+          status: update.status,
+          response: update.response,
+        };
+        setLocalTestAlerts((current) => [
+          updatedLocalAlert,
+          ...current.filter((alert) => alert.id !== currentAlert.id),
+        ]);
       }
     },
     [currentAlert, localTestAlerts, queryClient, updateAlertMutation],
@@ -432,17 +594,20 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   const reportFalseAlarm = useCallback(async () => {
     stopAlertEffects();
     await updateCurrentAlert({ status: 'False alarm', response: 'Sara' });
-    setManualSafetyNetStatus('Lowered');
-  }, [stopAlertEffects, updateCurrentAlert]);
+    await setSafetyNetStatus('Lowered');
+  }, [setSafetyNetStatus, stopAlertEffects, updateCurrentAlert]);
 
   const value = useMemo(
     () => ({
       poolStatus,
-      poolLoading: false,
-      poolError: false,
+      poolLoading: poolStatusQuery.isLoading,
+      poolError: poolStatusQuery.isError,
+      poolDevices,
+      poolDevicesLoading: poolDevicesQuery.isLoading,
+      poolDevicesError: poolDevicesQuery.isError,
       alerts,
-      alertsLoading: false,
-      alertsError: false,
+      alertsLoading: alertsQuery.isLoading,
+      alertsError: alertsQuery.isError,
       currentAlert,
       filter,
       notificationPreferences,
@@ -463,6 +628,11 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     }),
     [
       poolStatus,
+      poolStatusQuery.isLoading,
+      poolStatusQuery.isError,
+      poolDevices,
+      poolDevicesQuery.isLoading,
+      poolDevicesQuery.isError,
       alerts,
       alertsQuery.isLoading,
       alertsQuery.isError,

@@ -154,7 +154,13 @@ export function EmergencyScreen() {
           <View style={styles.netIcon}>
             <Feather name="grid" size={26} color={sedad.blue} />
             <Feather
-              name={safetyNetDeviceStatus === 'Lowered' ? 'arrow-down' : 'arrow-up'}
+              name={
+                safetyNetDeviceStatus === 'Lowered'
+                  ? 'arrow-down'
+                  : safetyNetDeviceStatus === 'Raised'
+                    ? 'arrow-up'
+                    : 'alert-circle'
+              }
               size={14}
               color={sedad.blue}
             />
@@ -164,7 +170,9 @@ export function EmergencyScreen() {
               <Text style={styles.netTitle}>
                 {safetyNetDeviceStatus === 'Lowered'
                   ? 'Safety net lowered'
-                  : 'Safety net raised'}
+                  : safetyNetDeviceStatus === 'Raised'
+                    ? 'Safety net raised'
+                    : `Safety net ${safetyNetDeviceStatus.toLowerCase()}`}
               </Text>
               <Text style={styles.netPercent}>100%</Text>
             </View>

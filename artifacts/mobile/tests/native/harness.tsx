@@ -4,6 +4,7 @@ import { render, waitFor } from '@testing-library/react-native';
 import { customFetch } from '../../../../lib/api-client-react/src/custom-fetch';
 import { AppDataProvider, useAppData } from '@/context/AppContext';
 import { SettingsScreen } from '@/screens/SettingsScreen';
+import { PoolDataNotice } from '@/components/PoolDataNotice';
 import { mockPoolStatus } from '@/data/mock-data';
 
 export const member = {
@@ -58,13 +59,32 @@ export function installTransport(initialStatus: 'Raised' | 'Lowered' = 'Lowered'
   };
 }
 
-export async function mountSettings() {
-  const client = new QueryClient({
+function createNativeClient() {
+  return new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: Infinity },
       mutations: { retry: false, gcTime: Infinity },
     },
   });
+}
+
+export function mountPoolNotice() {
+  const client = createNativeClient();
+  let current!: ReturnType<typeof useAppData>;
+  function Probe() {
+    current = useAppData();
+    return <PoolDataNotice source={current.poolDataSource} safetyNetUsingMock={current.safetyNetUsingMock} />;
+  }
+  const view = render(
+    <QueryClientProvider client={client}>
+      <AppDataProvider><Probe /></AppDataProvider>
+    </QueryClientProvider>,
+  );
+  return { ...view, client, current: () => current };
+}
+
+export async function mountSettings() {
+  const client = createNativeClient();
   let current!: ReturnType<typeof useAppData>;
   function Probe() {
     current = useAppData();

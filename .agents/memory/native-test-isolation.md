@@ -1,6 +1,6 @@
 ---
 name: Native test isolation
-description: Avoid React Query timer leaks and asynchronous state races in offline native component tests.
+description: Avoid cache-timer leaks, asynchronous state races, and the experimental RNTL text-validator crash in native tests.
 ---
 
 In native component tests, give both queries and mutations infinite test-only
@@ -23,3 +23,13 @@ peer requirement than the installed release.
 
 **How to apply:** Inspect the installed preset's peer requirements during
 upgrades instead of relying on metadata from the first release of that major.
+
+Avoid RNTL 13.3.3's experimental string-validation render option with the installed
+React 19 renderer; validate rendered text containers explicitly after updates.
+
+**Why:** The option's Profiler callback accesses its renderer before initialization
+on the initial commit, throwing before the component can be tested.
+
+**How to apply:** Keep normal native rendering and inspect the resulting host tree
+for strings outside Text containers. Reevaluate the option after a library upgrade;
+do not disable normal React concurrency or patch dependencies to work around it.

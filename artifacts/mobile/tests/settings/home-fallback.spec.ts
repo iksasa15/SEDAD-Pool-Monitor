@@ -1,57 +1,7 @@
-import type { Page, Route } from '@playwright/test';
+import type { Route } from '@playwright/test';
 import type { PoolStatus } from '@workspace/api-client-react';
 import { test, expect } from './fixtures';
-
-const recoveredPool: PoolStatus = {
-  status: 'Warning', riskScore: 29, message: 'Recovered API pool reading',
-  updatedAt: 'API recovery',
-  sensorReading: {
-    temperature: 31, salinity: 'Normal', depth: 1.8,
-    cameraStatus: 'Offline', safetyNetStatus: 'Raised',
-  },
-};
-
-const mockReadings: Pick<PoolStatus, 'status' | 'sensorReading'> = {
-  status: 'Safe',
-  sensorReading: {
-    temperature: 28, salinity: 'Low', depth: 1.4,
-    cameraStatus: 'Online', safetyNetStatus: 'Lowered',
-  },
-};
-
-async function expectReadings(
-  page: Page,
-  pool: Pick<PoolStatus, 'status' | 'sensorReading'> = mockReadings,
-  netStatus = pool.sensorReading.safetyNetStatus,
-) {
-  const reading = pool.sensorReading;
-  const measurement = (value: number, unit: string) =>
-    new RegExp(`^${String(value).replaceAll('.', '\\.')}\\s*${unit}$`);
-  await expect(page.getByText('Measurements', { exact: true }).last()).toBeVisible();
-  const status = page.getByText('POOL STATUS', { exact: true }).last().locator('..');
-  await expect(status).toContainText(pool.status);
-  const values = [
-    ['Water temperature', measurement(reading.temperature, '°C')],
-    ['Pool depth', measurement(reading.depth, 'm')],
-    ['Water salinity', reading.salinity],
-    ['Camera status', reading.cameraStatus],
-  ] as const;
-  for (const [label, value] of values) {
-    const card = page.getByText(label, { exact: true }).last().locator('..');
-    await expect(card).toBeVisible();
-    await expect(card.getByText(value, { exact: true })).toBeVisible();
-  }
-  await expect(page.getByTestId('home-safety-net-card').last()).toContainText(netStatus);
-  await expect(page.getByText('Pool data is unavailable.', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('No pool data is available.', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('Loading pool status…', { exact: true })).toHaveCount(0);
-}
-
-async function expectApiSource(page: Page, status: PoolStatus['status']) {
-  await expect(page.getByTestId('pool-data-notice')).toHaveCount(0);
-  await expect(page.getByText(`API · ${status.toUpperCase()}`, { exact: true }).last()).toBeVisible();
-  await expect(page.getByText('Sample readings', { exact: true })).toHaveCount(0);
-}
+import { recoveredPool, expectReadings, expectApiSource } from './home-assertions';
 
 for (const fault of ['HTTP 503', 'network failure', 'null data', 'empty 204', 'invalid reading'] as const) {
   test(`Home fallback: ${fault} keeps all mock readings; Refresh recovers API data`, async ({ page }) => {

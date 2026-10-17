@@ -17,3 +17,13 @@ back a cache edit must not clear them. Track pool and device fetches independent
 Valid cached readings remain API-sourced during outages, not demo. Any future
 retention of valid readings across unusable responses must preserve their last
 valid receipt rather than claim that an empty response refreshed them.
+
+A paused request is not a completed failure, and reconnecting is not a receipt.
+
+**Why:** React Query may pause work offline without emitting an error, then resume
+before any response reaches the app. The user requires saved-reading indications
+to remain until usable API data actually arrives.
+
+**How to apply:** Distinguish paused/offline from awaiting usable data and failed
+requests. Keep receipt times unchanged across pause/continue and unusable resumed
+responses; only a usable monitoring fetch establishes the next receipt.

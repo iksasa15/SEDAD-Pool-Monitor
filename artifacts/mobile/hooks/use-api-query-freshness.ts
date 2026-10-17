@@ -4,6 +4,7 @@ import { useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react
 export type ApiQueryFreshness = {
   lastReceivedAt: number | null;
   refreshFailed: boolean;
+  offlineState: 'none' | 'paused' | 'awaiting-data';
 };
 
 function readSnapshot(
@@ -12,7 +13,11 @@ function readSnapshot(
   const state = cache.find({ queryKey, exact: true })?.state;
   const lastReceivedAt = state && isUsable(state.data) && state.dataUpdatedAt > 0
     ? state.dataUpdatedAt : null;
-  return { lastReceivedAt, refreshFailed: lastReceivedAt !== null && state?.status === 'error' };
+  return {
+    lastReceivedAt,
+    refreshFailed: lastReceivedAt !== null && state?.status === 'error',
+    offlineState: state?.fetchStatus === 'paused' ? 'paused' : 'none',
+  };
 }
 
 // Query dataUpdatedAt alone also advances on optimistic setQueryData/rollback.
@@ -26,16 +31,26 @@ export function useApiQueryFreshness(queryKey: QueryKey, isUsable: (data: unknow
     const unsubscribe = cache.subscribe((event) => {
       if (event.query.queryHash !== hash) return;
       if (event.type === 'removed') {
-        setFreshness({ lastReceivedAt: null, refreshFailed: false });
+        setFreshness({ lastReceivedAt: null, refreshFailed: false, offlineState: 'none' });
       } else if (event.type === 'updated') {
         if (event.action.type === 'success' && !event.action.manual) {
-          setFreshness({
-            lastReceivedAt: isUsable(event.query.state.data) ? event.query.state.dataUpdatedAt : null,
-            refreshFailed: false,
-          });
+          const usable = isUsable(event.query.state.data);
+          const receivedAt = event.query.state.dataUpdatedAt;
+          setFreshness((previous) => usable
+            ? { lastReceivedAt: receivedAt, refreshFailed: false, offlineState: 'none' }
+            : previous.offlineState !== 'none'
+              ? { ...previous, offlineState: 'awaiting-data' }
+              : { lastReceivedAt: null, refreshFailed: false, offlineState: 'none' });
         } else if (event.action.type === 'error') {
-          setFreshness((previous) => previous.lastReceivedAt === null ? previous :
-            { ...previous, refreshFailed: true });
+          setFreshness((previous) => ({
+            ...previous, refreshFailed: previous.lastReceivedAt !== null, offlineState: 'none',
+          }));
+        } else if (event.query.state.fetchStatus === 'paused') {
+          setFreshness((previous) => previous.offlineState === 'paused' ? previous :
+            { ...previous, offlineState: 'paused' });
+        } else if (event.query.state.fetchStatus === 'fetching') {
+          setFreshness((previous) => previous.offlineState === 'paused'
+            ? { ...previous, offlineState: 'awaiting-data' } : previous);
         }
       }
     });

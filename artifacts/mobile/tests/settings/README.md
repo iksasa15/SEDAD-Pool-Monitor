@@ -263,3 +263,17 @@ The cached-reading HTTP 503/network cases verify frozen receipt text during fail
 polling/manual refreshes, independent warning labels, no demo replacement, and
 new receipt text plus cleared warnings after recovery and tab navigation.
 Interceptions remain read-only and test-context scoped.
+
+## Paused/offline refreshes
+
+`home-offline.spec.ts` loads distinct API readings, takes its fresh browser context
+offline, and presses Refresh. It verifies separate paused/offline labels, no new
+monitoring requests while paused, unchanged API-backed cards, and frozen receipt
+text. After reconnect, both responses are held: the labels change to awaiting API
+data, but neither the readings nor receipt advance. Only released usable responses
+clear the notices and update the cards. Network state and all routes are restored
+in `finally`, and API writes are forbidden.
+
+Shared reading assertions live in `home-assertions.ts` so the offline and
+failure/recovery suites use the same six-card checks without importing another
+test file.

@@ -26,14 +26,34 @@ export function PoolDataNotice({ source, safetyNetUsingMock, poolFreshness, devi
   return (
     <>
       {title ? <Notice testID="pool-data-notice" title={title} description={description} /> : null}
-      {source === 'api' && poolFreshness.refreshFailed ? (
+      {poolFreshness.offlineState !== 'none' ? (
+        <Notice
+          testID="pool-refresh-notice"
+          title={poolFreshness.offlineState === 'paused'
+            ? 'Pool refresh paused · Offline' : 'Pool refresh · Awaiting API data'}
+          description={`${formatApiReceipt(poolFreshness.lastReceivedAt)}. ${
+            poolFreshness.offlineState === 'paused'
+              ? 'Refresh will resume when connected.' : 'Waiting for a usable API response.'
+          }`}
+        />
+      ) : source === 'api' && poolFreshness.refreshFailed ? (
         <Notice
           testID="pool-refresh-notice"
           title="Saved pool readings · Refresh failed"
           description={`${formatApiReceipt(poolFreshness.lastReceivedAt)}. Values may be out of date.`}
         />
       ) : null}
-      {!safetyNetUsingMock && deviceFreshness.refreshFailed ? (
+      {deviceFreshness.offlineState !== 'none' ? (
+        <Notice
+          testID="device-refresh-notice"
+          title={deviceFreshness.offlineState === 'paused'
+            ? 'Device refresh paused · Offline' : 'Device refresh · Awaiting API data'}
+          description={`${formatApiReceipt(deviceFreshness.lastReceivedAt)}. ${
+            deviceFreshness.offlineState === 'paused'
+              ? 'Refresh will resume when connected.' : 'Waiting for a usable API response.'
+          }`}
+        />
+      ) : !safetyNetUsingMock && deviceFreshness.refreshFailed ? (
         <Notice
           testID="device-refresh-notice"
           title="Saved device data · Refresh failed"

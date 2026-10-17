@@ -64,6 +64,24 @@ labels. A manual cache edit cannot advance a receipt or clear the failed-refresh
 state. Pool-only/device-only warning cases verify independent recovery on both
 platform branches. No monitoring values or production persistence rules change.
 
+`pool-offline.test.tsx` additionally sets React Query's `onlineManager` offline on
+both platform branches, verifies that refresh is paused before transport calls
+start, then holds the resumed responses. Reconnection alone does not clear the
+notice or advance the last usable receipt; a usable response does. A resumed null
+response retains the wait-for-data notice and receipt without changing the
+existing no-data fallback/retention policy. Each test restores its prior online
+state after unmounting/clearing the client and restores test timers.
+
+### Native connectivity limitation
+
+These tests simulate `onlineManager` state. They **do not** prove that iOS or
+Android automatically reports airplane mode or connectivity changes to the app.
+The current root uses React Query's default browser online/offline event wiring;
+no native network-state listener is configured. Native transport errors still
+produce the existing failed-refresh warning, but automatic native paused/offline
+detection needs a separate platform connectivity bridge and device validation.
+No new native connectivity capability or permission is claimed by these checks.
+
 ### What these accessibility checks do not prove
 
 React Native's `accessibilityLiveRegion` is an **Android** API. Keeping a polite

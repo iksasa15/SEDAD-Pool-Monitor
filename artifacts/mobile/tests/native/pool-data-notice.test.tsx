@@ -195,8 +195,8 @@ describe.each(['ios', 'android'] as const)('%s native pool data-source warning',
       expect(view.current().safetyNetDeviceStatus).toBe('Raised');
       expect(view.current().safetyNetUsingMock).toBe(false);
       expectNoNotice(view);
-      expect(view.current().poolFreshness).toEqual({ lastReceivedAt: received, refreshFailed: true });
-      expect(view.current().deviceFreshness).toEqual({ lastReceivedAt: deviceReceived, refreshFailed: true });
+      expect(view.current().poolFreshness).toEqual({ lastReceivedAt: received, refreshFailed: true, offlineState: 'none' });
+      expect(view.current().deviceFreshness).toEqual({ lastReceivedAt: deviceReceived, refreshFailed: true, offlineState: 'none' });
       expect(view.getByTestId('pool-refresh-notice').props.accessibilityLabel)
         .toContain(`${formatApiReceipt(received)}. Values may be out of date.`);
       expect(view.getByTestId('device-refresh-notice').props.accessibilityLabel)
@@ -207,7 +207,7 @@ describe.each(['ios', 'android'] as const)('%s native pool data-source warning',
       view.client.setQueryData(getGetPoolDevicesQueryKey(), [{ ...net, status: 'Raised' }]);
     });
     expect(view.client.getQueryState(getGetPoolDevicesQueryKey())?.dataUpdatedAt).toBeGreaterThan(deviceReceived!);
-    expect(view.current().deviceFreshness).toEqual({ lastReceivedAt: deviceReceived, refreshFailed: true });
+    expect(view.current().deviceFreshness).toEqual({ lastReceivedAt: deviceReceived, refreshFailed: true, offlineState: 'none' });
     api.overrides.clear();
     await act(async () => { expect(await view.current().refreshPoolStatus()).toBe(true); });
     await waitFor(() => {

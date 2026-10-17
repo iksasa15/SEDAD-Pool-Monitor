@@ -85,6 +85,16 @@ export async function gateRequest(page: Page, method: string, path: string, fail
   };
 }
 
+export async function clickExpectingSaveError(page: Page, button: Locator) {
+  // A web Alert can block click completion. Handle it as soon as it arrives,
+  // rather than awaiting click() before accepting the dialog.
+  const handled = page.waitForEvent('dialog', { timeout: 15_000 }).then(async (dialog) => {
+    expect(dialog.message()).toContain('not saved');
+    await dialog.accept();
+  });
+  await Promise.all([handled, button.click()]);
+}
+
 export async function submit(
   page: Page, button: Locator, method: string, path: string,
   options: { fail?: boolean; alsoDisabled?: Locator[] } = {},

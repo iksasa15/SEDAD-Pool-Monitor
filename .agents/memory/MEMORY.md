@@ -2,3 +2,4 @@
 - [SEDAD data and hardware scope](sedad-settings-mock-scope.md) — persist mock-backed API records in PostgreSQL; keep real Raspberry Pi hardware disconnected.
 - [Native test isolation](native-test-isolation.md) — prevent cache-timer leaks and wait for UI recovery separately from native Alert callbacks.
 - [Release evidence lifecycle](release-evidence-lifecycle.md) — collection hooks do not prove tests started; failures before page creation may have no screenshot.
+- [Browser alert testing](browser-alert-testing.md) — handle web dialogs concurrently with the click that opens them to avoid intermittent test deadlocks.

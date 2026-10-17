@@ -1,4 +1,4 @@
-import { test, expect, apiURL, unique, openSettings, closeModal, submit, gateRequest } from './fixtures';
+import { test, expect, apiURL, unique, openSettings, closeModal, submit, gateRequest, clickExpectingSaveError } from './fixtures';
 
 test('members: failed writes stay unsaved; pending CRUD is disabled; saved CRUD survives reload', async ({ page, request, owned }) => {
   const name = unique('member');
@@ -176,9 +176,7 @@ test('unavailable reads show read-only demo data; failed writes are not saved; R
   await page.getByTestId('member-name-input').fill(name);
   await page.getByTestId('member-email-input').fill(`${name.replaceAll(' ', '-')}@example.test`);
   await page.getByTestId('member-role-family-member').click();
-  const error = page.waitForEvent('dialog');
-  await page.getByTestId('save-member').click();
-  const dialog = await error; expect(dialog.message()).toContain('not saved'); await dialog.accept();
+  await clickExpectingSaveError(page, page.getByTestId('save-member'));
   await expect(page.getByTestId('member-name-input')).toHaveValue(name);
   await closeModal(page);
   await expect(page.getByRole('button', { name: `Edit ${name}`, exact: true })).toHaveCount(0);
@@ -189,21 +187,13 @@ test('unavailable reads show read-only demo data; failed writes are not saved; R
   const contactName = unique('offline-contact');
   await page.getByTestId('emergency-contact-name-input').fill(contactName);
   await page.getByTestId('emergency-contact-phone-input').fill('+966500000077');
-  const contactError = page.waitForEvent('dialog');
-  await page.getByTestId('save-emergency-contact').click();
-  const contactDialog = await contactError;
-  expect(contactDialog.message()).toContain('not saved');
-  await contactDialog.accept();
+  await clickExpectingSaveError(page, page.getByTestId('save-emergency-contact'));
   await expect(page.getByTestId('emergency-contact-name-input')).toHaveValue(contactName);
   await closeModal(page);
   await page.getByTestId('setting-connected-devices').click();
   await expect(page.getByText('API unavailable. Showing read-only demo data.').last()).toBeVisible();
   await expect(page.getByTestId('connected-device-safety-net')).toContainText('Lowered');
-  const netError = page.waitForEvent('dialog');
-  await page.getByTestId('raise-safety-net').click();
-  const netDialog = await netError;
-  expect(netDialog.message()).toContain('not saved');
-  await netDialog.accept();
+  await clickExpectingSaveError(page, page.getByTestId('raise-safety-net'));
   await expect(page.getByTestId('connected-device-safety-net')).toContainText('Lowered');
   await expect(page.getByText('API unavailable. Showing read-only demo data.').last()).toBeVisible();
   offline = false;

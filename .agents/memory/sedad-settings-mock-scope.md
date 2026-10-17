@@ -27,3 +27,13 @@ explicitly requires the running development services and development database.
 **How to apply:** Retain unique test-owned fixtures and cleanup. Fail before
 mutation tests when targets or prerequisites are unsafe/unavailable rather than
 silently skipping tests or accepting mock success.
+
+Release-run coordination must not lock normal application APIs or change seed
+initialization.
+
+**Why:** The release-check coordination request explicitly separates concurrent
+test runs from the existing seed-concurrency work and requires normal app use
+to remain unaffected.
+
+**How to apply:** Keep coordination inside the test-run lifecycle, separate from
+application table/seed locks, and preserve test-owned fixture cleanup.

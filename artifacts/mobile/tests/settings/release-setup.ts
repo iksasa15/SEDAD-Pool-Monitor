@@ -3,6 +3,7 @@ import {
   checkSettingsPrerequisites, settingsTargets, type Prerequisite,
 } from './release-prerequisites';
 import { openEvidenceRun, updateEvidence } from './release-evidence';
+import { acquireSettingsReleaseLock, withReleaseCheckLifetime } from './release-check-lock';
 
 async function getJSON(url: string) {
   const response = await fetch(url, { signal: AbortSignal.timeout(10_000), cache: 'no-store' });
@@ -25,6 +26,7 @@ export default async function settingsReleaseSetup(config: FullConfig) {
   );
   updateEvidence(evidence, { phase: 'preflight' });
   let database: typeof import('@workspace/db') | undefined;
+  let releaseLock: (() => Promise<void>) | undefined;
   const checks: Prerequisite[] = [
     {
       name: 'Chromium browser',
@@ -61,6 +63,17 @@ export default async function settingsReleaseSetup(config: FullConfig) {
       },
     },
     {
+      name: 'Exclusive Settings release slot',
+      remedy: 'Another Settings release check may already be running. Wait for it to finish or stop it gracefully, then rerun pnpm --filter @workspace/mobile run test:settings. If no other check is active, verify the development database connection. Do not bypass this guard or delete app records.',
+      async check() {
+        if (!database) throw new Error('Development database was not checked.');
+        releaseLock = await acquireSettingsReleaseLock(await database.pool.connect(), () => {
+          console.error('[settings-release] Exclusive database session was lost. Stopping this check; verify the development database before retrying.');
+          process.kill(process.pid, 'SIGINT');
+        });
+      },
+    },
+    {
       name: 'Development API/database match',
       remedy: 'Start/restart the existing artifacts/api-server: API Server workflow and verify SETTINGS_TEST_API_URL (or REPLIT_DEV_DOMAIN). The API and test fixtures must use the same development database and schema. Stop competing mutation tests and retry if records changed during preflight.',
       async check() {
@@ -89,10 +102,11 @@ export default async function settingsReleaseSetup(config: FullConfig) {
       },
     },
   ];
-  try {
+  return withReleaseCheckLifetime(async () => {
     await checkSettingsPrerequisites(checks, project.outputDir);
     console.log('[settings-release] Preview, API, development database/schema, and Chromium are ready. Running the existing Settings suite.');
-  } finally {
-    if (database) await database.pool.end();
-  }
+  }, async () => {
+    try { await releaseLock?.(); }
+    finally { if (database) await database.pool.end(); }
+  });
 }

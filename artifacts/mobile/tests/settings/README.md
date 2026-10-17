@@ -70,7 +70,10 @@ Before any mutation test runs, the global setup:
 3. Checks that the existing Expo development workflow serves the Settings page.
 4. Connects read-only to the development database, with bounded connection/query
    timeouts, and checks the required Settings/audit tables.
-5. Checks the existing API endpoints, compares member/contact/device IDs and
+5. Acquires a nonblocking PostgreSQL advisory lock reserved for Settings release
+   checks. A second run fails here with retry guidance, before API/database
+   snapshots or test fixture mutations.
+6. Checks the existing API endpoints, compares member/contact/device IDs and
    update timestamps with the fixture database, and verifies list/record shapes.
 
 No test fixtures are created before these checks succeed. No workflow is
@@ -145,3 +148,24 @@ pnpm --filter @workspace/mobile run test:settings:evidence
 These verify preflight diagnostic and browser attachment preservation across
 reruns, summaries, retention, interrupted-run recovery, and safe cleanup.
 They do not add or execute any app scenarios.
+
+## Overlapping release checks
+
+The exclusive release slot is held on a dedicated database session until
+Playwright global teardown, after workers finish their unique-record cleanup.
+Setup failure releases it immediately. Teardown always destroys the dedicated
+session, even if explicit unlock fails; PostgreSQL also releases session locks
+when the runner disconnects or exits. A lost lock connection cancels the running
+check rather than letting it proceed unprotected.
+
+This is only coordination between Settings release checks using the same
+development database. It does not lock application tables, normal API requests,
+or seed initialization. Do not disable the guard or delete demo/user records to
+get past a busy release slot. Wait for the active run to finish or stop it
+gracefully, then retry the normal command.
+
+Run focused overlap/error/teardown checks without services:
+
+```sh
+pnpm --filter @workspace/mobile run test:settings:lock
+```

@@ -46,3 +46,13 @@ boundary while sharing the development database with the running app.
 
 **How to apply:** Keep ownership checks before termination; do not select
 arbitrary idle sessions or reset the database to simulate a fault.
+
+Home's pool-status fallback also covers a completed response with no usable pool
+reading. Do not apply that rule to valid empty Members/Contacts collections.
+
+**Why:** The user requires Home's mock monitoring cards to remain available when
+pool data is missing, while intentionally empty family/contact lists must remain
+empty.
+
+**How to apply:** Keep missing-pool fallback selection separate from list
+fallbacks; recovery must use API readings again rather than stay on demo values.

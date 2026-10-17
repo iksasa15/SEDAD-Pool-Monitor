@@ -198,3 +198,24 @@ Every release run now tags its dedicated lock connection with a short UUID
 identity and records its PID/state in run-local `lock-session.json`. The file
 contains no connection string, credentials, API response, or user record data.
 The short identity avoids PostgreSQL's 63-byte application-name truncation.
+
+## Home fallback coverage
+
+The release suite also includes `home-fallback.spec.ts`. Each case gets a fresh
+browser context/cache and checks Safe, 28°C, Low salinity, 1.4 m, Camera Online,
+and Safety Net Lowered after HTTP 503, network failure, JSON `null`, or empty 204
+responses. It uses the current Home layout and Refresh control, not test-only UI.
+
+Recovery fetches the real API, then projects distinctive read-only response
+values inside that browser so the assertions prove Home switched away from the
+fallback. It verifies unchanged Home navigation, working Settings/Home tabs,
+and no API writes. All request interceptions are awaited/removed afterward.
+No sensors, devices, member/contact records, or alert histories are modified.
+Successful empty Members/Contacts lists retain their separate empty-list
+contract; the additional no-data fallback applies only to pool status.
+
+To run just these cases through the normal development prerequisite/lock guard:
+
+```sh
+pnpm --filter @workspace/mobile run test:settings --grep "Home fallback"
+```

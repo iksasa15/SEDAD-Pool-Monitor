@@ -228,8 +228,8 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       : [];
   const poolStatus = isPoolStatus(poolStatusQuery.data)
     ? poolStatusQuery.data
-    : poolStatusQuery.isError &&
-        isApiUnavailableError(poolStatusQuery.error)
+    : poolStatusQuery.isSuccess ||
+        (poolStatusQuery.isError && isApiUnavailableError(poolStatusQuery.error))
       ? mockPoolStatus
       : null;
   const poolDevices = Array.isArray(poolDevicesQuery.data)

@@ -56,3 +56,13 @@ empty.
 
 **How to apply:** Keep missing-pool fallback selection separate from list
 fallbacks; recovery must use API readings again rather than stay on demo values.
+
+After API data has loaded, failed refreshes must retain the last confirmed pool
+readings and device-reported Safety Net state, not replace them with demo defaults.
+
+**Why:** The user distinguishes an unavailable cold start from an outage after
+saved readings have already been shown.
+
+**How to apply:** Preserve valid cached data during HTTP/network refresh failures;
+replace it when a later API response succeeds. Keep the device state independent
+of the sensor field when verifying this behavior.

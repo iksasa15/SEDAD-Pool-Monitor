@@ -178,7 +178,7 @@ With the existing development Expo/API workflows and database running:
 pnpm --filter @workspace/mobile run test:settings:lock:integration
 ```
 
-This separate infrastructure suite is **not** added to the seven normal app
+This separate infrastructure suite is **not** added to the normal app
 scenarios. It starts a child Playwright run using the real global setup and
 test-owned member/contact/device fixtures, then terminates only its dedicated
 lock session. Termination requires the exact backend PID, random run-specific
@@ -218,4 +218,21 @@ To run just these cases through the normal development prerequisite/lock guard:
 
 ```sh
 pnpm --filter @workspace/mobile run test:settings --grep "Home fallback"
+```
+
+## Cached Home readings during refresh failures
+
+The same file also checks the reverse sequence for HTTP 503 and network loss:
+valid, distinctive API readings → failed scheduled polling (including retries)
+→ failed manual Refresh (including retries) → newer API readings. The device's
+Safety Net state deliberately differs from the sensor field to confirm that the
+last confirmed device state remains visible. A DOM observer catches transient
+empty screens or replacement with demo temperature/net values during the outage.
+Recovery changes all readings, and Settings/Home navigation keeps the new values.
+
+All projections/interceptions are confined to a fresh browser context, with no
+database writes, and removed in `finally`. Production UI/provider code is unchanged.
+
+```sh
+pnpm --filter @workspace/mobile run test:settings --grep "Home cached readings"
 ```

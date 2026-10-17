@@ -264,6 +264,16 @@ polling/manual refreshes, independent warning labels, no demo replacement, and
 new receipt text plus cleared warnings after recovery and tab navigation.
 Interceptions remain read-only and test-context scoped.
 
+The cached HTTP 503 and network-failure cases also visit History → Home and
+Settings → Home **while both monitoring endpoints are still failing**. After
+each round trip they verify the active Home tab, all saved readings, the distinct
+device-backed Safety Net state, API source labels, unchanged receipt text, and
+the complete pool/device warning text. No API writes may occur. The Home-only
+transient-render guard is stopped before deliberately leaving Home so that
+another screen's expected content is not classified as an empty Home render.
+Recovery then clears both warnings on the returned Home screen without
+navigating away. All response projections are removed in `finally`.
+
 ## Paused/offline refreshes
 
 `home-offline.spec.ts` loads distinct API readings, takes its fresh browser context

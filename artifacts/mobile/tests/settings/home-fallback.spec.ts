@@ -74,7 +74,7 @@ for (const fault of ['HTTP 503', 'network failure', 'null data', 'empty 204', 'i
 }
 
 for (const fault of ['HTTP 503', 'network failure'] as const) {
-  test(`Home cached readings: ${fault} during polling and Refresh preserves API data until recovery`, async ({ page }) => {
+  test(`Home cached readings: ${fault} during polling, Refresh and tab changes preserves API data until recovery`, async ({ page }) => {
     const initialPool: PoolStatus = {
       ...recoveredPool,
       // The saved device reports Raised independently of this sensor field.
@@ -185,6 +185,33 @@ for (const fault of ['HTTP 503', 'network failure'] as const) {
         await guard.dispose();
       }
 
+      await expect(page).toHaveURL(homeURL);
+      const savedPoolWarning = await page.getByTestId('pool-refresh-notice').innerText();
+      const savedDeviceWarning = await page.getByTestId('device-refresh-notice').innerText();
+      // Stop the Home-only transient-render guard before deliberately leaving
+      // Home. Both endpoints remain faulted throughout these tab round trips.
+      for (const tab of ['History', 'Settings'] as const) {
+        await page.getByRole('tab', { name: tab, exact: true }).click();
+        await expect(page).toHaveURL(new RegExp(`/${tab.toLowerCase()}/?$`));
+        await expect(page.getByText(tab === 'History'
+          ? 'Family pool · Recent events' : 'Family pool · Account and preferences', { exact: true }).last()).toBeVisible();
+        await page.getByRole('tab', { name: 'Home', exact: true }).click();
+        await expect(page).toHaveURL(/\/(?:\(tabs\)\/?)?$/);
+        await expectReadings(page, initialPool, 'Raised');
+        await expectApiSource(page, initialPool.status);
+        await expect(page.getByTestId('pool-receipt-time')).toHaveText(receiptBeforeOutage);
+        // Once Home is visible, require notices to exist immediately rather
+        // than waiting for another failed retry to recreate a cleared warning.
+        expect(await page.getByTestId('pool-refresh-notice').count()).toBe(1);
+        expect(await page.getByTestId('device-refresh-notice').count()).toBe(1);
+        await expect(page.getByTestId('pool-refresh-notice')).toBeVisible();
+        await expect(page.getByTestId('pool-refresh-notice')).toHaveText(savedPoolWarning, { useInnerText: true });
+        await expect(page.getByTestId('device-refresh-notice')).toBeVisible();
+        await expect(page.getByTestId('device-refresh-notice')).toHaveText(savedDeviceWarning, { useInnerText: true });
+        expect(writes).toEqual([]);
+      }
+      // Expo may canonicalize the initial /(tabs) alias after tab navigation.
+      const restoredHomeURL = page.url();
       phase = 'recovered';
       await page.getByTestId('refresh-pool-status').last().click();
       await expectReadings(page, newerPool, 'Lowered');
@@ -193,7 +220,7 @@ for (const fault of ['HTTP 503', 'network failure'] as const) {
       await expect(page.getByTestId('device-refresh-notice')).toHaveCount(0);
       await expect(page.getByTestId('pool-receipt-time')).not.toHaveText(receiptBeforeOutage);
       await expect(page.getByTestId('pool-receipt-time')).not.toContainText(newerPool.updatedAt);
-      await expect(page).toHaveURL(homeURL);
+      await expect(page).toHaveURL(restoredHomeURL);
       await page.getByRole('tab', { name: 'Settings', exact: true }).click();
       await expect(page.getByText('Settings', { exact: true }).first()).toBeVisible();
       await page.getByRole('tab', { name: 'Home', exact: true }).click();

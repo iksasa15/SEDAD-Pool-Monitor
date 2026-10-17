@@ -14,6 +14,7 @@ import { AppScreen } from '@/components/AppScreen';
 import { MeasurementCard } from '@/components/MeasurementCard';
 import { PoolScene } from '@/components/PoolScene';
 import { PoolImageViewer } from '@/components/PoolImageViewer';
+import { PoolDataNotice } from '@/components/PoolDataNotice';
 import { SafetyNetControlModal } from '@/components/SafetyNetControlModal';
 import { useAppData } from '@/context/AppContext';
 import { sedad, spacing } from '@/constants/colors';
@@ -29,11 +30,13 @@ function getTimeGreeting(date = new Date()) {
 export function HomeScreen() {
   const {
     poolStatus,
+    poolDataSource,
     poolLoading,
     poolError,
     refreshPoolStatus,
     triggerEmergencyAlert,
     safetyNetDeviceStatus,
+    safetyNetUsingMock,
     raiseSafetyNet,
     lowerSafetyNet,
   } = useAppData();
@@ -150,6 +153,7 @@ export function HomeScreen() {
 
         <PoolScene
           status={poolStatus.status}
+          dataLabel={poolDataSource === 'api' ? 'API' : 'DEMO'}
           onExpand={() => setPoolViewerOpen(true)}
           style={styles.poolScene}
         />
@@ -170,9 +174,12 @@ export function HomeScreen() {
               </View>
             </View>
           </View>
-          <Text style={styles.statusCopy}>{poolStatus.message}</Text>
+          {poolDataSource === 'api' ? <Text style={styles.statusCopy}>{poolStatus.message}</Text> : null}
+          <PoolDataNotice source={poolDataSource} safetyNetUsingMock={safetyNetUsingMock} />
           <View style={styles.updateRow}>
-            <Text style={styles.updated}>Updated {updated ?? poolStatus.updatedAt}</Text>
+            <Text style={styles.updated}>
+              {poolDataSource === 'api' ? `Updated ${updated ?? poolStatus.updatedAt}` : 'Sample readings'}
+            </Text>
             <Pressable
               accessibilityRole="button"
               onPress={refresh}
@@ -238,6 +245,7 @@ export function HomeScreen() {
       {poolViewerOpen ? (
         <PoolImageViewer
           status={poolStatus.status}
+          dataLabel={poolDataSource === 'api' ? 'API' : 'DEMO'}
           onClose={() => setPoolViewerOpen(false)}
         />
       ) : null}

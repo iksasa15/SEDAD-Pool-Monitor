@@ -129,8 +129,11 @@ function isAlert(value: unknown): value is Alert {
   );
 }
 
+export type PoolDataSource = 'api' | 'demo-unavailable' | 'demo-no-data' | 'none';
+
 type AppContextValue = {
   poolStatus: PoolStatus | null;
+  poolDataSource: PoolDataSource;
   poolLoading: boolean;
   poolError: boolean;
   poolDevices: PoolDevice[];
@@ -151,6 +154,7 @@ type AppContextValue = {
   notificationBanner: InAppNotification | null;
   twoStep: boolean;
   safetyNetDeviceStatus: SafetyNetDeviceStatus;
+  safetyNetUsingMock: boolean;
   responded: boolean;
   refreshPoolStatus: () => Promise<boolean>;
   refreshAlerts: () => Promise<boolean>;
@@ -226,12 +230,18 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     : alertsQuery.isError && isApiUnavailableError(alertsQuery.error)
       ? mockAlertHistory
       : [];
-  const poolStatus = isPoolStatus(poolStatusQuery.data)
-    ? poolStatusQuery.data
-    : poolStatusQuery.isSuccess ||
-        (poolStatusQuery.isError && isApiUnavailableError(poolStatusQuery.error))
-      ? mockPoolStatus
-      : null;
+  const apiPoolStatus = isPoolStatus(poolStatusQuery.data) ? poolStatusQuery.data : null;
+  const poolDataSource: PoolDataSource = apiPoolStatus
+    ? 'api'
+    : poolStatusQuery.isSuccess
+      ? 'demo-no-data'
+      : poolStatusQuery.isError && isApiUnavailableError(poolStatusQuery.error)
+        ? 'demo-unavailable'
+        : 'none';
+  const poolStatus = apiPoolStatus ??
+    (poolDataSource === 'demo-no-data' || poolDataSource === 'demo-unavailable' ? mockPoolStatus : null);
+  const poolDevicesUsingMock = !Array.isArray(poolDevicesQuery.data) &&
+    poolDevicesQuery.isError && isApiUnavailableError(poolDevicesQuery.error);
   const poolDevices = Array.isArray(poolDevicesQuery.data)
     ? poolDevicesQuery.data
     : poolDevicesQuery.isError &&
@@ -278,6 +288,8 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     deviceSafetyNetStatus ??
     poolStatus?.sensorReading.safetyNetStatus ??
     alertBasedSafetyNetStatus;
+  const safetyNetUsingMock = manualSafetyNetStatus === null &&
+    deviceSafetyNetStatus != null && poolDevicesUsingMock;
 
   useEffect(() => {
     let active = true;
@@ -585,13 +597,13 @@ export function AppDataProvider({ children }: PropsWithChildren) {
   const value = useMemo(
     () => ({
       poolStatus,
+      poolDataSource,
       poolLoading: poolStatusQuery.isLoading,
       poolError: poolStatusQuery.isError,
       poolDevices,
       poolDevicesLoading: poolDevicesQuery.isLoading,
       poolDevicesError: poolDevicesQuery.isError,
-      poolDevicesUsingMock: !Array.isArray(poolDevicesQuery.data) &&
-        poolDevicesQuery.isError && isApiUnavailableError(poolDevicesQuery.error),
+      poolDevicesUsingMock,
       poolDevicesSaving: updatePoolDeviceMutation.isPending || manualSafetyNetMutation.isPending,
       safetyNetActivity: safetyNetActivityQuery.data ?? [],
       safetyNetActivityLoading: safetyNetActivityQuery.isLoading,
@@ -606,6 +618,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       notificationBanner,
       twoStep,
       safetyNetDeviceStatus,
+      safetyNetUsingMock,
       responded: currentAlert?.status === 'Responded',
       refreshPoolStatus,
       refreshAlerts,
@@ -621,6 +634,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     }),
     [
       poolStatus,
+      poolDataSource,
       poolStatusQuery.isLoading,
       poolStatusQuery.isError,
       poolDevices,
@@ -628,6 +642,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       poolDevicesQuery.isError,
       poolDevicesQuery.data,
       poolDevicesQuery.error,
+      poolDevicesUsingMock,
       updatePoolDeviceMutation.isPending,
       manualSafetyNetMutation.isPending,
       safetyNetActivityQuery.data,
@@ -643,6 +658,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       notificationBanner,
       twoStep,
       safetyNetDeviceStatus,
+      safetyNetUsingMock,
       refreshPoolStatus,
       refreshAlerts,
       refreshPoolDevices,

@@ -4,9 +4,11 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { radius, sedad, spacing } from '@/constants/colors';
 
 type PoolStatus = 'Safe' | 'Warning' | 'Danger';
+export type PoolSceneDataLabel = 'LIVE' | 'API' | 'DEMO';
 
 type PoolSceneProps = {
   status?: PoolStatus;
+  dataLabel?: PoolSceneDataLabel;
   onExpand?: () => void;
   showExpand?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -14,6 +16,7 @@ type PoolSceneProps = {
 
 export function PoolScene({
   status = 'Safe',
+  dataLabel = 'LIVE',
   onExpand,
   showExpand = true,
   style,
@@ -76,7 +79,7 @@ export function PoolScene({
       <View style={styles.top}>
         <View style={styles.livePill}>
           <View style={styles.liveDot} />
-          <Text style={styles.liveText}>LIVE · {status.toUpperCase()}</Text>
+          <Text style={styles.liveText}>{dataLabel} · {status.toUpperCase()}</Text>
         </View>
         {showExpand ? (
           <View pointerEvents="none" style={styles.expand}>

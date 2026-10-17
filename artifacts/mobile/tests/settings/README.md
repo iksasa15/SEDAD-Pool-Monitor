@@ -231,8 +231,22 @@ empty screens or replacement with demo temperature/net values during the outage.
 Recovery changes all readings, and Settings/Home navigation keeps the new values.
 
 All projections/interceptions are confined to a fresh browser context, with no
-database writes, and removed in `finally`. Production UI/provider code is unchanged.
+database writes, and removed in `finally`.
 
 ```sh
 pnpm --filter @workspace/mobile run test:settings --grep "Home cached readings"
 ```
+
+## Home data-source indication
+
+Home explicitly identifies demo fallback as either API unavailable or no usable
+API data (null, empty 204, or an invalid sensor-reading shape). Tests check the
+safety disclaimer, polite accessibility announcement, sample timestamp text,
+and DEMO camera pill (including the full-screen viewer). A successful recovery
+removes the demo notice and uses the API pill; cached API readings during a failed
+refresh remain identified as API-backed, not demo or live hardware data.
+
+A separate read-only case verifies the partial fallback: valid pool API readings
+with an unavailable device API identify only the Safety Net status as demo, retain
+the actual API pool message, and clear the notice when device data recovers.
+No real hardware integration is involved.

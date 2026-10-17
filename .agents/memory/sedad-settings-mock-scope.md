@@ -66,3 +66,14 @@ saved readings have already been shown.
 **How to apply:** Preserve valid cached data during HTTP/network refresh failures;
 replace it when a later API response succeeds. Keep the device state independent
 of the sensor field when verifying this behavior.
+
+API-backed describes the data source, not a connection to live hardware. Demo
+fallback must not imply that a real pool has been verified safe.
+
+**Why:** The user requires a clear distinction between API data and sample
+fallback while Raspberry Pi hardware remains disconnected.
+
+**How to apply:** Use source-specific labels rather than calling API/mock data
+live. Identify unavailable versus unusable API data, disclose unverified safety
+for demo pool readings, and identify a device-only demo value separately from
+otherwise API-backed pool readings.

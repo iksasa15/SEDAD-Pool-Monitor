@@ -15,20 +15,21 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PoolScene } from '@/components/PoolScene';
+import { PoolScene, type PoolSceneDataLabel } from '@/components/PoolScene';
 import { sedad, spacing } from '@/constants/colors';
 
 type PoolStatus = 'Safe' | 'Warning' | 'Danger';
 
 type PoolImageViewerProps = {
   status: PoolStatus;
+  dataLabel?: PoolSceneDataLabel;
   onClose: () => void;
 };
 
 const MAX_ZOOM = 4;
 const HOME_SCENE_HEIGHT = 270;
 
-export function PoolImageViewer({ status, onClose }: PoolImageViewerProps) {
+export function PoolImageViewer({ status, dataLabel, onClose }: PoolImageViewerProps) {
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const scale = useSharedValue(1);
@@ -93,6 +94,7 @@ export function PoolImageViewer({ status, onClose }: PoolImageViewerProps) {
             >
               <PoolScene
                 status={status}
+                dataLabel={dataLabel}
                 showExpand={false}
                 style={styles.scene}
               />

@@ -47,7 +47,13 @@ async function expectReadings(
   await expect(page.getByText('Loading pool status…', { exact: true })).toHaveCount(0);
 }
 
-for (const fault of ['HTTP 503', 'network failure', 'null data', 'empty 204'] as const) {
+async function expectApiSource(page: Page, status: PoolStatus['status']) {
+  await expect(page.getByTestId('pool-data-notice')).toHaveCount(0);
+  await expect(page.getByText(`API · ${status.toUpperCase()}`, { exact: true }).last()).toBeVisible();
+  await expect(page.getByText('Sample readings', { exact: true })).toHaveCount(0);
+}
+
+for (const fault of ['HTTP 503', 'network failure', 'null data', 'empty 204', 'invalid reading'] as const) {
   test(`Home fallback: ${fault} keeps all mock readings; Refresh recovers API data`, async ({ page }) => {
     let recovering = false;
     const writes: string[] = [];
@@ -64,6 +70,7 @@ for (const fault of ['HTTP 503', 'network failure', 'null data', 'empty 204'] as
         else if (fault === 'HTTP 503') await route.fulfill({ status: 503, json: { error: 'Intentional Home test outage' } });
         else if (!isStatus) await route.fulfill({ json: [] });
         else if (fault === 'empty 204') await route.fulfill({ status: 204, body: '' });
+        else if (fault === 'invalid reading') await route.fulfill({ json: { ...recoveredPool, sensorReading: {} } });
         else await route.fulfill({ json: null });
         return;
       }
@@ -81,16 +88,34 @@ for (const fault of ['HTTP 503', 'network failure', 'null data', 'empty 204'] as
     try {
       await page.goto('/(tabs)');
       await expectReadings(page);
+      const notice = page.getByTestId('pool-data-notice');
+      await expect(notice).toBeVisible();
+      await expect(notice).toHaveAttribute('aria-live', 'polite');
+      await expect(notice).toContainText(fault === 'HTTP 503' || fault === 'network failure'
+        ? 'Demo readings · API unavailable' : 'Demo readings · No usable API data');
+      await expect(notice).toContainText('Pool safety is not verified.');
+      await expect(page.getByText('Sample readings', { exact: true })).toBeVisible();
+      await expect(page.getByText('DEMO · SAFE', { exact: true })).toBeVisible();
+      await expect(page.getByText('LIVE · SAFE', { exact: true })).toHaveCount(0);
+      await expect(page.getByText('All is calm. Enjoy your time together.', { exact: true })).toHaveCount(0);
+      if (fault === 'HTTP 503') {
+        await page.getByTestId('camera-expand').click();
+        await expect(page.getByTestId('pool-image-viewer').getByText('DEMO · SAFE', { exact: true })).toBeVisible();
+        await page.getByTestId('pool-image-close').click();
+        await expect(page.getByTestId('pool-image-viewer')).toHaveCount(0);
+      }
       const homeURL = page.url();
       recovering = true;
       await page.getByTestId('refresh-pool-status').last().click();
       await expectReadings(page, recoveredPool);
+      await expectApiSource(page, recoveredPool.status);
       await expect(page).toHaveURL(homeURL);
       // Normal tab navigation still works after recovery.
       await page.getByRole('tab', { name: 'Settings', exact: true }).click();
       await expect(page.getByText('Settings', { exact: true }).first()).toBeVisible();
       await page.getByRole('tab', { name: 'Home', exact: true }).click();
       await expectReadings(page, recoveredPool);
+      await expectApiSource(page, recoveredPool.status);
       expect(writes).toEqual([]);
     } finally {
       await page.unrouteAll({ behavior: 'wait' });
@@ -149,6 +174,7 @@ for (const fault of ['HTTP 503', 'network failure'] as const) {
     try {
       await page.goto('/(tabs)');
       await expectReadings(page, initialPool, 'Raised');
+      await expectApiSource(page, initialPool.status);
       const homeURL = page.url();
       // Catch transient empty/demo renders as well as the final stale state.
       const guard = await page.evaluateHandle(() => {
@@ -175,6 +201,7 @@ for (const fault of ['HTTP 503', 'network failure'] as const) {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
         await settle();
         await expectReadings(page, initialPool, 'Raised');
+        await expectApiSource(page, initialPool.status);
 
         completed = { status: 0, devices: 0 };
         await page.getByTestId('refresh-pool-status').last().click();
@@ -185,6 +212,7 @@ for (const fault of ['HTTP 503', 'network failure'] as const) {
           .toBeGreaterThanOrEqual(4);
         await settle();
         await expectReadings(page, initialPool, 'Raised');
+        await expectApiSource(page, initialPool.status);
         expect(await guard.evaluate((state) => state.stop())).toEqual([]);
       } finally {
         await guard.evaluate((state) => state.stop());
@@ -194,14 +222,63 @@ for (const fault of ['HTTP 503', 'network failure'] as const) {
       phase = 'recovered';
       await page.getByTestId('refresh-pool-status').last().click();
       await expectReadings(page, newerPool, 'Lowered');
+      await expectApiSource(page, newerPool.status);
       await expect(page).toHaveURL(homeURL);
       await page.getByRole('tab', { name: 'Settings', exact: true }).click();
       await expect(page.getByText('Settings', { exact: true }).first()).toBeVisible();
       await page.getByRole('tab', { name: 'Home', exact: true }).click();
       await expectReadings(page, newerPool, 'Lowered');
+      await expectApiSource(page, newerPool.status);
       expect(writes).toEqual([]);
     } finally {
       await page.unrouteAll({ behavior: 'wait' });
     }
   });
 }
+
+test('Home source: identifies demo Safety Net status while pool readings are API-backed', async ({ page }) => {
+  let recovered = false;
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method()) &&
+        new URL(request.url()).pathname.startsWith('/api/')) writes.push(request.method());
+  });
+  await page.route('**/api/pool/status', async (route) => {
+    if (route.request().method() !== 'GET') { await route.continue(); return; }
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    await route.fulfill({ response, json: { ...await response.json(), ...recoveredPool } });
+  });
+  await page.route('**/api/pool/devices', async (route) => {
+    if (route.request().method() !== 'GET') { await route.continue(); return; }
+    if (!recovered) {
+      await route.fulfill({ status: 503, json: { error: 'Intentional device-only outage' } });
+      return;
+    }
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    const data = await response.json();
+    await route.fulfill({ response, json: [
+      ...data.filter((device: { type: string }) => device.type !== 'Safety Net'),
+      { id: 'home-source-readonly-net', name: 'Safety Net', type: 'Safety Net', status: 'Raised', lastSeen: 'API response' },
+    ] });
+  });
+  await page.route('**/api/alerts', (route) => route.fulfill({ json: [] }));
+  try {
+    await page.goto('/(tabs)');
+    const notice = page.getByTestId('pool-data-notice');
+    await expect(notice).toContainText('Safety Net demo · Device API unavailable');
+    await expect(notice).toContainText('Sample Safety Net status, not live device data.');
+    await expectReadings(page, recoveredPool, 'Lowered');
+    await expect(page.getByText('API · WARNING', { exact: true })).toBeVisible();
+    // Preserve the actual API pool message when only the device value is demo.
+    await expect(page.getByText(recoveredPool.message, { exact: true })).toBeVisible();
+    recovered = true;
+    await page.getByTestId('refresh-pool-status').click();
+    await expectReadings(page, recoveredPool, 'Raised');
+    await expectApiSource(page, recoveredPool.status);
+    expect(writes).toEqual([]);
+  } finally {
+    await page.unrouteAll({ behavior: 'wait' });
+  }
+});

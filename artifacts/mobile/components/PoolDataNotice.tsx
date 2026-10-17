@@ -1,13 +1,17 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { PoolDataSource } from '@/context/AppContext';
+import type { ApiQueryFreshness } from '@/hooks/use-api-query-freshness';
+import { formatApiReceipt } from '@/utils/formatApiReceipt';
 import { sedad } from '@/constants/colors';
 
 type Props = {
   source: PoolDataSource;
   safetyNetUsingMock: boolean;
+  poolFreshness: ApiQueryFreshness;
+  deviceFreshness: ApiQueryFreshness;
 };
 
-export function PoolDataNotice({ source, safetyNetUsingMock }: Props) {
+export function PoolDataNotice({ source, safetyNetUsingMock, poolFreshness, deviceFreshness }: Props) {
   const title = source === 'demo-unavailable'
     ? 'Demo readings · API unavailable'
     : source === 'demo-no-data'
@@ -15,18 +19,38 @@ export function PoolDataNotice({ source, safetyNetUsingMock }: Props) {
       : safetyNetUsingMock
         ? 'Safety Net demo · Device API unavailable'
         : null;
-  if (!title) return null;
-
   const description = source === 'api'
     ? 'Sample Safety Net status, not live device data.'
     : 'Sample values. Pool safety is not verified.';
 
   return (
+    <>
+      {title ? <Notice testID="pool-data-notice" title={title} description={description} /> : null}
+      {source === 'api' && poolFreshness.refreshFailed ? (
+        <Notice
+          testID="pool-refresh-notice"
+          title="Saved pool readings · Refresh failed"
+          description={`${formatApiReceipt(poolFreshness.lastReceivedAt)}. Values may be out of date.`}
+        />
+      ) : null}
+      {!safetyNetUsingMock && deviceFreshness.refreshFailed ? (
+        <Notice
+          testID="device-refresh-notice"
+          title="Saved device data · Refresh failed"
+          description={`${formatApiReceipt(deviceFreshness.lastReceivedAt)}. Safety Net status may be out of date.`}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function Notice({ testID, title, description }: { testID: string; title: string; description: string }) {
+  return (
     <View
       accessible
       accessibilityLiveRegion="polite"
       accessibilityLabel={`${title}. ${description}`}
-      testID="pool-data-notice"
+      testID={testID}
     >
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.description}>{description}</Text>

@@ -19,6 +19,7 @@ import { SafetyNetControlModal } from '@/components/SafetyNetControlModal';
 import { useAppData } from '@/context/AppContext';
 import { sedad, spacing } from '@/constants/colors';
 import { showSaveError } from '@/utils/showSaveError';
+import { formatApiReceipt } from '@/utils/formatApiReceipt';
 
 function getTimeGreeting(date = new Date()) {
   const hour = date.getHours();
@@ -31,6 +32,8 @@ export function HomeScreen() {
   const {
     poolStatus,
     poolDataSource,
+    poolFreshness,
+    deviceFreshness,
     poolLoading,
     poolError,
     refreshPoolStatus,
@@ -41,7 +44,6 @@ export function HomeScreen() {
     lowerSafetyNet,
   } = useAppData();
   const [greeting, setGreeting] = useState(() => getTimeGreeting());
-  const [updated, setUpdated] = useState<string | null>(null);
   const [poolViewerOpen, setPoolViewerOpen] = useState(false);
   const [safetyNetControlsOpen, setSafetyNetControlsOpen] = useState(false);
 
@@ -59,7 +61,7 @@ export function HomeScreen() {
   }, []);
 
   const refresh = async () => {
-    if (await refreshPoolStatus()) setUpdated('just now');
+    await refreshPoolStatus();
   };
 
   const openEmergency = async () => {
@@ -175,10 +177,15 @@ export function HomeScreen() {
             </View>
           </View>
           {poolDataSource === 'api' ? <Text style={styles.statusCopy}>{poolStatus.message}</Text> : null}
-          <PoolDataNotice source={poolDataSource} safetyNetUsingMock={safetyNetUsingMock} />
+          <PoolDataNotice
+            source={poolDataSource}
+            safetyNetUsingMock={safetyNetUsingMock}
+            poolFreshness={poolFreshness}
+            deviceFreshness={deviceFreshness}
+          />
           <View style={styles.updateRow}>
-            <Text style={styles.updated}>
-              {poolDataSource === 'api' ? `Updated ${updated ?? poolStatus.updatedAt}` : 'Sample readings'}
+            <Text style={styles.updated} testID="pool-receipt-time">
+              {poolDataSource === 'api' ? formatApiReceipt(poolFreshness.lastReceivedAt) : 'Sample readings'}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -421,6 +428,8 @@ const styles = StyleSheet.create({
   updated: {
     color: sedad.ink,
     fontSize: 10,
+    flex: 1,
+    paddingRight: spacing[1],
   },
   refreshButton: {
     flexDirection: 'row',

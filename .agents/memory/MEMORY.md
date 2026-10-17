@@ -3,3 +3,4 @@
 - [Native test isolation](native-test-isolation.md) — prevent cache-timer leaks, await UI recovery, and avoid the experimental RNTL text-validator crash.
 - [Release evidence lifecycle](release-evidence-lifecycle.md) — collection hooks do not prove tests started; failures before page creation may have no screenshot.
 - [Browser alert testing](browser-alert-testing.md) — handle web dialogs concurrently with the click that opens them to avoid intermittent test deadlocks.
+- [API reading freshness](api-reading-freshness.md) — distinguish source from age; optimistic cache edits and rollback are not successful monitoring receipts.

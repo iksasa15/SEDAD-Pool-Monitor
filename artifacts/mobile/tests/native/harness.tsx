@@ -73,7 +73,12 @@ export function mountPoolNotice() {
   let current!: ReturnType<typeof useAppData>;
   function Probe() {
     current = useAppData();
-    return <PoolDataNotice source={current.poolDataSource} safetyNetUsingMock={current.safetyNetUsingMock} />;
+    return <PoolDataNotice
+      source={current.poolDataSource}
+      safetyNetUsingMock={current.safetyNetUsingMock}
+      poolFreshness={current.poolFreshness}
+      deviceFreshness={current.deviceFreshness}
+    />;
   }
   const view = render(
     <QueryClientProvider client={client}>

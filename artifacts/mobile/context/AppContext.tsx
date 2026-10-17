@@ -12,6 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAudioPlayer } from 'expo-audio';
 import * as Haptics from 'expo-haptics';
 import { useQueryClient } from '@tanstack/react-query';
+import { useApiQueryFreshness, type ApiQueryFreshness } from '@/hooks/use-api-query-freshness';
 import {
   getGetAlertHistoryQueryKey,
   getGetNotificationPreferencesQueryKey,
@@ -58,6 +59,8 @@ const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   waterConditionAlerts: true,
 };
 const MOCK_QUERY_REFRESH_MS = 15_000;
+const POOL_STATUS_KEY = getGetPoolStatusQueryKey();
+const POOL_DEVICES_KEY = getGetPoolDevicesQueryKey();
 const queryRetryDelay = (attemptIndex: number) =>
   Math.min(1_000 * 2 ** attemptIndex, 5_000);
 
@@ -134,6 +137,8 @@ export type PoolDataSource = 'api' | 'demo-unavailable' | 'demo-no-data' | 'none
 type AppContextValue = {
   poolStatus: PoolStatus | null;
   poolDataSource: PoolDataSource;
+  poolFreshness: ApiQueryFreshness;
+  deviceFreshness: ApiQueryFreshness;
   poolLoading: boolean;
   poolError: boolean;
   poolDevices: PoolDevice[];
@@ -220,6 +225,8 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     },
   });
   const manualSafetyNetMutation = useApplySafetyNetAction();
+  const poolFreshness = useApiQueryFreshness(POOL_STATUS_KEY, isPoolStatus);
+  const deviceFreshness = useApiQueryFreshness(POOL_DEVICES_KEY, Array.isArray);
   const updateAlertMutation = useUpdateAlert();
   const createTestAlertMutation = useCreateTestAlert();
   const updatePoolDeviceMutation = useUpdatePoolDevice();
@@ -598,6 +605,8 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     () => ({
       poolStatus,
       poolDataSource,
+      poolFreshness,
+      deviceFreshness,
       poolLoading: poolStatusQuery.isLoading,
       poolError: poolStatusQuery.isError,
       poolDevices,
@@ -635,6 +644,8 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     [
       poolStatus,
       poolDataSource,
+      poolFreshness,
+      deviceFreshness,
       poolStatusQuery.isLoading,
       poolStatusQuery.isError,
       poolDevices,

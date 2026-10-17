@@ -1,6 +1,8 @@
 import { Platform, StyleSheet } from 'react-native';
 import { act, cleanup, waitFor } from '@testing-library/react-native';
 import type { PoolStatus } from '@workspace/api-client-react';
+import { getGetPoolDevicesQueryKey, getGetPoolStatusQueryKey } from '@workspace/api-client-react';
+import { formatApiReceipt } from '@/utils/formatApiReceipt';
 import { mockPoolStatus } from '@/data/mock-data';
 import { installTransport, mountPoolNotice, net } from './harness';
 
@@ -51,6 +53,7 @@ function expectNotice(view: Mounted, title: string, description: string) {
 }
 
 function expectNoNotice(view: Mounted) {
+  // Demo provenance is independent of saved-reading freshness warnings.
   expect(view.queryByTestId('pool-data-notice')).toBeNull();
   for (const title of [unavailableTitle, noDataTitle, deviceTitle])
     expect(view.queryByText(title)).toBeNull();
@@ -171,8 +174,14 @@ describe.each(['ios', 'android'] as const)('%s native pool data-source warning',
     await waitFor(() => {
       expect(view.current().poolDataSource).toBe('api');
       expect(view.current().safetyNetDeviceStatus).toBe('Raised');
+      expect(view.current().poolFreshness.lastReceivedAt).not.toBeNull();
+      expect(view.current().deviceFreshness.lastReceivedAt).not.toBeNull();
       expectNoNotice(view);
     });
+    const received = view.current().poolFreshness.lastReceivedAt;
+    const deviceReceived = view.current().deviceFreshness.lastReceivedAt;
+    expect(received).toBe(view.client.getQueryState(getGetPoolStatusQueryKey())?.dataUpdatedAt);
+    expect(deviceReceived).toBe(view.client.getQueryState(getGetPoolDevicesQueryKey())?.dataUpdatedAt);
     api.overrides.set('GET /api/pool/status', () => { throw unavailable(); });
     api.overrides.set('GET /api/pool/devices', () => { throw new TypeError('Native transport failed'); });
     let refreshed: boolean | undefined;
@@ -186,7 +195,66 @@ describe.each(['ios', 'android'] as const)('%s native pool data-source warning',
       expect(view.current().safetyNetDeviceStatus).toBe('Raised');
       expect(view.current().safetyNetUsingMock).toBe(false);
       expectNoNotice(view);
+      expect(view.current().poolFreshness).toEqual({ lastReceivedAt: received, refreshFailed: true });
+      expect(view.current().deviceFreshness).toEqual({ lastReceivedAt: deviceReceived, refreshFailed: true });
+      expect(view.getByTestId('pool-refresh-notice').props.accessibilityLabel)
+        .toContain(`${formatApiReceipt(received)}. Values may be out of date.`);
+      expect(view.getByTestId('device-refresh-notice').props.accessibilityLabel)
+        .toContain(`${formatApiReceipt(deviceReceived)}. Safety Net status may be out of date.`);
     }, { timeout: 10_000 });
+    // An optimistic write/rollback is a manual cache action, not an API fetch.
+    act(() => {
+      view.client.setQueryData(getGetPoolDevicesQueryKey(), [{ ...net, status: 'Raised' }]);
+    });
+    expect(view.client.getQueryState(getGetPoolDevicesQueryKey())?.dataUpdatedAt).toBeGreaterThan(deviceReceived!);
+    expect(view.current().deviceFreshness).toEqual({ lastReceivedAt: deviceReceived, refreshFailed: true });
+    api.overrides.clear();
+    await act(async () => { expect(await view.current().refreshPoolStatus()).toBe(true); });
+    await waitFor(() => {
+      expect(view.current().poolFreshness.refreshFailed).toBe(false);
+      expect(view.current().deviceFreshness.refreshFailed).toBe(false);
+      expect(view.current().poolFreshness.lastReceivedAt).toBeGreaterThan(received!);
+      expect(view.current().deviceFreshness.lastReceivedAt).toBeGreaterThan(deviceReceived!);
+      expect(view.queryByTestId('pool-refresh-notice')).toBeNull();
+      expect(view.queryByTestId('device-refresh-notice')).toBeNull();
+    });
+    expect(api.calls.every((call) => call.method === 'GET')).toBe(true);
+  });
+
+  test.each(['pool', 'devices'] as const)('identifies only the failed %s refresh and clears it on recovery', async (target) => {
+    const api = installTransport('Raised');
+    api.responses.set('GET /api/pool/status', apiPool);
+    mounted = mountPoolNotice();
+    const view = mounted;
+    await waitFor(() => {
+      expect(view.current().poolFreshness.lastReceivedAt).not.toBeNull();
+      expect(view.current().deviceFreshness.lastReceivedAt).not.toBeNull();
+    });
+    const before = target === 'pool' ? view.current().poolFreshness : view.current().deviceFreshness;
+    api.overrides.set(`GET /api/pool/${target === 'pool' ? 'status' : 'devices'}`, () => { throw unavailable(); });
+    let refreshed: boolean | undefined;
+    act(() => { void view.current().refreshPoolStatus().then((result) => { refreshed = result; }); });
+    await waitFor(() => {
+      expect(refreshed).toBe(false);
+      expect(view.current().poolDataSource).toBe('api');
+      expect(view.current().poolFreshness.refreshFailed).toBe(target === 'pool');
+      expect(view.current().deviceFreshness.refreshFailed).toBe(target === 'devices');
+      const failed = target === 'pool' ? view.current().poolFreshness : view.current().deviceFreshness;
+      expect(failed.lastReceivedAt).toBe(before.lastReceivedAt);
+      const warning = view.getByTestId(target === 'pool' ? 'pool-refresh-notice' : 'device-refresh-notice');
+      expect(warning.props.accessibilityLiveRegion).toBe('polite');
+      expect(warning.props.accessibilityLabel).toContain(formatApiReceipt(before.lastReceivedAt));
+      expect(view.queryByTestId(target === 'pool' ? 'device-refresh-notice' : 'pool-refresh-notice')).toBeNull();
+      expectNoNotice(view);
+    }, { timeout: 10_000 });
+    api.overrides.clear();
+    await act(async () => { await view.current().refreshPoolStatus(); });
+    await waitFor(() => {
+      expect(view.current().poolFreshness.refreshFailed).toBe(false);
+      expect(view.current().deviceFreshness.refreshFailed).toBe(false);
+      expect(view.queryByTestId('pool-refresh-notice')).toBeNull();
+      expect(view.queryByTestId('device-refresh-notice')).toBeNull();
+    });
     expect(api.calls.every((call) => call.method === 'GET')).toBe(true);
   });
 });

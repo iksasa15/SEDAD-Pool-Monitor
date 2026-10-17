@@ -57,6 +57,13 @@ provider's real retry policy; no production retry setting is weakened. Cleanup
 unmounts the renderer, clears its isolated client, then clears/restores timers.
 Settings tests keep their existing behavior and assertions.
 
+The shared freshness hook is also exercised with real query-cache events:
+successful fetch metadata establishes pool/device receipt times independently;
+failures retain those times and display saved-reading warnings without demo
+labels. A manual cache edit cannot advance a receipt or clear the failed-refresh
+state. Pool-only/device-only warning cases verify independent recovery on both
+platform branches. No monitoring values or production persistence rules change.
+
 ### What these accessibility checks do not prove
 
 React Native's `accessibilityLiveRegion` is an **Android** API. Keeping a polite

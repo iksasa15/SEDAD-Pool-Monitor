@@ -250,3 +250,16 @@ A separate read-only case verifies the partial fallback: valid pool API readings
 with an unavailable device API identify only the Safety Net status as demo, retain
 the actual API pool message, and clear the notice when device data recovers.
 No real hardware integration is involved.
+
+## Saved-reading freshness
+
+Source and freshness are separate: a failed refresh keeps cached readings labeled
+API-backed, with separate saved-pool and saved-device warnings. Their receipt
+times come from successful usable query fetches, not the sample `updatedAt` field,
+a button click, an optimistic cache edit, or a rollback. These are client receipt
+times displayed in the device locale, **not sensor measurement/capture times**.
+
+The cached-reading HTTP 503/network cases verify frozen receipt text during failed
+polling/manual refreshes, independent warning labels, no demo replacement, and
+new receipt text plus cleared warnings after recovery and tab navigation.
+Interceptions remain read-only and test-context scoped.

@@ -175,6 +175,9 @@ for (const fault of ['HTTP 503', 'network failure'] as const) {
       await page.goto('/(tabs)');
       await expectReadings(page, initialPool, 'Raised');
       await expectApiSource(page, initialPool.status);
+      await expect(page.getByTestId('pool-receipt-time')).toContainText('Received ');
+      const receiptBeforeOutage = await page.getByTestId('pool-receipt-time').innerText();
+      expect(receiptBeforeOutage).not.toContain(initialPool.updatedAt);
       const homeURL = page.url();
       // Catch transient empty/demo renders as well as the final stale state.
       const guard = await page.evaluateHandle(() => {
@@ -202,6 +205,16 @@ for (const fault of ['HTTP 503', 'network failure'] as const) {
         await settle();
         await expectReadings(page, initialPool, 'Raised');
         await expectApiSource(page, initialPool.status);
+        const poolWarning = page.getByTestId('pool-refresh-notice');
+        const deviceWarning = page.getByTestId('device-refresh-notice');
+        await expect(poolWarning).toContainText('Saved pool readings · Refresh failed');
+        await expect(poolWarning).toContainText(receiptBeforeOutage);
+        await expect(poolWarning).toContainText('Values may be out of date.');
+        await expect(poolWarning).toHaveAttribute('aria-live', 'polite');
+        await expect(deviceWarning).toContainText('Saved device data · Refresh failed');
+        await expect(deviceWarning).toContainText('Safety Net status may be out of date.');
+        await expect(page.getByTestId('pool-receipt-time')).toHaveText(receiptBeforeOutage);
+        const savedDeviceWarning = await deviceWarning.innerText();
 
         completed = { status: 0, devices: 0 };
         await page.getByTestId('refresh-pool-status').last().click();
@@ -213,6 +226,9 @@ for (const fault of ['HTTP 503', 'network failure'] as const) {
         await settle();
         await expectReadings(page, initialPool, 'Raised');
         await expectApiSource(page, initialPool.status);
+        await expect(page.getByTestId('pool-receipt-time')).toHaveText(receiptBeforeOutage);
+        await expect(poolWarning).toContainText(receiptBeforeOutage);
+        await expect(deviceWarning).toHaveText(savedDeviceWarning, { useInnerText: true });
         expect(await guard.evaluate((state) => state.stop())).toEqual([]);
       } finally {
         await guard.evaluate((state) => state.stop());
@@ -223,12 +239,18 @@ for (const fault of ['HTTP 503', 'network failure'] as const) {
       await page.getByTestId('refresh-pool-status').last().click();
       await expectReadings(page, newerPool, 'Lowered');
       await expectApiSource(page, newerPool.status);
+      await expect(page.getByTestId('pool-refresh-notice')).toHaveCount(0);
+      await expect(page.getByTestId('device-refresh-notice')).toHaveCount(0);
+      await expect(page.getByTestId('pool-receipt-time')).not.toHaveText(receiptBeforeOutage);
+      await expect(page.getByTestId('pool-receipt-time')).not.toContainText(newerPool.updatedAt);
       await expect(page).toHaveURL(homeURL);
       await page.getByRole('tab', { name: 'Settings', exact: true }).click();
       await expect(page.getByText('Settings', { exact: true }).first()).toBeVisible();
       await page.getByRole('tab', { name: 'Home', exact: true }).click();
       await expectReadings(page, newerPool, 'Lowered');
       await expectApiSource(page, newerPool.status);
+      await expect(page.getByTestId('pool-refresh-notice')).toHaveCount(0);
+      await expect(page.getByTestId('device-refresh-notice')).toHaveCount(0);
       expect(writes).toEqual([]);
     } finally {
       await page.unrouteAll({ behavior: 'wait' });

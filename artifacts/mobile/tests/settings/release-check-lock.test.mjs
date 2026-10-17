@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { test } from 'node:test';
-import { acquireSettingsReleaseLock, withReleaseCheckLifetime } from './release-check-lock.ts';
+import { acquireSettingsReleaseLock, withReleaseCheckLifetime, releaseLockApplicationName } from './release-check-lock.ts';
 
 function database() {
   let owner;
@@ -36,6 +36,14 @@ function database() {
   return { client: () => new Client() };
 }
 const unexpectedLoss = () => assert.fail('Unexpected lock connection loss');
+
+test('session identities fit PostgreSQL application_name without truncating the UUID', () => {
+  const suffix = '12345678-1234-1234-1234-123456789abc';
+  const name = releaseLockApplicationName(`2026-01-01T00-00-00-000Z-${suffix}`);
+  assert.ok(Buffer.byteLength(name) < 64);
+  assert.ok(name.endsWith(suffix));
+  assert.throws(() => releaseLockApplicationName('invalid'));
+});
 
 test('second run stops before snapshots/fixtures; first holds lock until teardown; retry succeeds', async () => {
   const db = database();

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import Reporter, {
   createEvidenceRun, evidenceSummary, finishEvidence, openEvidenceRun, pruneEvidence, updateEvidence,
+  retainReleaseLockSession,
 } from './release-evidence.ts';
 import { checkSettingsPrerequisites } from './release-prerequisites.ts';
 
@@ -132,4 +133,18 @@ test('rejects traversal IDs and invalid retention limits', sandbox(async (root) 
   assert.throws(() => openEvidenceRun(root, '../../outside'));
   assert.throws(() => pruneEvidence(root, 0));
   assert.throws(() => pruneEvidence(root, Infinity));
+}));
+
+test('lock-session evidence is whitelisted, run-owned, and linked from the summary', sandbox(async (root) => {
+  const run = createEvidenceRun(root);
+  const session = { backendPid: 123, applicationName: `sedad-release-${run.runId.slice(-36)}`, state: 'held', password: 'PRIVATE' };
+  retainReleaseLockSession(run, session);
+  retainReleaseLockSession(run, { ...session, state: 'lost' });
+  const text = readFileSync(join(run.runDir, 'lock-session.json'), 'utf8');
+  assert.ok(!text.includes('PRIVATE'));
+  assert.equal(JSON.parse(text).state, 'lost');
+  finishEvidence(run, 'interrupted');
+  assert.deepEqual(evidenceSummary(run).coordination, { sessionFile: 'lock-session.json', state: 'lost' });
+  assert.throws(() => retainReleaseLockSession(run, { ...session, backendPid: -1 }));
+  assert.throws(() => retainReleaseLockSession(run, { ...session, applicationName: 'another-session' }));
 }));

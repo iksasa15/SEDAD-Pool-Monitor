@@ -1,6 +1,12 @@
 // Session advisory lock namespace reserved for Settings release checks only.
 // This is not a table/transaction lock and is unrelated to API seed locks.
-const LOCK_KEYS = [0x53454441, 0x44535447];
+export const SETTINGS_RELEASE_LOCK_KEYS = Object.freeze([0x53454441, 0x44535447]);
+export function releaseLockApplicationName(runId: string) {
+  const suffix = runId.slice(-36);
+  if (!/^[a-f0-9-]{36}$/.test(suffix)) throw new Error('Invalid release-lock run identity.');
+  // PostgreSQL truncates application_name at 63 bytes; the full run ID won't fit.
+  return `sedad-release-${suffix}`;
+}
 type LockClient = {
   query: (text: string, values: number[]) => Promise<{ rows: Array<{ acquired?: boolean; released?: boolean }> }>;
   release: (destroy: boolean) => void;
@@ -22,7 +28,7 @@ export async function acquireSettingsReleaseLock(client: LockClient, onLost: () 
   };
   let acquired: boolean;
   try {
-    acquired = (await client.query('SELECT pg_try_advisory_lock($1, $2) AS acquired', LOCK_KEYS)).rows[0]?.acquired === true;
+    acquired = (await client.query('SELECT pg_try_advisory_lock($1, $2) AS acquired', [...SETTINGS_RELEASE_LOCK_KEYS])).rows[0]?.acquired === true;
   } catch {
     destroy();
     throw new Error('Cannot acquire the Settings release lock. Check the development database and retry.');
@@ -37,7 +43,7 @@ export async function acquireSettingsReleaseLock(client: LockClient, onLost: () 
     closed = true;
     try {
       if (!lost) {
-        const result = await client.query('SELECT pg_advisory_unlock($1, $2) AS released', LOCK_KEYS);
+        const result = await client.query('SELECT pg_advisory_unlock($1, $2) AS released', [...SETTINGS_RELEASE_LOCK_KEYS]);
         if (result.rows[0]?.released !== true) throw new Error('Lock was not held.');
       }
     } catch {

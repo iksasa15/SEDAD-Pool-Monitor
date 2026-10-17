@@ -12,6 +12,7 @@
     "test:settings:preflight": "node --test tests/settings/release-prerequisites.test.mjs",
     "test:settings:evidence": "node --test tests/settings/release-evidence.test.mjs",
     "test:settings:lock": "node --test tests/settings/release-check-lock.test.mjs",
+    "test:settings:lock:integration": "node tests/settings/run-release.mjs --config playwright.lock-integration.config.ts",
     "test:settings:native": "jest --config jest.native.config.cjs --runInBand"
   },
   "devDependencies": {

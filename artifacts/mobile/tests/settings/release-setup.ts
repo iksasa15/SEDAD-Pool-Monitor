@@ -2,8 +2,8 @@ import { chromium, type FullConfig } from '@playwright/test';
 import {
   checkSettingsPrerequisites, settingsTargets, type Prerequisite,
 } from './release-prerequisites';
-import { openEvidenceRun, updateEvidence } from './release-evidence';
-import { acquireSettingsReleaseLock, withReleaseCheckLifetime } from './release-check-lock';
+import { openEvidenceRun, updateEvidence, retainReleaseLockSession, type ReleaseLockSession } from './release-evidence';
+import { acquireSettingsReleaseLock, withReleaseCheckLifetime, releaseLockApplicationName } from './release-check-lock';
 
 async function getJSON(url: string) {
   const response = await fetch(url, { signal: AbortSignal.timeout(10_000), cache: 'no-store' });
@@ -27,6 +27,8 @@ export default async function settingsReleaseSetup(config: FullConfig) {
   updateEvidence(evidence, { phase: 'preflight' });
   let database: typeof import('@workspace/db') | undefined;
   let releaseLock: (() => Promise<void>) | undefined;
+  let lockSession: ReleaseLockSession | undefined;
+  let lockLost = false;
   const checks: Prerequisite[] = [
     {
       name: 'Chromium browser',
@@ -67,10 +69,26 @@ export default async function settingsReleaseSetup(config: FullConfig) {
       remedy: 'Another Settings release check may already be running. Wait for it to finish or stop it gracefully, then rerun pnpm --filter @workspace/mobile run test:settings. If no other check is active, verify the development database connection. Do not bypass this guard or delete app records.',
       async check() {
         if (!database) throw new Error('Development database was not checked.');
-        releaseLock = await acquireSettingsReleaseLock(await database.pool.connect(), () => {
-          console.error('[settings-release] Exclusive database session was lost. Stopping this check; verify the development database before retrying.');
-          process.kill(process.pid, 'SIGINT');
-        });
+        const client = await database.pool.connect();
+        let handedToLock = false;
+        try {
+          const applicationName = releaseLockApplicationName(evidence.runId);
+          await client.query("SELECT set_config('application_name', $1, false)", [applicationName]);
+          const identity = await client.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
+          const session: ReleaseLockSession = { backendPid: identity.rows[0].pid, applicationName, state: 'held' };
+          handedToLock = true;
+          releaseLock = await acquireSettingsReleaseLock(client, () => {
+            lockLost = true;
+            try { retainReleaseLockSession(evidence, { ...session, state: 'lost' }); }
+            catch { console.error('[settings-release] Could not persist lock-loss metadata.'); }
+            console.error('[settings-release] Exclusive database session was lost. Stopping this check; verify the development database before retrying.');
+            process.kill(process.pid, 'SIGINT');
+          });
+          lockSession = session;
+          retainReleaseLockSession(evidence, session);
+        } finally {
+          if (!handedToLock) client.release(true);
+        }
       },
     },
     {
@@ -106,7 +124,15 @@ export default async function settingsReleaseSetup(config: FullConfig) {
     await checkSettingsPrerequisites(checks, project.outputDir);
     console.log('[settings-release] Preview, API, development database/schema, and Chromium are ready. Running the existing Settings suite.');
   }, async () => {
+    let releaseFailed = false;
     try { await releaseLock?.(); }
-    finally { if (database) await database.pool.end(); }
+    catch (error) { releaseFailed = true; throw error; }
+    finally {
+      try {
+        if (lockSession) retainReleaseLockSession(evidence, {
+          ...lockSession, state: lockLost ? 'lost' : releaseFailed ? 'release-failed' : 'released',
+        });
+      } finally { if (database) await database.pool.end(); }
+    }
   });
 }

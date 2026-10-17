@@ -8,6 +8,8 @@ import type { FullResult, Reporter, TestCase, TestResult } from '@playwright/tes
 const KEEP_FINISHED_RUNS = 5;
 const RUN_ID = /^\d{4}-\d{2}-\d{2}T[\d-]+Z-[a-f0-9-]{36}$/;
 type Status = 'running' | 'passed' | 'failed' | 'interrupted' | 'listed';
+type LockState = 'held' | 'lost' | 'released' | 'release-failed';
+export type ReleaseLockSession = { backendPid: number; applicationName: string; state: LockState };
 type Result = {
   testId: string; file: string; line: number; status: string; durationMs: number;
   attachments: string[];
@@ -16,6 +18,7 @@ type Summary = {
   version: 1; runId: string; startedAt: string; finishedAt?: string; pid: number;
   status: Status; phase: string; tests: Result[];
   counts?: { total: number; passed: number; failed: number; skipped: number };
+  coordination?: { sessionFile: string; state: LockState };
 };
 export type EvidenceRun = { rootDir: string; runId: string; runDir: string; outputDir: string };
 
@@ -102,8 +105,22 @@ export function createEvidenceRun(rootDir: string, keep = KEEP_FINISHED_RUNS): E
   return openEvidenceRun(rootDir, runId);
 }
 
-export function updateEvidence(run: EvidenceRun, patch: Partial<Pick<Summary, 'phase' | 'tests'>>) {
+export function updateEvidence(run: EvidenceRun, patch: Partial<Pick<Summary, 'phase' | 'tests' | 'coordination'>>) {
   atomicJSON(join(run.runDir, 'summary.json'), { ...evidenceSummary(run), ...patch });
+}
+
+export function retainReleaseLockSession(run: EvidenceRun, session: ReleaseLockSession) {
+  if (!Number.isSafeInteger(session.backendPid) || session.backendPid <= 0 ||
+      session.applicationName !== `sedad-release-${run.runId.slice(-36)}` ||
+      !['held', 'lost', 'released', 'release-failed'].includes(session.state)) {
+    throw new Error('Invalid test-owned release-lock session identity.');
+  }
+  atomicJSON(join(run.runDir, 'lock-session.json'), {
+    runId: run.runId, backendPid: session.backendPid,
+    applicationName: session.applicationName, state: session.state,
+    updatedAt: new Date().toISOString(),
+  });
+  updateEvidence(run, { coordination: { sessionFile: 'lock-session.json', state: session.state } });
 }
 
 export function finishEvidence(run: EvidenceRun, status: Exclude<Status, 'running'>, phase?: string) {

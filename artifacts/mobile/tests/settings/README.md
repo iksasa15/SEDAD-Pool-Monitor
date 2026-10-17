@@ -169,3 +169,32 @@ Run focused overlap/error/teardown checks without services:
 ```sh
 pnpm --filter @workspace/mobile run test:settings:lock
 ```
+
+## Controlled database lock-session loss check
+
+With the existing development Expo/API workflows and database running:
+
+```sh
+pnpm --filter @workspace/mobile run test:settings:lock:integration
+```
+
+This separate infrastructure suite is **not** added to the seven normal app
+scenarios. It starts a child Playwright run using the real global setup and
+test-owned member/contact/device fixtures, then terminates only its dedicated
+lock session. Termination requires the exact backend PID, random run-specific
+`application_name`, current database/user, and matching granted advisory lock.
+It never selects or terminates normal app or other users' sessions.
+
+The check requires PostgreSQL permission to terminate the caller's own session;
+it fails rather than skipping if that is unavailable. It verifies cancellation,
+no subsequent probe execution, worker fixture cleanup before emergency cleanup,
+an interrupted/failed summary linked to `lock-session.json` with state `lost`,
+continued normal API availability, and a fresh child run acquiring/releasing
+the lock successfully. A final safeguard removes only that probe's UUID records
+if an assertion fails. No table reset, seed change, hardware, or production
+target is involved.
+
+Every release run now tags its dedicated lock connection with a short UUID
+identity and records its PID/state in run-local `lock-session.json`. The file
+contains no connection string, credentials, API response, or user record data.
+The short identity avoids PostgreSQL's 63-byte application-name truncation.

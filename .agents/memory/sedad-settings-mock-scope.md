@@ -37,3 +37,12 @@ to remain unaffected.
 
 **How to apply:** Keep coordination inside the test-run lifecycle, separate from
 application table/seed locks, and preserve test-owned fixture cleanup.
+
+Database fault-injection checks may terminate only their own dedicated,
+positively identified test connection, never normal app or other users' sessions.
+
+**Why:** The lock-loss integration request explicitly requires this safety
+boundary while sharing the development database with the running app.
+
+**How to apply:** Keep ownership checks before termination; do not select
+arbitrary idle sessions or reset the database to simulate a fault.

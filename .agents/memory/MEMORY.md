@@ -1,4 +1,4 @@
-- [Generated API and mock responses](api-client-and-cache.md) — include DOM.Iterable for generated header code and prevent Express 304s for the generated fetch client.
+- [API client and preview routing](api-client-and-cache.md) — same-origin Expo web relay, native public API URLs, generated DOM types, and uncached JSON responses.
 - [SEDAD data and hardware scope](sedad-settings-mock-scope.md) — persist mock-backed API records in PostgreSQL; keep real Raspberry Pi hardware disconnected.
 - [Native test isolation](native-test-isolation.md) — prevent cache-timer leaks, await UI recovery, and avoid the experimental RNTL text-validator crash.
 - [Release evidence lifecycle](release-evidence-lifecycle.md) — collection hooks do not prove tests started; failures before page creation may have no screenshot.

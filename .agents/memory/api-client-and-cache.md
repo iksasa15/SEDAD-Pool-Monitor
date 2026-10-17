@@ -16,3 +16,16 @@ Orval's output-cleaning step can briefly cause Metro to report that the generate
 **Why:** Expo hot reload can observe the generated directory between removal and regeneration; this was transient and a fresh preview rendered successfully after generation completed.
 
 **How to apply:** Wait for codegen to finish and check a fresh preview before treating that log as a persistent module-resolution problem or restarting Expo.
+
+Development Expo web requests use a same-origin API relay; native and production
+bundles retain their public API URL.
+
+**Why:** Expo web Preview runs on a different origin and bypasses the shared
+artifact router. Calling a separate development hostname adds a browser
+preflight/third-party-host dependency to saves, even when the API and database
+themselves are healthy.
+
+**How to apply:** Preserve the development `/api` relay when changing Metro or
+client initialization. Never send a loopback URL to a phone, infer a database
+write failure from `Failed to fetch` alone, or assume the development relay also
+exists in a production static server.

@@ -1,3 +1,15 @@
 const { getDefaultConfig } = require('expo/metro-config');
+const { createPreviewApiProxy } = require('./scripts/preview-api-proxy.cjs');
 
-module.exports = getDefaultConfig(__dirname);
+const config = getDefaultConfig(__dirname);
+const enhance = config.server?.enhanceMiddleware;
+config.server = {
+  ...config.server,
+  enhanceMiddleware(middleware, server) {
+    const downstream = enhance ? enhance(middleware, server) : middleware;
+    const proxy = createPreviewApiProxy();
+    return (req, res, next) => proxy(req, res, () => downstream(req, res, next));
+  },
+};
+
+module.exports = config;

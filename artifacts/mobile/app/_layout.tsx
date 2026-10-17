@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -18,7 +18,11 @@ import { setBaseUrl } from '@workspace/api-client-react';
 import { InAppNotificationBanner } from '@/components/InAppNotificationBanner';
 import { AppDataProvider } from '@/context/AppContext';
 
-setBaseUrl(`https://${process.env.EXPO_PUBLIC_DOMAIN}`);
+// Expo web preview uses Metro's same-origin API relay. Phones and production
+// bundles keep their existing public API URL (loopback is never sent to a phone).
+setBaseUrl(Platform.OS === 'web' && __DEV__
+  ? null
+  : `https://${process.env.EXPO_PUBLIC_DOMAIN}`);
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();

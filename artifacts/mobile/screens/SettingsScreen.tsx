@@ -492,7 +492,10 @@ export function SettingsScreen() {
           <SettingRow
             label="Connected devices"
             icon="smartphone"
-            onPress={() => setDialog({ kind: 'connected-devices' })}
+            onPress={() => {
+              setDialog({ kind: 'connected-devices' });
+              void refreshPoolDevices();
+            }}
           />
           <SettingRow
             label="Two-step verification"

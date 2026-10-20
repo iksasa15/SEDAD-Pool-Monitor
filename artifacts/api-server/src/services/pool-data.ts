@@ -184,18 +184,27 @@ async function ensureAlertRows(): Promise<PoolAlertRow[]> {
 }
 
 export async function getCurrentPoolStatus(): Promise<PoolStatus> {
-  const [latestReading] = await recordsRepository.listPoolSensorReadings();
+  const [readings, devices] = await Promise.all([
+    recordsRepository.listPoolSensorReadings(),
+    recordsRepository.listPoolDevices(),
+  ]);
+  const latestReading = readings[0];
+  const camera = devices.find((device) => device.type === "Camera");
+  const net = devices.find((device) => device.type === "Safety Net");
+  const reading = latestReading ?? poolStatus.sensorReading;
   return {
     ...poolStatus,
-    sensorReading: latestReading
-      ? {
-          temperature: latestReading.temperature,
-          salinity: latestReading.salinity,
-          depth: latestReading.depth,
-          cameraStatus: latestReading.cameraStatus,
-          safetyNetStatus: latestReading.safetyNetStatus,
-        }
-      : { ...poolStatus.sensorReading },
+    sensorReading: {
+      temperature: reading.temperature,
+      salinity: reading.salinity,
+      depth: reading.depth,
+      // Measurements describe a sampled instant; device controls can change
+      // after that sample. Prefer the current persisted device state.
+      cameraStatus: camera?.status === "Online" || camera?.status === "Offline"
+        ? camera.status : reading.cameraStatus,
+      safetyNetStatus: net?.status === "Raised" || net?.status === "Lowered"
+        ? net.status : reading.safetyNetStatus,
+    },
   };
 }
 

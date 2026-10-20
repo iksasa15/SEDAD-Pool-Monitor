@@ -272,6 +272,16 @@ It uses the fixture-owned Safety Net and deletes only its exact returned alert
 ID plus fixture-owned device records. Existing family devices and alerts are
 never reset. Legacy alerts without a net snapshot remain valid with null.
 
+`monitoring-database.spec.ts` verifies saved temperature/salinity/depth and
+independently changed Camera/Raspberry Pi/Safety Net statuses through the real
+API, Home Refresh, full app reload/login, and reopening Connected Devices. A
+second case confirms the existing mock fallback when monitoring APIs return 503.
+The database case creates fixture-owned primary devices and a latest reading,
+removes only its exact reading ID, and lets the owned-device fixture clean up
+its devices. It never overwrites or deletes existing family records. A full
+reload of Home follows the existing Splash/Login entry flow; tests log back in
+rather than changing navigation or adding authentication persistence.
+
 The cached HTTP 503 and network-failure cases also visit History → Home and
 Settings → Home **while both monitoring endpoints are still failing**. After
 each round trip they verify the active Home tab, all saved readings, the distinct

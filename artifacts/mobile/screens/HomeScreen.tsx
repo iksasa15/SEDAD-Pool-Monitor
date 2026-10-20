@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { AppScreen } from '@/components/AppScreen';
 import { MeasurementCard } from '@/components/MeasurementCard';
 import { PoolScene } from '@/components/PoolScene';
@@ -46,6 +46,9 @@ export function HomeScreen() {
   const [greeting, setGreeting] = useState(() => getTimeGreeting());
   const [poolViewerOpen, setPoolViewerOpen] = useState(false);
   const [safetyNetControlsOpen, setSafetyNetControlsOpen] = useState(false);
+  useFocusEffect(useCallback(() => {
+    void refreshPoolStatus();
+  }, [refreshPoolStatus]));
 
   useEffect(() => {
     const refreshGreeting = () => setGreeting(getTimeGreeting());

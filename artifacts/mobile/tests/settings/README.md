@@ -282,6 +282,15 @@ its devices. It never overwrites or deletes existing family records. A full
 reload of Home follows the existing Splash/Login entry flow; tests log back in
 rather than changing navigation or adding authentication persistence.
 
+`device-connections.spec.ts` checks redacted configuration metadata, the new
+section inside the existing device modal, its close control, all three
+configuration states, explicit mock-offline messages, unavailable/retry behavior,
+and continued monitoring. These are read-only tests; offline device states and
+configuration outages are browser-only interceptions, not database mutations.
+The API's `test/device-connections.test.mjs` separately verifies synthetic URL
+validation, credential redaction, permanently disabled hardware in this phase,
+and no network access.
+
 The cached HTTP 503 and network-failure cases also visit History → Home and
 Settings → Home **while both monitoring endpoints are still failing**. After
 each round trip they verify the active Home tab, all saved readings, the distinct

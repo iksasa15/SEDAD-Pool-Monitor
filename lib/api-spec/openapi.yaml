@@ -462,6 +462,18 @@ paths:
           description: Invalid status
         "404":
           description: Safety Net device not found
+  /pool/connections:
+    get:
+      operationId: getDeviceConnections
+      tags: [pool-records]
+      summary: Get redacted device connection configuration without contacting hardware
+      responses:
+        "200":
+          description: Safe configuration metadata only; never endpoint URLs or credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeviceConnections"
   /pool/devices:
     get:
       operationId: getPoolDevices
@@ -682,6 +694,36 @@ components:
         category:
           type: string
           enum: ["Safety Net"]
+    DeviceConnections:
+      type: object
+      required: [hardwareEnabled, mockFallbackEnabled, connections]
+      properties:
+        hardwareEnabled:
+          type: boolean
+          enum: [false]
+        mockFallbackEnabled:
+          type: boolean
+          enum: [true]
+        connections:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeviceConnection"
+    DeviceConnection:
+      type: object
+      required: [id, label, configured, status, message]
+      properties:
+        id:
+          type: string
+          enum: [camera, raspberry-pi, sensors]
+        label:
+          type: string
+        configured:
+          type: boolean
+        status:
+          type: string
+          enum: [not-configured, invalid, not-connected]
+        message:
+          type: string
     TestAlertInput:
       type: object
       properties:

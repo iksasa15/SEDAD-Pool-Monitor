@@ -22,6 +22,7 @@ import type {
 import type {
   Alert,
   AlertUpdate,
+  DeviceConnections,
   EmergencyContact,
   EmergencyContactInput,
   EmergencyContactUpdate,
@@ -1942,6 +1943,83 @@ export const useApplySafetyNetAction = <TError = ErrorType<void>,
       > => {
       return useMutation(getApplySafetyNetActionMutationOptions(options));
     }
+
+export const getGetDeviceConnectionsUrl = () => {
+
+
+
+
+  return `/api/pool/connections`
+}
+
+/**
+ * @summary Get redacted device connection configuration without contacting hardware
+ */
+export const getDeviceConnections = async ( options?: Parameters<typeof customFetch>[1]): Promise<DeviceConnections> => {
+
+  return customFetch<DeviceConnections>(getGetDeviceConnectionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDeviceConnectionsQueryKey = () => {
+    return [
+    `/api/pool/connections`
+    ] as const;
+    }
+
+
+export const getGetDeviceConnectionsQueryOptions = <TData = Awaited<ReturnType<typeof getDeviceConnections>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDeviceConnections>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDeviceConnectionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDeviceConnections>>> = ({ signal }) => getDeviceConnections({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDeviceConnections>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDeviceConnectionsQueryResult = NonNullable<Awaited<ReturnType<typeof getDeviceConnections>>>
+export type GetDeviceConnectionsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get redacted device connection configuration without contacting hardware
+ */
+
+export function useGetDeviceConnections<TData = Awaited<ReturnType<typeof getDeviceConnections>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDeviceConnections>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDeviceConnectionsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetPoolDevicesUrl = () => {
 

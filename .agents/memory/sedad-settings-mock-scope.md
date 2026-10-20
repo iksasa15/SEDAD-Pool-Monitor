@@ -7,6 +7,17 @@ Use the shared backend API for Home pool status and alerts, Members, Emergency C
 
 Mock fallback is read-only for Members, Emergency Contacts, Alerts, and Pool Devices. Never turn a failed API write into a local-only create, update, or deletion that appears saved. Failed device saves must restore the last confirmed status.
 
+Endpoint configuration is preparation, not permission to connect hardware.
+Adding camera/Pi/sensor URLs must not automatically start probes, streams, or
+sensor polling, and endpoint values must not enter the mobile UI or bundle.
+
+**Why:** The user explicitly requested configurable connections while keeping
+hardware disconnected, mock fallback enabled, and secrets out of the UI.
+
+**How to apply:** Keep configured/not-connected distinct from Online. Saved
+mock Offline indicators are not live connectivity checks. Obtain an explicit
+request before adding live adapters; server-side configuration alone is not consent.
+
 **Why:** The user repeatedly reported data disappearing on refresh. Successful browser writes were confirmed in PostgreSQL, but failed writes were silently accepted into temporary state. The installed React Native Web implementation also makes `Alert.alert()` a no-op, so it cannot display save errors in Preview.
 
 **How to apply:** Require API confirmation for writes, visibly report failures on web and native, refetch affected lists, and verify create → full app refresh → database/API readback. A passing curl alone does not verify the browser save path. Treat empty lists as valid data and keep mock seeding idempotent.

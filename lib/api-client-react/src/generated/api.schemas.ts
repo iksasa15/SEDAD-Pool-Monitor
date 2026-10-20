@@ -103,6 +103,38 @@ export interface SafetyNetActivity {
   category: SafetyNetActivityCategory;
 }
 
+export type DeviceConnectionId = typeof DeviceConnectionId[keyof typeof DeviceConnectionId];
+
+
+export const DeviceConnectionId = {
+  camera: 'camera',
+  'raspberry-pi': 'raspberry-pi',
+  sensors: 'sensors',
+} as const;
+
+export type DeviceConnectionStatus = typeof DeviceConnectionStatus[keyof typeof DeviceConnectionStatus];
+
+
+export const DeviceConnectionStatus = {
+  'not-configured': 'not-configured',
+  invalid: 'invalid',
+  'not-connected': 'not-connected',
+} as const;
+
+export interface DeviceConnection {
+  id: DeviceConnectionId;
+  label: string;
+  configured: boolean;
+  status: DeviceConnectionStatus;
+  message: string;
+}
+
+export interface DeviceConnections {
+  hardwareEnabled: false;
+  mockFallbackEnabled: true;
+  connections: DeviceConnection[];
+}
+
 export interface TestAlertInput {
   /**
      * Selected mock Safety Net device; omitted requests use the pool's default Safety Net.

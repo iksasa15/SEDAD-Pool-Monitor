@@ -484,6 +484,22 @@ export const ApplySafetyNetActionResponse = zod.object({
 
 
 /**
+ * @summary Get redacted device connection configuration without contacting hardware
+ */
+export const GetDeviceConnectionsResponse = zod.object({
+  "hardwareEnabled": zod.literal(false),
+  "mockFallbackEnabled": zod.literal(true),
+  "connections": zod.array(zod.object({
+  "id": zod.enum(['camera', 'raspberry-pi', 'sensors']),
+  "label": zod.string(),
+  "configured": zod.boolean(),
+  "status": zod.enum(['not-configured', 'invalid', 'not-connected']),
+  "message": zod.string()
+}))
+})
+
+
+/**
  * @summary List pool devices
  */
 export const GetPoolDevicesResponseItem = zod.object({

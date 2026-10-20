@@ -11,6 +11,7 @@ import {
 import { radius, sedad, spacing } from '@/constants/colors';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import type { PoolDevice } from '@workspace/api-client-react';
+import { DeviceConnectionSettings } from '@/components/DeviceConnectionSettings';
 
 export type MemberRole = 'Family Member' | 'Caregiver' | 'Guest';
 
@@ -605,6 +606,7 @@ export function SettingsActionModal({
                 </View>
                   </>
                 ) : null}
+                <DeviceConnectionSettings devices={poolDevices} />
               </View>
             ) : null}
           </KeyboardAwareScrollViewCompat>

@@ -56,7 +56,8 @@ export const GetAlertHistoryResponseItem = zod.object({
   "occurredAt": zod.coerce.date().describe('ISO date and time when the alert occurred.'),
   "status": zod.enum(['Active', 'On the way', 'Responded', 'Resolved', 'False alarm']),
   "response": zod.string().nullable().describe('Responder associated with the alert, when available.'),
-  "category": zod.string().describe('Alert category.')
+  "category": zod.string().describe('Alert category.'),
+  "safetyNetStatus": zod.union([zod.literal('Raised'),zod.literal('Lowered'),zod.literal(null)]).nullish().describe('Persisted mock Safety Net state when the alert was created; null for older records without a snapshot.')
 })
 export const GetAlertHistoryResponse = zod.array(GetAlertHistoryResponseItem)
 
@@ -64,6 +65,13 @@ export const GetAlertHistoryResponse = zod.array(GetAlertHistoryResponseItem)
 /**
  * @summary Create a test emergency alert
  */
+
+
+
+export const CreateTestAlertBody = zod.object({
+  "safetyNetDeviceId": zod.string().min(1).optional().describe('Selected mock Safety Net device; omitted requests use the pool\'s default Safety Net.')
+})
+
 export const createTestAlertResponseRiskScoreMin = 0;
 export const createTestAlertResponseRiskScoreMax = 100;
 
@@ -77,7 +85,8 @@ export const CreateTestAlertResponse = zod.object({
   "occurredAt": zod.coerce.date().describe('ISO date and time when the alert occurred.'),
   "status": zod.enum(['Active', 'On the way', 'Responded', 'Resolved', 'False alarm']),
   "response": zod.string().nullable().describe('Responder associated with the alert, when available.'),
-  "category": zod.string().describe('Alert category.')
+  "category": zod.string().describe('Alert category.'),
+  "safetyNetStatus": zod.union([zod.literal('Raised'),zod.literal('Lowered'),zod.literal(null)]).nullish().describe('Persisted mock Safety Net state when the alert was created; null for older records without a snapshot.')
 })
 
 
@@ -101,7 +110,8 @@ export const GetAlertResponse = zod.object({
   "occurredAt": zod.coerce.date().describe('ISO date and time when the alert occurred.'),
   "status": zod.enum(['Active', 'On the way', 'Responded', 'Resolved', 'False alarm']),
   "response": zod.string().nullable().describe('Responder associated with the alert, when available.'),
-  "category": zod.string().describe('Alert category.')
+  "category": zod.string().describe('Alert category.'),
+  "safetyNetStatus": zod.union([zod.literal('Raised'),zod.literal('Lowered'),zod.literal(null)]).nullish().describe('Persisted mock Safety Net state when the alert was created; null for older records without a snapshot.')
 })
 
 
@@ -130,7 +140,8 @@ export const UpdateAlertResponse = zod.object({
   "occurredAt": zod.coerce.date().describe('ISO date and time when the alert occurred.'),
   "status": zod.enum(['Active', 'On the way', 'Responded', 'Resolved', 'False alarm']),
   "response": zod.string().nullable().describe('Responder associated with the alert, when available.'),
-  "category": zod.string().describe('Alert category.')
+  "category": zod.string().describe('Alert category.'),
+  "safetyNetStatus": zod.union([zod.literal('Raised'),zod.literal('Lowered'),zod.literal(null)]).nullish().describe('Persisted mock Safety Net state when the alert was created; null for older records without a snapshot.')
 })
 
 

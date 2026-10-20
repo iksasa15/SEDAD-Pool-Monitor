@@ -10,6 +10,7 @@ export const poolAlerts = pgTable("pool_alerts", {
   riskScore: integer("risk_score").notNull(),
   status: text("status").notNull(),
   responder: text("responder"),
+  safetyNetStatus: text("safety_net_status"),
   category: text("category").notNull(),
 });
 

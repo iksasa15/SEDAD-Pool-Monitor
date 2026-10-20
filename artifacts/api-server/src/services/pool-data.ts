@@ -1,10 +1,11 @@
 import { desc, eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import type { Alert, AlertUpdate, PoolStatus } from "@workspace/api-zod";
+import type { Alert, AlertUpdate, PoolStatus, TestAlertInput } from "@workspace/api-zod";
 import {
   appSeedMarkers,
   db,
   poolAlerts,
+  poolDevices,
   type NewPoolAlert,
   type PoolAlertRow,
 } from "@workspace/db";
@@ -143,6 +144,8 @@ function toApiAlert(row: PoolAlertRow): Alert {
     occurredAt: row.occurredAt,
     status: row.status as Alert["status"],
     response: row.responder,
+    safetyNetStatus: row.safetyNetStatus === "Raised" || row.safetyNetStatus === "Lowered"
+      ? row.safetyNetStatus : null,
     category: row.category,
   };
 }
@@ -207,20 +210,32 @@ export async function getAlertById(id: string): Promise<Alert | undefined> {
   return row ? toApiAlert(row) : undefined;
 }
 
-export async function createTestAlert(): Promise<Alert> {
+export async function createTestAlert(input: TestAlertInput = {}): Promise<Alert> {
   await ensureAlertRows();
-  const [createdRow] = await db
-    .insert(poolAlerts)
-    .values({
+  const devices = await recordsRepository.listPoolDevices();
+  const safetyNet = devices.find((device) => device.type === "Safety Net" &&
+    (!input.safetyNetDeviceId || device.id === input.safetyNetDeviceId));
+  const createdRow = await db.transaction(async (tx) => {
+    const now = new Date();
+    // Mock database state only: no hardware command. Save the device transition
+    // and event snapshot together so later reads do not reconstruct old events
+    // from whichever device state happens to be current.
+    const raised = safetyNet ? await tx.update(poolDevices)
+      .set({ status: "Raised", updatedAt: now })
+      .where(eq(poolDevices.id, safetyNet.id))
+      .returning({ id: poolDevices.id }) : [];
+    const [row] = await tx.insert(poolAlerts).values({
       id: `test-${randomUUID()}`,
       alertType: "Possible drowning detected",
-      occurredAt: new Date(),
+      occurredAt: now,
       riskScore: 92,
       status: "Active",
       responder: null,
+      safetyNetStatus: raised.length ? "Raised" : null,
       category: "Safety test",
-    })
-    .returning();
+    }).returning();
+    return row;
+  });
 
   if (!createdRow) {
     throw new Error("The test emergency alert could not be saved.");

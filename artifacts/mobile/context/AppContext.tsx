@@ -506,7 +506,9 @@ export function AppDataProvider({ children }: PropsWithChildren) {
       }
     }
     try {
-      const savedAlert = await createTestAlertMutation.mutateAsync();
+      const savedAlert = await createTestAlertMutation.mutateAsync({
+        data: { safetyNetDeviceId: safetyNetDevice?.id },
+      });
       if (!isAlert(savedAlert)) {
         throw new Error('The test alert API returned no usable alert record.');
       }
@@ -534,6 +536,7 @@ export function AppDataProvider({ children }: PropsWithChildren) {
     }
   }, [
     createTestAlertMutation.mutateAsync,
+    safetyNetDevice?.id,
     notificationPreferences.emergencyAlerts,
     queryClient,
     setSafetyNetStatus,

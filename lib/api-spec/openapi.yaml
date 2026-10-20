@@ -63,6 +63,12 @@ paths:
       operationId: createTestAlert
       tags: [alerts]
       summary: Create a test emergency alert
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TestAlertInput"
       responses:
         "201":
           description: Created test alert
@@ -676,6 +682,13 @@ components:
         category:
           type: string
           enum: ["Safety Net"]
+    TestAlertInput:
+      type: object
+      properties:
+        safetyNetDeviceId:
+          type: string
+          minLength: 1
+          description: Selected mock Safety Net device; omitted requests use the pool's default Safety Net.
     Alert:
       type: object
       required: [id, alertType, riskScore, time, occurredAt, status, response, category]
@@ -704,6 +717,10 @@ components:
         category:
           type: string
           description: Alert category.
+        safetyNetStatus:
+          type: ["string", "null"]
+          enum: [Raised, Lowered, null]
+          description: Persisted mock Safety Net state when the alert was created; null for older records without a snapshot.
     AlertUpdate:
       type: object
       required: [status, response]

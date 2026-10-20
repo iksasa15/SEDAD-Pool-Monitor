@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import {
   CreateTestAlertResponse,
+  CreateTestAlertBody,
   GetAlertParams,
   GetAlertResponse,
   GetAlertHistoryResponse,
@@ -14,6 +15,7 @@ import {
   getAlertHistory,
   updateAlert,
 } from "../services/pool-data";
+import { recordsRepository } from "../services/records";
 
 const router: IRouter = Router();
 
@@ -38,8 +40,20 @@ router.get("/alerts/:id", async (req, res): Promise<void> => {
   res.json(GetAlertResponse.parse(alert));
 });
 
-router.post("/alerts/test", async (_req, res): Promise<void> => {
-  const alert = await createTestAlert();
+router.post("/alerts/test", async (req, res): Promise<void> => {
+  const body = CreateTestAlertBody.safeParse(req.body ?? {});
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+  if (body.data?.safetyNetDeviceId) {
+    const devices = await recordsRepository.listPoolDevices();
+    if (!devices.some((device) => device.id === body.data.safetyNetDeviceId && device.type === "Safety Net")) {
+      res.status(400).json({ error: "The selected Safety Net device was not found." });
+      return;
+    }
+  }
+  const alert = await createTestAlert(body.data ?? {});
   res.status(201).json(CreateTestAlertResponse.parse(alert));
 });
 

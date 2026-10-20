@@ -7,7 +7,8 @@ import {
   Pressable,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { AppScreen } from '@/components/AppScreen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { ApiDataNotice } from '@/components/ApiDataNotice';
@@ -21,6 +22,10 @@ export function HistoryScreen() {
     alerts, alertsLoading, alertsError, refreshAlerts, filter, setFilter,
     safetyNetActivity, safetyNetActivityLoading, safetyNetActivityError, refreshSafetyNetActivity,
   } = useAppData();
+  useFocusEffect(useCallback(() => {
+    void refreshAlerts();
+    void refreshSafetyNetActivity();
+  }, [refreshAlerts, refreshSafetyNetActivity]));
   const shownAlerts = alerts.filter(
     (alert) =>
       filter === 'All' ||
@@ -124,7 +129,7 @@ export function HistoryScreen() {
                 const alert = event.record;
                 const falseAlarm = alert.status === 'False alarm';
                 return (
-                  <View key={alert.id} style={styles.event}>
+                  <View key={alert.id} testID={`history-alert-${alert.id}`} style={styles.event}>
                     <View style={styles.eventTop}>
                       <Text style={styles.eventTitle}>{alert.alertType}</Text>
                       <View

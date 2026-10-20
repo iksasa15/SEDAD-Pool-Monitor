@@ -7,6 +7,7 @@
  */
 
 export * from './alert';
+export * from './alertSafetyNetStatus';
 export * from './alertStatus';
 export * from './alertUpdate';
 export * from './alertUpdateStatus';
@@ -50,6 +51,7 @@ export * from './sensorReading';
 export * from './sensorReadingCameraStatus';
 export * from './sensorReadingSafetyNetStatus';
 export * from './sensorReadingSalinity';
+export * from './testAlertInput';
 export * from './user';
 export * from './userRole';
 export * from './userUpdate';

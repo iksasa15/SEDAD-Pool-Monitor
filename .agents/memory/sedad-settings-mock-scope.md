@@ -77,3 +77,13 @@ fallback while Raspberry Pi hardware remains disconnected.
 live. Identify unavailable versus unusable API data, disclose unverified safety
 for demo pool readings, and identify a device-only demo value separately from
 otherwise API-backed pool readings.
+
+An alert's Safety Net status is a historical snapshot, not a live join to the
+current device status. Older alerts without that evidence keep a null snapshot.
+
+**Why:** Later net controls must not rewrite what a previous emergency recorded,
+and inventing Raised/Lowered for legacy records would fabricate safety evidence.
+
+**How to apply:** Save the selected mock device transition and alert snapshot
+together. Keep occurrence time fixed and leave responder null until someone
+actually records a response. Do not backfill old events from today's device state.

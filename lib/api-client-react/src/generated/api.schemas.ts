@@ -103,6 +103,14 @@ export interface SafetyNetActivity {
   category: SafetyNetActivityCategory;
 }
 
+export interface TestAlertInput {
+  /**
+     * Selected mock Safety Net device; omitted requests use the pool's default Safety Net.
+     * @minLength 1
+     */
+  safetyNetDeviceId?: string;
+}
+
 export type AlertStatus = typeof AlertStatus[keyof typeof AlertStatus];
 
 
@@ -112,6 +120,18 @@ export const AlertStatus = {
   Responded: 'Responded',
   Resolved: 'Resolved',
   False_alarm: 'False alarm',
+} as const;
+
+/**
+ * Persisted mock Safety Net state when the alert was created; null for older records without a snapshot.
+ * @nullable
+ */
+export type AlertSafetyNetStatus = typeof AlertSafetyNetStatus[keyof typeof AlertSafetyNetStatus] | null;
+
+
+export const AlertSafetyNetStatus = {
+  Raised: 'Raised',
+  Lowered: 'Lowered',
 } as const;
 
 export interface Alert {
@@ -134,6 +154,11 @@ export interface Alert {
   response: string | null;
   /** Alert category. */
   category: string;
+  /**
+     * Persisted mock Safety Net state when the alert was created; null for older records without a snapshot.
+     * @nullable
+     */
+  safetyNetStatus?: AlertSafetyNetStatus;
 }
 
 export type AlertUpdateStatus = typeof AlertUpdateStatus[keyof typeof AlertUpdateStatus];

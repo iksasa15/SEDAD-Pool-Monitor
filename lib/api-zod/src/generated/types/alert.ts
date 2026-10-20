@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AlertSafetyNetStatus } from './alertSafetyNetStatus';
 import type { AlertStatus } from './alertStatus';
 
 export interface Alert {
@@ -27,4 +28,9 @@ export interface Alert {
   response: string | null;
   /** Alert category. */
   category: string;
+  /**
+     * Persisted mock Safety Net state when the alert was created; null for older records without a snapshot.
+     * @nullable
+     */
+  safetyNetStatus?: AlertSafetyNetStatus;
 }

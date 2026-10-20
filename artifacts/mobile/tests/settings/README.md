@@ -264,6 +264,14 @@ polling/manual refreshes, independent warning labels, no demo replacement, and
 new receipt text plus cleared warnings after recovery and tab navigation.
 Interceptions remain read-only and test-context scoped.
 
+`alert-history.spec.ts` exercises the real emergency POST, response PATCH,
+History entry, reload, and the unchanged All/Real/False alarm filters. It checks
+the same alert ID through the API and PostgreSQL, including original occurrence
+time, risk 92, responder, response status, and the saved Raised net snapshot.
+It uses the fixture-owned Safety Net and deletes only its exact returned alert
+ID plus fixture-owned device records. Existing family devices and alerts are
+never reset. Legacy alerts without a net snapshot remain valid with null.
+
 The cached HTTP 503 and network-failure cases also visit History → Home and
 Settings → Home **while both monitoring endpoints are still failing**. After
 each round trip they verify the active Home tab, all saved readings, the distinct

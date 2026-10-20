@@ -39,6 +39,7 @@ import type {
   PoolStatus,
   SafetyNetActionInput,
   SafetyNetActivity,
+  TestAlertInput,
   User,
   UserUpdate
 } from './api.schemas';
@@ -313,14 +314,28 @@ export const getCreateTestAlertUrl = () => {
 /**
  * @summary Create a test emergency alert
  */
-export const createTestAlert = async ( options?: Parameters<typeof customFetch>[1]): Promise<Alert> => {
+export const createTestAlert = async (testAlertInput?: TestAlertInput, options?: Parameters<typeof customFetch>[1]): Promise<Alert> => {
 
-  return customFetch<Alert>(getCreateTestAlertUrl(),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Alert>(getCreateTestAlertUrl(),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(testAlertInput)
   }
 );}
 
@@ -331,8 +346,8 @@ export const createTestAlert = async ( options?: Parameters<typeof customFetch>[
 export const getCreateTestAlertMutationKey = () => ['createTestAlert'] as const;
 
 export const getCreateTestAlertMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTestAlert>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createTestAlert>>, TError,void, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTestAlert>>, TError,CreateTestAlertMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createTestAlert>>, TError,CreateTestAlertMutationVariables, TContext> => {
 
 const mutationKey = getCreateTestAlertMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -344,10 +359,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createTestAlert>>, void> = () => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createTestAlert>>, CreateTestAlertMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-
-          return  createTestAlert(requestOptions)
+          return  createTestAlert(data,requestOptions)
         }
 
 
@@ -358,19 +373,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type CreateTestAlertMutationResult = NonNullable<Awaited<ReturnType<typeof createTestAlert>>>
-
+    export type CreateTestAlertMutationBody = BodyType<TestAlertInput> | undefined
     export type CreateTestAlertMutationError = ErrorType<unknown>
-
+    export type CreateTestAlertMutationVariables = {data?: BodyType<TestAlertInput>}
 
     /**
  * @summary Create a test emergency alert
  */
 export const useCreateTestAlert = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTestAlert>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTestAlert>>, TError,CreateTestAlertMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof createTestAlert>>,
         TError,
-        void,
+        CreateTestAlertMutationVariables,
         TContext
       > => {
       return useMutation(getCreateTestAlertMutationOptions(options));

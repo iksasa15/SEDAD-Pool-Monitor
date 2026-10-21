@@ -14,6 +14,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { ApiDataNotice } from '@/components/ApiDataNotice';
 import { useAppData } from '@/context/AppContext';
 import { radius, sedad, spacing } from '@/constants/colors';
+import { formatHistoryTimestamp } from '@/utils/formatHistoryTimestamp';
 
 const filters: Array<'All' | 'Real' | 'False alarm'> = ['All', 'Real', 'False alarm'];
 
@@ -118,7 +119,7 @@ export function HistoryScreen() {
                           <Text style={[styles.pillText, styles.safePillText]}>{activity.status}</Text>
                         </View>
                       </View>
-                      <Text style={styles.date}>{new Date(activity.occurredAt).toLocaleString()}</Text>
+                      <Text style={styles.date}>{formatHistoryTimestamp(activity.occurredAt, 'manual')}</Text>
                       <View style={styles.eventFoot}>
                         <Text style={styles.who}>{activity.responder}</Text>
                         <Text style={styles.risk}>Safety Net · Manual control</Text>
@@ -148,7 +149,7 @@ export function HistoryScreen() {
                         </Text>
                       </View>
                     </View>
-                    <Text style={styles.date}>{alert.time}</Text>
+                    <Text style={styles.date}>{formatHistoryTimestamp(alert.occurredAt, 'alert')}</Text>
                     <View style={styles.eventFoot}>
                       <Text style={styles.who}>
                         {alert.response ? `${alert.response} · Responded` : 'Awaiting response'}

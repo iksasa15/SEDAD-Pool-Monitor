@@ -98,3 +98,12 @@ and inventing Raised/Lowered for legacy records would fabricate safety evidence.
 **How to apply:** Save the selected mock device transition and alert snapshot
 together. Keep occurrence time fixed and leave responder null until someone
 actually records a response. Do not backfill old events from today's device state.
+
+History uses the pool's Asia/Riyadh timezone, regardless of the viewer's device
+timezone. Keep stored event instants in UTC; timezone conversion is display-only.
+
+**Why:** The user explicitly requires Riyadh dates and times without rewriting
+historical timestamps or changing History filters.
+
+**How to apply:** Use Intl with an explicit Asia/Riyadh timezone for every History
+timestamp, including manual controls and relative calendar-day labels.

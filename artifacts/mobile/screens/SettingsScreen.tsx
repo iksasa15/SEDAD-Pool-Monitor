@@ -262,11 +262,6 @@ export function SettingsScreen() {
     );
   };
 
-  const createInviteCode = () => {
-    const code = String(Math.floor(100_000 + Math.random() * 900_000));
-    setCopyFeedback('idle');
-    setDialog({ kind: 'invite', code });
-  };
   const copyInviteCode = async (code: string) => {
     try {
       await Clipboard.setStringAsync(code);
@@ -461,12 +456,6 @@ export function SettingsScreen() {
             icon="plus"
             detail="＋"
             onPress={() => setDialog({ kind: 'add-member' })}
-          />
-          <SettingRow
-            label="Create invite code"
-            icon="user-plus"
-            detail="＋"
-            onPress={createInviteCode}
           />
         </View>
 

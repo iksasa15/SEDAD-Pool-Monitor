@@ -175,56 +175,6 @@ export function SettingsActionModal({
             style={styles.modalScroll}
           >
             {statusNotice}
-            {dialog.kind === 'invite' ? (
-              <View style={styles.section}>
-                <Text style={styles.description}>
-                  Share this six-digit code with a family member.
-                </Text>
-                <View style={styles.codeBox}>
-                  <Text
-                    accessibilityLabel={`Invitation code ${dialog.code}`}
-                    selectable
-                    style={styles.code}
-                  >
-                    {dialog.code}
-                  </Text>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Copy invitation code"
-                  accessibilityHint="Copies the six-digit code to the clipboard"
-                  onPress={() => onCopyInvite(dialog.code)}
-                  testID="settings-invite-copy"
-                  style={({ pressed }) => [
-                    styles.primaryButton,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Feather
-                    name={copyFeedback === 'copied' ? 'check' : 'copy'}
-                    size={15}
-                    color={sedad.white}
-                  />
-                  <Text style={styles.primaryButtonText}>
-                    {copyFeedback === 'copied' ? 'Copied' : 'Copy'}
-                  </Text>
-                </Pressable>
-                {copyFeedback !== 'idle' ? (
-                  <Text
-                    accessibilityLiveRegion="polite"
-                    style={[
-                      styles.feedback,
-                      copyFeedback === 'failed' && styles.errorFeedback,
-                    ]}
-                  >
-                    {copyFeedback === 'copied'
-                      ? 'Invitation code copied.'
-                      : 'Could not copy the code. Select it to copy manually.'}
-                  </Text>
-                ) : null}
-              </View>
-            ) : null}
-
             {dialog.kind === 'remove-member' ? (
               <View style={styles.section}>
                 <Text style={styles.description}>

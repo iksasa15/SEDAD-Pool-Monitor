@@ -576,6 +576,7 @@ export const GetPoolSensorReadingsResponse = zod.array(GetPoolSensorReadingsResp
 
 
 /**
+ * Requires a server-configured device token and the bound deviceId. Private Replit URLs additionally require an environment-specific external access token at the platform edge.
  * @summary Record a pool sensor reading
  */
 

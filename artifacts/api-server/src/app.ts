@@ -10,6 +10,7 @@ app.disable("etag");
 app.use(
   pinoHttp({
     logger,
+    redact: ["req.headers.authorization", 'req.headers["x-sedad-device-token"]'],
     serializers: {
       req(req) {
         return {

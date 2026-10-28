@@ -20,6 +20,7 @@ import {
   UpdatePoolSensorReadingResponse,
 } from "@workspace/api-zod";
 import { recordsRepository } from "../services/records";
+import { deviceAuthentication } from "../middleware/device-auth";
 
 const router: IRouter = Router();
 
@@ -100,13 +101,18 @@ router.get("/pool/sensor-readings", async (_req, res): Promise<void> => {
   res.json(GetPoolSensorReadingsResponse.parse(readings));
 });
 
-router.post("/pool/sensor-readings", async (req, res): Promise<void> => {
+router.post("/pool/sensor-readings", deviceAuthentication(), async (req, res): Promise<void> => {
   const body = CreatePoolSensorReadingBody.safeParse(req.body);
   if (!body.success) {
     res.status(400).json({ error: body.error.message });
     return;
   }
 
+  const device = await recordsRepository.getPoolDevice(body.data.deviceId);
+  if (!device || device.type !== "Raspberry Pi") {
+    res.status(403).json({ error: "Device ingestion requires a registered Raspberry Pi device." });
+    return;
+  }
   const reading = await recordsRepository.createPoolSensorReading(body.data);
   res.status(201).json(CreatePoolSensorReadingResponse.parse(reading));
 });

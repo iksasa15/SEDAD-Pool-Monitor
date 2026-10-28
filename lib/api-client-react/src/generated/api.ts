@@ -2350,6 +2350,7 @@ export const getCreatePoolSensorReadingUrl = () => {
 }
 
 /**
+ * Requires a server-configured device token and the bound deviceId. Private Replit URLs additionally require an environment-specific external access token at the platform edge.
  * @summary Record a pool sensor reading
  */
 export const createPoolSensorReading = async (poolSensorReadingInput: PoolSensorReadingInput, options?: Parameters<typeof customFetch>[1]): Promise<PoolSensorReading> => {

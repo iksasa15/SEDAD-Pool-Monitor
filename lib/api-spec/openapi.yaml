@@ -553,6 +553,9 @@ paths:
       operationId: createPoolSensorReading
       tags: [pool-records]
       summary: Record a pool sensor reading
+      description: Requires a server-configured device token and the bound deviceId. Private Replit URLs additionally require an environment-specific external access token at the platform edge.
+      security:
+        - SedadDeviceToken: []
       requestBody:
         required: true
         content:
@@ -568,6 +571,12 @@ paths:
                 $ref: "#/components/schemas/PoolSensorReading"
         "400":
           description: Invalid sensor reading
+        "401":
+          description: Missing or invalid device token
+        "403":
+          description: Reading deviceId does not match the authenticated device
+        "503":
+          description: Device ingestion is not securely configured
   /pool/sensor-readings/{id}:
     get:
       operationId: getPoolSensorReading
@@ -616,6 +625,12 @@ paths:
         "404":
           description: Pool sensor reading not found
 components:
+  securitySchemes:
+    SedadDeviceToken:
+      type: apiKey
+      in: header
+      name: X-SEDAD-Device-Token
+      description: Server-side device secret. Never embed in the mobile app. Authorization is reserved for Replit external access tokens on private URLs.
   schemas:
     HealthStatus:
       type: object

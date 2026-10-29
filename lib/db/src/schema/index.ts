@@ -26,3 +26,4 @@ export * from "./pool-devices";
 export * from "./pool-sensor-readings";
 export * from "./safety-net-activity";
 export * from "./users";
+export * from "./user-access-grants";

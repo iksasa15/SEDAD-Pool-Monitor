@@ -7,6 +7,9 @@ info:
 servers:
   - url: /api
     description: Base API path
+security:
+  - UserSession: []
+  - BrowserSession: []
 tags:
   - name: health
     description: Health operations
@@ -19,8 +22,25 @@ tags:
   - name: pool-records
     description: Pool device and sensor reading records
 paths:
+  /auth/me:
+    get:
+      operationId: getCurrentIdentity
+      tags: [household]
+      summary: Get the explicitly approved application identity
+      responses:
+        "200":
+          description: Approved identity for the existing pool
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppIdentity"
+        "401":
+          description: No valid user session
+        "403":
+          description: Account has no approved pool access
   /healthz:
     get:
+      security: []
       operationId: healthCheck
       tags: [health]
       summary: Health check
@@ -626,12 +646,34 @@ paths:
           description: Pool sensor reading not found
 components:
   securitySchemes:
+    UserSession:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Clerk user session; never a Raspberry Pi device credential
+    BrowserSession:
+      type: apiKey
+      in: cookie
+      name: __session
+      description: Clerk browser session cookie
     SedadDeviceToken:
       type: apiKey
       in: header
       name: X-SEDAD-Device-Token
       description: Server-side device secret. Never embed in the mobile app. Authorization is reserved for Replit external access tokens on private URLs.
   schemas:
+    AppIdentity:
+      type: object
+      required: [userId, name, role, poolScope]
+      properties:
+        userId:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+        poolScope:
+          type: string
     HealthStatus:
       type: object
       properties:

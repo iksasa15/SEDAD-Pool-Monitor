@@ -3,6 +3,11 @@ import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { clerkMiddleware, getAuth } from "@clerk/express";
+import { publishableKeyFromHost } from "@clerk/shared/keys";
+import { CLERK_PROXY_PATH, clerkProxyMiddleware, getClerkProxyHost } from "./middlewares/clerkProxyMiddleware";
+import { userAuthorization } from "./middleware/user-authorization";
+import { findPrincipal } from "./services/user-access";
 
 const app: Express = express();
 app.disable("etag");
@@ -27,9 +32,27 @@ app.use(
     },
   }),
 );
-app.use(cors());
+app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
+// Expo web uses the same-origin relay; native requests do not require CORS.
+// Never grant arbitrary browser origins access to authenticated API responses.
+app.use(cors({ origin: false }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+const verifySession = clerkMiddleware((req) => ({
+  publishableKey: publishableKeyFromHost(
+    getClerkProxyHost(req) ?? "",
+    process.env.CLERK_PUBLISHABLE_KEY,
+  ),
+}));
+app.use((req, res, next) => {
+  if ((req.method === "GET" && req.path === "/api/healthz") ||
+      (req.method === "POST" && req.path === "/api/pool/sensor-readings")) {
+    next();
+    return;
+  }
+  verifySession(req, res, next);
+});
 
 app.use(
   "/api",
@@ -37,7 +60,22 @@ app.use(
     res.setHeader("Cache-Control", "no-store");
     next();
   },
+  userAuthorization({
+    subject: (req) => getAuth(req).userId,
+    findPrincipal,
+  }),
+  (req, res, next) => {
+    if (req.method === "GET" && req.path === "/auth/me") {
+      res.json(res.locals.principal);
+      return;
+    }
+    next();
+  },
   router,
 );
+
+app.use((_error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  res.status(500).json({ error: "The request could not be completed." });
+});
 
 export default app;

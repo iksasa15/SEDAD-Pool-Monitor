@@ -70,7 +70,10 @@ router.patch("/alerts/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const alert = await updateAlert(params.data.id, body.data);
+  const alert = await updateAlert(params.data.id, {
+    ...body.data,
+    ...(body.data.response !== undefined ? { response: res.locals.principal.name } : {}),
+  });
   if (!alert) {
     res.status(404).json({ error: "Alert not found" });
     return;

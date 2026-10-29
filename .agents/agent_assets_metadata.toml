@@ -1,0 +1,44 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "Y9foZ70zKLvFeBE80haw7"
+uri = "file://generated-artifacts/backups/sedad-20261029T071915Z-source.zip"
+type = "unspecified"
+title = "SEDAD source-code backup"
+description = "285 verified source files, assets, tests and lockfile. Environment files, credentials, Git history, dependencies and build outputs excluded."
+logical_id = "b93f3fe8-c6ea-4059-a633-66abc8fd7ab4"
+content_hash = "sha256:4e93631da23241ee288f3a7579c627bcc5dddccc05e2ea61ddfc020f8892aaf9"
+size = 1814264
+mtime_ms = 1793258357715
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/b93f3fe8-c6ea-4059-a633-66abc8fd7ab4/e7aa5244-2bda-408f-b5ff-19736248f1a6"
+storage_version_token = "1793258379994184"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "OYhTlZlEXoWmZOFsm-tsN"
+uri = "file://generated-artifacts/backups/sedad-20261029T071915Z-postgresql.zip"
+type = "unspecified"
+title = "SEDAD PostgreSQL backup"
+description = "Schema and saved records from all 9 tables, in PostgreSQL custom and SQL formats, with restore instructions. Verified by isolated restore; contains private application data."
+logical_id = "c7d07e90-1a31-4590-8b91-1c17ce6b9577"
+content_hash = "sha256:6434066366e42a65c40401cd38896869a12f631246ced6c137b7e5704383e1b5"
+size = 9248
+mtime_ms = 1793258371159
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/c7d07e90-1a31-4590-8b91-1c17ce6b9577/36d40561-0f41-443a-84ed-92cced08f888"
+storage_version_token = "1793258381294540"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "bUxuTkS4kNiJRwRzBQud0"
+uri = "file://generated-artifacts/backups/sedad-20261029T071915Z-verification.json"
+type = "unspecified"
+title = "Backup verification report"
+description = "SHA-256 archive checksums, table row counts and restore verification results."
+logical_id = "486f4c0a-aaca-48d6-995e-2ba62af1eac4"
+content_hash = "sha256:f9e8e3c5a4807a93648e5ff86ec6fd874de42c9db882f2599ac458bc1f476b39"
+size = 1699
+mtime_ms = 1793258371277
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/486f4c0a-aaca-48d6-995e-2ba62af1eac4/875f038f-9973-4dd9-af0f-d8c69ac9fcff"
+storage_version_token = "1793258382571026"
+content_type = "application/octet-stream"

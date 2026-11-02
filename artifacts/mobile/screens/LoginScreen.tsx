@@ -16,6 +16,7 @@ import { sedad, radius, spacing } from '@/constants/colors';
 import { useSignIn, useSignUp } from '@clerk/expo';
 import { useSSO } from '@clerk/expo/experimental';
 import * as WebBrowser from 'expo-web-browser';
+import { authErrorMessage, checkAuthResult } from '@/utils/authErrorMessage';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -34,16 +35,44 @@ export function LoginScreen() {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [verify, setVerify] = useState(false);
   const [code, setCode] = useState('');
+  const [needsDetails, setNeedsDetails] = useState(false);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [username, setUsername] = useState('');
   const { signIn } = useSignIn();
   const { signUp } = useSignUp();
   const { startSSOFlow } = useSSO();
 
+  const finishSignUp = async () => {
+    if (signUp.status === 'complete') {
+      checkAuthResult(await signUp.finalize());
+      return;
+    }
+    if (signUp.missingFields.length) {
+      setVerify(false);
+      setNeedsDetails(true);
+      const supported = ['first_name', 'last_name', 'username'];
+      const unsupported = signUp.missingFields.filter((field) => !supported.includes(field));
+      setMessage(unsupported.length
+        ? `Account setup requires additional verification: ${unsupported.join(', ')}. Contact your account administrator.`
+        : 'Complete the required account details below.');
+      return;
+    }
+    if (signUp.unverifiedFields.includes('email_address')) {
+      checkAuthResult(await signUp.verifications.sendEmailCode());
+      setNeedsDetails(false);
+      setVerify(true);
+      setMessage('Enter the verification code sent to your email. Pool access requires separate approval.');
+      return;
+    }
+    throw new Error('Account setup is not complete. Please retry or contact your account administrator.');
+  };
   const finishSignIn = async () => {
     if (signIn.status === 'complete') {
-      await signIn.finalize();
+      checkAuthResult(await signIn.finalize());
     } else if (signIn.status === 'needs_client_trust' || signIn.status === 'needs_second_factor') {
       const result = await signIn.mfa.sendEmailCode();
-      if (result.error) throw new Error(result.error.message);
+      checkAuthResult(result);
       setVerify(true);
       setMessage('Enter the verification code sent to your email.');
     } else {
@@ -53,8 +82,12 @@ export function LoginScreen() {
   const submit = async () => {
     if (busy) return;
     setMessage('');
-    if (!email.trim() || !password) {
+    if (!verify && (!email.trim() || !password)) {
       setMessage('Enter your email and password to continue.');
+      return;
+    }
+    if (verify && !code.trim()) {
+      setMessage('Enter the verification code to continue.');
       return;
     }
     setBusy(true);
@@ -62,28 +95,31 @@ export function LoginScreen() {
       if (mode === 'signup') {
         if (verify) {
           const result = await signUp.verifications.verifyEmailCode({ code });
-          if (result.error) throw new Error(result.error.message);
-          if (signUp.status === 'complete') await signUp.finalize();
-          else setMessage('Your account needs additional information before sign-in.');
+          checkAuthResult(result);
+          await finishSignUp();
+        } else if (needsDetails) {
+          checkAuthResult(await signUp.update({
+            ...(signUp.missingFields.includes('first_name') ? { firstName: firstName.trim() } : {}),
+            ...(signUp.missingFields.includes('last_name') ? { lastName: lastName.trim() } : {}),
+            ...(signUp.missingFields.includes('username') ? { username: username.trim() } : {}),
+          }));
+          await finishSignUp();
         } else {
           const result = await signUp.password({ emailAddress: email.trim(), password });
-          if (result.error) throw new Error(result.error.message);
-          const verification = await signUp.verifications.sendEmailCode();
-          if (verification.error) throw new Error(verification.error.message);
-          setVerify(true);
-          setMessage('Enter the verification code sent to your email. Pool access requires separate approval.');
+          checkAuthResult(result);
+          await finishSignUp();
         }
       } else if (verify) {
         const result = await signIn.mfa.verifyEmailCode({ code });
-        if (result.error) throw new Error(result.error.message);
+        checkAuthResult(result);
         await finishSignIn();
       } else {
         const result = await signIn.password({ emailAddress: email.trim(), password });
-        if (result.error) throw new Error(result.error.message);
+        checkAuthResult(result);
         await finishSignIn();
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Sign-in could not be completed. Please try again.');
+      setMessage(authErrorMessage(error, `${mode === 'signup' ? 'Account creation' : 'Sign-in'} could not be completed. Please try again.`));
     } finally {
       setBusy(false);
     }
@@ -103,6 +139,7 @@ export function LoginScreen() {
   return (
     <AppScreen backgroundColor={sedad.white}>
       <KeyboardAwareScrollViewCompat
+        key={`${mode}-${verify ? 'verification' : needsDetails ? 'details' : 'credentials'}`}
         style={styles.scroll}
         contentContainerStyle={styles.content}
         bottomOffset={24}
@@ -111,9 +148,9 @@ export function LoginScreen() {
         <View style={styles.headingBlock}>
           <View style={styles.welcomeHeading}>
             <BrandMark size={44} />
-          <Text style={styles.heading}>{mode === 'signup' ? 'Create account' : 'Welcome home'}</Text>
+            <Text accessibilityRole="header" testID="auth-heading" style={styles.heading}>{mode === 'signup' ? 'Create account' : 'Welcome home'}</Text>
           </View>
-          <Text style={styles.intro}>Access your household account</Text>
+          <Text style={styles.intro}>{mode === 'signup' ? 'Create your account. Pool access requires separate approval.' : 'Access your household account'}</Text>
         </View>
 
         <View style={styles.form}>
@@ -129,6 +166,7 @@ export function LoginScreen() {
               style={styles.input}
               testID="login-email"
               value={email}
+              editable={!busy && !verify && !needsDetails}
             />
           </View>
 
@@ -137,7 +175,7 @@ export function LoginScreen() {
             <View style={styles.passwordWrap}>
               <TextInput
                 accessibilityLabel="Password"
-                autoComplete="current-password"
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                 onChangeText={setPassword}
                 onSubmitEditing={submit}
                 returnKeyType="done"
@@ -145,6 +183,7 @@ export function LoginScreen() {
                 style={[styles.input, styles.passwordInput]}
                 testID="login-password"
                 value={password}
+                editable={!busy && !verify && !needsDetails}
               />
               <Pressable
                 accessibilityRole="button"
@@ -162,6 +201,21 @@ export function LoginScreen() {
             </View>
           </View>
 
+          {mode === 'signup' && needsDetails ? (
+            <>
+              {([
+                ['first_name', 'First name', firstName, setFirstName],
+                ['last_name', 'Last name', lastName, setLastName],
+                ['username', 'Username', username, setUsername],
+              ] as const).filter(([field]) => signUp.missingFields.includes(field)).map(([field, label, value, onChangeText]) => (
+                <View key={field} style={styles.field}>
+                  <Text style={styles.fieldLabel}>{label}</Text>
+                  <TextInput accessibilityLabel={label} testID={`signup-${field}`} style={styles.input}
+                    value={value} onChangeText={onChangeText} editable={!busy} />
+                </View>
+              ))}
+            </>
+          ) : null}
           {verify ? (
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>Verification code</Text>
@@ -169,19 +223,32 @@ export function LoginScreen() {
                 value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" />
             </View>
           ) : null}
+          {mode === 'signup' ? <View nativeID="clerk-captcha" testID="signup-captcha" /> : null}
           {message ? <Text accessibilityRole="alert" testID="login-error" style={{ color: sedad.danger }}>{message}</Text> : null}
-          <Pressable
+          {mode === 'signin' && !verify ? <Pressable
             accessibilityRole="button"
             onPress={() => setMessage('Contact your account administrator for password recovery. Password reset is not configured in this app yet.')}
             testID="forgot-password"
             style={styles.forgot}
           >
             <Text style={styles.link}>Forgot password?</Text>
-          </Pressable>
+          </Pressable> : null}
           <AppButton onPress={() => { void submit(); }} testID="login-submit" style={styles.submit}>
-            <Text style={styles.loginButtonLabel}>{busy ? 'Please wait…' : verify ? 'Verify' : mode === 'signup' ? 'Create account' : 'Log in'}</Text>
+            <Text style={styles.loginButtonLabel}>{busy ? 'Please wait…' : verify ? 'Verify' : needsDetails ? 'Continue' : mode === 'signup' ? 'Create account' : 'Log in'}</Text>
             <Feather name="arrow-right" size={18} color={sedad.white} />
           </AppButton>
+          {verify && mode === 'signup' ? <Pressable accessibilityRole="button" testID="signup-resend"
+            onPress={() => {
+              if (busy) return;
+              setBusy(true);
+              void signUp.verifications.sendEmailCode().then((result) => {
+                checkAuthResult(result);
+                setMessage('A new verification code has been sent.');
+              }).catch((error: unknown) => setMessage(authErrorMessage(error, 'Could not resend the verification code.')))
+                .finally(() => setBusy(false));
+            }}>
+            <Text style={styles.link}>Send a new code</Text>
+          </Pressable> : null}
         </View>
 
         <View style={styles.socialBlock}>
@@ -212,10 +279,10 @@ export function LoginScreen() {
 
         <View style={styles.footer}>
           <View style={styles.inline}>
-            <Text style={styles.footerText}>New to SEDAD? </Text>
+            <Text style={styles.footerText}>{mode === 'signup' ? 'Already have an account? ' : 'New to SEDAD? '}</Text>
             <Pressable
               accessibilityRole="button"
-              onPress={() => { if (busy) return; setMode(mode === 'signin' ? 'signup' : 'signin'); setVerify(false); setCode(''); setMessage(''); }}
+              onPress={() => { if (busy) return; setMode(mode === 'signin' ? 'signup' : 'signin'); setVerify(false); setNeedsDetails(false); setCode(''); setMessage(''); }}
               testID="create-account"
             >
               <Text style={styles.link}>{mode === 'signin' ? 'Create account' : 'Back to sign in'}</Text>
@@ -235,7 +302,6 @@ export function LoginScreen() {
             <Text style={styles.link}>Join with invite code</Text>
           </Pressable>
         </View>
-        <View nativeID="clerk-captcha" />
       </KeyboardAwareScrollViewCompat>
     </AppScreen>
   );

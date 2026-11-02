@@ -16,7 +16,7 @@ type Identity = { userId: string; name: string; role: string; poolScope: string 
 type Check = { subject: string; identity?: Identity; error?: number };
 
 export function SessionBoundary({ children }: PropsWithChildren) {
-  const { isLoaded, isSignedIn, userId, getToken } = useAuth();
+  const { isLoaded, isSignedIn, userId, sessionId, getToken } = useAuth();
   const { signOut: clerkSignOut } = useClerk();
   const { user } = useUser();
   const queryClient = useQueryClient();
@@ -26,6 +26,13 @@ export function SessionBoundary({ children }: PropsWithChildren) {
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
   const generation = useRef(0);
+  const tokenGetter = useRef(getToken);
+
+  // Expo wraps getToken in a new function on render. A callback refresh is not
+  // an identity change: resetting ready here unmounts an in-flight login form,
+  // discarding its inputs and the eventual Clerk error. Keep the bridge fresh
+  // without tying the form/cache lifetime to function identity.
+  useEffect(() => { tokenGetter.current = getToken; }, [getToken]);
 
   const clearPrivateData = useCallback(async () => {
     await queryClient.cancelQueries();
@@ -61,7 +68,7 @@ export function SessionBoundary({ children }: PropsWithChildren) {
       if (id !== generation.current) return;
       // Browser uses Clerk's session cookie through Metro's same-origin relay.
       // Only native Expo attaches a bearer token (no browser cookie jar).
-      setAuthTokenGetter(Platform.OS === 'web' ? null : () => getToken());
+      setAuthTokenGetter(Platform.OS === 'web' ? null : () => tokenGetter.current());
       setReady(true);
     });
     return () => {
@@ -70,7 +77,7 @@ export function SessionBoundary({ children }: PropsWithChildren) {
       setAuthFailureHandler(null);
       void queryClient.cancelQueries().then(() => queryClient.clear());
     };
-  }, [userId, getToken, clearPrivateData, queryClient]);
+  }, [userId, sessionId, clearPrivateData, queryClient]);
 
   useEffect(() => {
     if (!ready || !isSignedIn || !userId || signingOut) return;

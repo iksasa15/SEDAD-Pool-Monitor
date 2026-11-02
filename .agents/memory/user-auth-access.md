@@ -36,3 +36,16 @@ authentication does not satisfy the platform access gate.
 **How to apply:** Report that end-to-end verification as blocked, not passed.
 Do not change visibility or bypass protection to make tests pass. Workspace
 HTTP checks and unit tests verify different boundaries.
+
+Keep the authentication form's lifetime tied to user/session identity, not
+token-getter callback identity.
+
+**Why:** The installed Expo Clerk hook wraps its token getter in a fresh
+function on render. Treating that callback as a new session unmounts an
+in-flight form, losing both entered values and errors delivered afterward.
+Isolated form tests with stable mocked callbacks miss this failure.
+
+**How to apply:** Forward token calls through a current callback reference
+without resetting the access gate. Exercise the real session boundary together
+with the form, including a callback refresh during a pending rejected request.
+Never persist passwords to compensate for component remounts.

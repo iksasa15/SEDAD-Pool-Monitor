@@ -46,6 +46,7 @@ export function LoginScreen() {
   const finishSignUp = async () => {
     if (signUp.status === 'complete') {
       checkAuthResult(await signUp.finalize());
+      setMessage('Waiting for session confirmation. Pool access still requires approval.');
       return;
     }
     if (signUp.missingFields.length) {
@@ -70,6 +71,7 @@ export function LoginScreen() {
   const finishSignIn = async () => {
     if (signIn.status === 'complete') {
       checkAuthResult(await signIn.finalize());
+      setMessage('Waiting for session confirmation. Pool access still requires approval.');
     } else if (signIn.status === 'needs_client_trust' || signIn.status === 'needs_second_factor') {
       const result = await signIn.mfa.sendEmailCode();
       checkAuthResult(result);

@@ -42,3 +42,45 @@ mtime_ms = 1793258371277
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/486f4c0a-aaca-48d6-995e-2ba62af1eac4/875f038f-9973-4dd9-af0f-d8c69ac9fcff"
 storage_version_token = "1793258382571026"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "X-PEJ6h5zPNalL62lq6lw"
+uri = "file://generated-artifacts/backups/sedad-20261102T113302Z-source.zip"
+type = "unspecified"
+title = "Updated SEDAD source backup"
+description = "303 verified source files, including authentication and Raspberry Pi sender changes. Secret files, dependencies, caches and build outputs excluded."
+logical_id = "a6caa553-24e9-4a8e-bd0e-3597d5cd12af"
+content_hash = "sha256:fa7f70b21454e8a70bd8d0a36e477d71946455fc5df28c7555e6112c19421ad0"
+size = 1858947
+mtime_ms = 1793619184695
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/a6caa553-24e9-4a8e-bd0e-3597d5cd12af/5b2ce749-8f7f-40ea-be79-0785b9ee423e"
+storage_version_token = "1793619226182040"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "fkn7eRMHNPo0aqQExEXut"
+uri = "file://generated-artifacts/backups/sedad-20261102T113302Z-postgresql.zip"
+type = "unspecified"
+title = "Updated SEDAD PostgreSQL backup"
+description = "Schema and data for all 10 tables, including the owner access grant. Contains custom-format dump, SQL alternative and restore instructions. Isolated restore verified; no database credentials exported. Contains private application data."
+logical_id = "77de16ba-af76-49b7-ab63-69441c72d89d"
+content_hash = "sha256:eb69713863432373031154dba77311ce7db9523a2673142c296acac2adeb2456"
+size = 9927
+mtime_ms = 1793619196937
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/77de16ba-af76-49b7-ab63-69441c72d89d/f5c90a6c-ebfe-4008-bd98-afd076a1f13b"
+storage_version_token = "1793619227448606"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "DhksWISxeyesjBW84D0UJ"
+uri = "file://generated-artifacts/backups/sedad-20261102T113302Z-verification.json"
+type = "unspecified"
+title = "Backup verification report"
+description = "Archive SHA-256 checksums, source inclusion checks, restored table counts and content hashes, and confirmation that live data remained unchanged."
+logical_id = "a1fd3436-60ed-4abd-aa4f-55c129cfbd20"
+content_hash = "sha256:2830a5cc3785499f79c6f2d310388e5c607dca3c50547987938f2dee21d51db8"
+size = 2483
+mtime_ms = 1793619197037
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/a1fd3436-60ed-4abd-aa4f-55c129cfbd20/fbc4bec1-1a84-4d77-a6af-0d856599fe1a"
+storage_version_token = "1793619228829070"
+content_type = "application/octet-stream"

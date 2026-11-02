@@ -11,6 +11,7 @@ export * from './alertSafetyNetStatus';
 export * from './alertStatus';
 export * from './alertUpdate';
 export * from './alertUpdateStatus';
+export * from './appIdentity';
 export * from './deviceConnection';
 export * from './deviceConnectionId';
 export * from './deviceConnections';

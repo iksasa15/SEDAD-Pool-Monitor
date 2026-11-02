@@ -41,6 +41,7 @@ import { useAppData } from '@/context/AppContext';
 import { sedad, spacing } from '@/constants/colors';
 import { showSaveError } from '@/utils/showSaveError';
 import { ApiDataNotice } from '@/components/ApiDataNotice';
+import { useUserSession } from '@/context/UserSession';
 
 type SettingRowProps = {
   label: string;
@@ -158,6 +159,7 @@ function GroupTitle({ children }: { children: string }) {
 }
 
 export function SettingsScreen() {
+  const session = useUserSession();
   const {
     notificationPreferences,
     twoStep,
@@ -384,17 +386,18 @@ export function SettingsScreen() {
           title="Settings"
           subtitle="Family pool · Account and preferences"
           initials="SA"
-          onAvatarPress={() => showInfo('Account', 'Sara Al Salem · Owner')}
+          onAvatarPress={() => showInfo('Account', `${session?.name ?? ''} · ${session?.role ?? ''}`)}
         />
 
         <View style={styles.group}>
           <GroupTitle>Account</GroupTitle>
           <SettingRow
-            label="Sara Al Salem"
+            label={session?.name ?? 'Account'}
             icon="user"
-            detail="Owner"
-            onPress={() => showInfo('Account', 'Sara Al Salem · Owner')}
+            detail={session?.role ?? ''}
+            onPress={() => showInfo('Account', `${session?.name ?? ''} · ${session?.role ?? ''}`)}
           />
+          <SettingRow label="Sign out" icon="log-out" onPress={() => { void session?.signOut(); }} />
         </View>
 
         <View style={styles.group}>

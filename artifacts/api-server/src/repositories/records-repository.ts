@@ -55,6 +55,7 @@ export interface RecordsRepository {
   applySafetyNetAction(
     id: string,
     input: SafetyNetActionInput,
+    actorUserId?: string,
   ): Promise<PoolDevice | undefined>;
   getPoolDevice(id: string): Promise<PoolDevice | undefined>;
   updatePoolDevice(

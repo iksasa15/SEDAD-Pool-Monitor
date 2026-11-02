@@ -6,3 +6,4 @@
 - [API reading freshness](api-reading-freshness.md) — distinguish source from age; optimistic cache edits and rollback are not successful monitoring receipts.
 - [Preview accessibility mapping](preview-accessibility.md) — native accessibilityState does not prove equivalent web ARIA; inspect runtime attributes and validate actual routes/content.
 - [Pi backend access](device-access.md) — workspace curl success does not prove Pi reachability; separate private platform access from device authorization.
+- [User authentication and access](user-auth-access.md) — verified owner links require explicit approval; isolate account caches and keep device authentication separate.

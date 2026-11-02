@@ -9,6 +9,17 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Get the explicitly approved application identity
+ */
+export const GetCurrentIdentityResponse = zod.object({
+  "userId": zod.string(),
+  "name": zod.string(),
+  "role": zod.string(),
+  "poolScope": zod.string()
+})
+
+
+/**
  * Returns server health status
  * @summary Health check
  */

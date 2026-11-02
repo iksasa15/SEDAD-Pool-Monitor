@@ -17,6 +17,11 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
+let _authFailureHandler: ((status: 401 | 403) => void) | null = null;
+
+export function setAuthFailureHandler(handler: typeof _authFailureHandler): void {
+  _authFailureHandler = handler;
+}
 
 /**
  * Set a base URL that is prepended to every relative request URL
@@ -363,6 +368,9 @@ export async function customFetch<T = unknown>(
   const response = await fetch(input, { ...init, method, headers });
 
   if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      _authFailureHandler?.(response.status);
+    }
     const errorData = await parseErrorBody(response, method);
     throw new ApiError(response, errorData, requestInfo);
   }

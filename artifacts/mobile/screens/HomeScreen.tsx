@@ -17,6 +17,7 @@ import { PoolImageViewer } from '@/components/PoolImageViewer';
 import { PoolDataNotice } from '@/components/PoolDataNotice';
 import { SafetyNetControlModal } from '@/components/SafetyNetControlModal';
 import { useAppData } from '@/context/AppContext';
+import { useUserSession } from '@/context/UserSession';
 import { sedad, spacing } from '@/constants/colors';
 import { showSaveError } from '@/utils/showSaveError';
 import { formatApiReceipt } from '@/utils/formatApiReceipt';
@@ -29,6 +30,7 @@ function getTimeGreeting(date = new Date()) {
 }
 
 export function HomeScreen() {
+  const session = useUserSession();
   const {
     poolStatus,
     poolDataSource,
@@ -128,7 +130,7 @@ export function HomeScreen() {
       >
         <View style={styles.greeting}>
           <View style={styles.greetingCopy}>
-              <Text style={styles.greetingTitle}>{greeting}, Sara</Text>
+              <Text style={styles.greetingTitle}>{greeting}, {session?.name.split(' ')[0] ?? 'there'}</Text>
             <View style={styles.poolLabel}>
               <View style={styles.statusDot} />
               <Text style={styles.poolLabelText}>Family pool</Text>

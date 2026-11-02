@@ -16,8 +16,8 @@ export function isUserAllowed(
   body?: Record<string, unknown>,
 ): boolean {
   if (principal.poolScope !== LEGACY_POOL_SCOPE) return false;
-  const owner = principal.role === "Owner";
-  const member = principal.role === "Family Member";
+  const owner = principal.role === "Owner" || principal.role === "Admin";
+  const member = principal.role === "Member";
   if (!owner && !member) return false;
   if (method === "GET" && path === "/auth/me") return true;
 

@@ -4,7 +4,7 @@ import { SplashScreen } from '@/screens/SplashScreen';
 
 export default function IndexRoute() {
   useEffect(() => {
-    const timer = setTimeout(() => router.replace('/login'), 1400);
+    const timer = setTimeout(() => router.replace('/(tabs)'), 1400);
     return () => clearTimeout(timer);
   }, []);
 

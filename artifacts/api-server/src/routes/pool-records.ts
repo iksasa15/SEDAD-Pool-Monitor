@@ -40,7 +40,7 @@ router.post("/pool/devices/:id/safety-net-actions", async (req, res): Promise<vo
     res.status(400).json({ error: "Provide a device id and a Raised or Lowered status" });
     return;
   }
-  const device = await recordsRepository.applySafetyNetAction(params.data.id, body.data);
+  const device = await recordsRepository.applySafetyNetAction(params.data.id, body.data, res.locals.principal.userId);
   if (!device) {
     res.status(404).json({ error: "Safety Net device not found" });
     return;

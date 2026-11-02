@@ -313,6 +313,7 @@ export class DatabaseRecordsRepository implements RecordsRepository {
   async applySafetyNetAction(
     id: string,
     input: SafetyNetActionInput,
+    actorUserId?: string,
   ): Promise<PoolDevice | undefined> {
     await this.ensureSeedData();
     return db.transaction(async (tx) => {
@@ -323,10 +324,10 @@ export class DatabaseRecordsRepository implements RecordsRepository {
       if (!current || current.type !== "Safety Net") return undefined;
       if (current.status === input.status) return mapPoolDevice(current);
 
-      // No real sign-in yet: the app's current demo account is server-owned.
+      if (!actorUserId) throw new Error("An authenticated responder is required.");
       const [responder] = await tx.select().from(users)
-        .where(eq(users.id, "user-sara")).limit(1);
-      if (!responder) throw new Error("The current demo responder is unavailable.");
+        .where(eq(users.id, actorUserId)).limit(1);
+      if (!responder) throw new Error("The authenticated responder is unavailable.");
 
       const now = new Date();
       const [updated] = await tx.update(poolDevices)

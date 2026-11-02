@@ -22,6 +22,7 @@ import type {
 import type {
   Alert,
   AlertUpdate,
+  AppIdentity,
   DeviceConnections,
   EmergencyContact,
   EmergencyContactInput,
@@ -71,6 +72,83 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetCurrentIdentityUrl = () => {
+
+
+
+
+  return `/api/auth/me`
+}
+
+/**
+ * @summary Get the explicitly approved application identity
+ */
+export const getCurrentIdentity = async ( options?: Parameters<typeof customFetch>[1]): Promise<AppIdentity> => {
+
+  return customFetch<AppIdentity>(getGetCurrentIdentityUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCurrentIdentityQueryKey = () => {
+    return [
+    `/api/auth/me`
+    ] as const;
+    }
+
+
+export const getGetCurrentIdentityQueryOptions = <TData = Awaited<ReturnType<typeof getCurrentIdentity>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCurrentIdentity>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCurrentIdentityQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCurrentIdentity>>> = ({ signal }) => getCurrentIdentity({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCurrentIdentity>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCurrentIdentityQueryResult = NonNullable<Awaited<ReturnType<typeof getCurrentIdentity>>>
+export type GetCurrentIdentityQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get the explicitly approved application identity
+ */
+
+export function useGetCurrentIdentity<TData = Awaited<ReturnType<typeof getCurrentIdentity>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCurrentIdentity>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCurrentIdentityQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getHealthCheckUrl = () => {
 

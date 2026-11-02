@@ -51,8 +51,6 @@ export type InAppNotification = {
   message: string;
 };
 
-const NOTIFICATION_PREFERENCES_KEY = '@sedad/notification-preferences';
-const CURRENT_USER_ID = 'user-sara';
 const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   emergencyAlerts: true,
   safetyNetUpdates: true,
@@ -176,7 +174,9 @@ type AppContextValue = {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-export function AppDataProvider({ children }: PropsWithChildren) {
+export function AppDataProvider({ children, userId = '', responderName = '' }: PropsWithChildren<{ userId?: string; responderName?: string }>) {
+  const CURRENT_USER_ID = userId;
+  const NOTIFICATION_PREFERENCES_KEY = `@sedad/notification-preferences/${userId}`;
   const alertSoundPlayer = useAudioPlayer(
     require('../assets/sounds/emergency-alert.wav'),
   );
@@ -595,12 +595,12 @@ export function AppDataProvider({ children }: PropsWithChildren) {
 
   const respondToAlert = useCallback(async () => {
     stopAlertEffects();
-    await updateCurrentAlert({ status: 'Responded', response: 'Sara' });
+    await updateCurrentAlert({ status: 'Responded', response: responderName });
   }, [stopAlertEffects, updateCurrentAlert]);
 
   const reportFalseAlarm = useCallback(async () => {
     stopAlertEffects();
-    await updateCurrentAlert({ status: 'False alarm', response: 'Sara' });
+    await updateCurrentAlert({ status: 'False alarm', response: responderName });
     await setSafetyNetStatus('Lowered');
   }, [setSafetyNetStatus, stopAlertEffects, updateCurrentAlert]);
 

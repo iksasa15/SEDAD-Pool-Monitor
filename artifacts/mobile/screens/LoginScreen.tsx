@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  Alert,
   Platform,
   Pressable,
   StyleSheet,
@@ -9,12 +8,16 @@ import {
   View,
 } from 'react-native';
 import { FontAwesome5, Feather } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { AppScreen } from '@/components/AppScreen';
 import { AppButton } from '@/components/AppButton';
 import { BrandMark } from '@/components/BrandMark';
 import { sedad, radius, spacing } from '@/constants/colors';
+import { useSignIn, useSignUp } from '@clerk/expo';
+import { useSSO } from '@clerk/expo/experimental';
+import * as WebBrowser from 'expo-web-browser';
+
+WebBrowser.maybeCompleteAuthSession();
 
 const font = Platform.select({
   ios: 'AvenirNext-Regular',
@@ -23,17 +26,78 @@ const font = Platform.select({
 });
 
 export function LoginScreen() {
-  const [email, setEmail] = useState('sara@example.com');
-  const [password, setPassword] = useState('sedad-pool');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [verify, setVerify] = useState(false);
+  const [code, setCode] = useState('');
+  const { signIn } = useSignIn();
+  const { signUp } = useSignUp();
+  const { startSSOFlow } = useSSO();
 
-  const openHome = () => router.replace('/(tabs)');
-  const submit = () => {
+  const finishSignIn = async () => {
+    if (signIn.status === 'complete') {
+      await signIn.finalize();
+    } else if (signIn.status === 'needs_client_trust' || signIn.status === 'needs_second_factor') {
+      const result = await signIn.mfa.sendEmailCode();
+      if (result.error) throw new Error(result.error.message);
+      setVerify(true);
+      setMessage('Enter the verification code sent to your email.');
+    } else {
+      setMessage('Additional verification is required. Please complete your account verification.');
+    }
+  };
+  const submit = async () => {
+    if (busy) return;
+    setMessage('');
     if (!email.trim() || !password) {
-      Alert.alert('Missing details', 'Enter your email and password to continue.');
+      setMessage('Enter your email and password to continue.');
       return;
     }
-    openHome();
+    setBusy(true);
+    try {
+      if (mode === 'signup') {
+        if (verify) {
+          const result = await signUp.verifications.verifyEmailCode({ code });
+          if (result.error) throw new Error(result.error.message);
+          if (signUp.status === 'complete') await signUp.finalize();
+          else setMessage('Your account needs additional information before sign-in.');
+        } else {
+          const result = await signUp.password({ emailAddress: email.trim(), password });
+          if (result.error) throw new Error(result.error.message);
+          const verification = await signUp.verifications.sendEmailCode();
+          if (verification.error) throw new Error(verification.error.message);
+          setVerify(true);
+          setMessage('Enter the verification code sent to your email. Pool access requires separate approval.');
+        }
+      } else if (verify) {
+        const result = await signIn.mfa.verifyEmailCode({ code });
+        if (result.error) throw new Error(result.error.message);
+        await finishSignIn();
+      } else {
+        const result = await signIn.password({ emailAddress: email.trim(), password });
+        if (result.error) throw new Error(result.error.message);
+        await finishSignIn();
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Sign-in could not be completed. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const socialSignIn = async (strategy: 'oauth_google' | 'oauth_apple') => {
+    if (busy) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const result = await startSSOFlow({ strategy });
+      if (!result.createdSessionId) setMessage('Sign-in was not completed. Try email and password, or check that this provider is enabled.');
+    } catch {
+      setMessage('This sign-in provider is unavailable. Use email and password, or enable the provider in the Auth settings.');
+    } finally { setBusy(false); }
   };
 
   return (
@@ -47,7 +111,7 @@ export function LoginScreen() {
         <View style={styles.headingBlock}>
           <View style={styles.welcomeHeading}>
             <BrandMark size={44} />
-            <Text style={styles.heading}>Welcome home</Text>
+          <Text style={styles.heading}>{mode === 'signup' ? 'Create account' : 'Welcome home'}</Text>
           </View>
           <Text style={styles.intro}>Access your household account</Text>
         </View>
@@ -98,16 +162,24 @@ export function LoginScreen() {
             </View>
           </View>
 
+          {verify ? (
+            <View style={styles.field}>
+              <Text style={styles.fieldLabel}>Verification code</Text>
+              <TextInput accessibilityLabel="Verification code" testID="login-code" style={styles.input}
+                value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" />
+            </View>
+          ) : null}
+          {message ? <Text accessibilityRole="alert" testID="login-error" style={{ color: sedad.danger }}>{message}</Text> : null}
           <Pressable
             accessibilityRole="button"
-            onPress={() => Alert.alert('Reset password', 'Password reset is not connected in this preview.')}
+            onPress={() => setMessage('Contact your account administrator for password recovery. Password reset is not configured in this app yet.')}
             testID="forgot-password"
             style={styles.forgot}
           >
             <Text style={styles.link}>Forgot password?</Text>
           </Pressable>
-          <AppButton onPress={submit} testID="login-submit" style={styles.submit}>
-            <Text style={styles.loginButtonLabel}>Log in</Text>
+          <AppButton onPress={() => { void submit(); }} testID="login-submit" style={styles.submit}>
+            <Text style={styles.loginButtonLabel}>{busy ? 'Please wait…' : verify ? 'Verify' : mode === 'signup' ? 'Create account' : 'Log in'}</Text>
             <Feather name="arrow-right" size={18} color={sedad.white} />
           </AppButton>
         </View>
@@ -119,7 +191,7 @@ export function LoginScreen() {
             <View style={styles.ruleLine} />
           </View>
           <AppButton
-            onPress={openHome}
+            onPress={() => { void socialSignIn('oauth_google'); }}
             variant="secondary"
             testID="login-google"
             style={styles.socialButton}
@@ -128,7 +200,7 @@ export function LoginScreen() {
             Continue with Google
           </AppButton>
           <AppButton
-            onPress={openHome}
+            onPress={() => { void socialSignIn('oauth_apple'); }}
             variant="secondary"
             testID="login-apple"
             style={styles.socialButton}
@@ -143,10 +215,10 @@ export function LoginScreen() {
             <Text style={styles.footerText}>New to SEDAD? </Text>
             <Pressable
               accessibilityRole="button"
-              onPress={() => Alert.alert('Create account', 'Account creation is not connected in this preview.')}
+              onPress={() => { if (busy) return; setMode(mode === 'signin' ? 'signup' : 'signin'); setVerify(false); setCode(''); setMessage(''); }}
               testID="create-account"
             >
-              <Text style={styles.link}>Create account</Text>
+              <Text style={styles.link}>{mode === 'signin' ? 'Create account' : 'Back to sign in'}</Text>
             </Pressable>
           </View>
           <View style={[styles.rule, styles.inviteRule]}>
@@ -156,13 +228,14 @@ export function LoginScreen() {
           </View>
           <Pressable
             accessibilityRole="button"
-            onPress={() => Alert.alert('Join with invite code', 'Invite-code joining is not connected in this preview.')}
+            onPress={() => setMessage('Pool access is granted only after an administrator verifies your account. An invite code does not grant access.')}
             testID="join-invite"
             style={styles.inviteLink}
           >
             <Text style={styles.link}>Join with invite code</Text>
           </Pressable>
         </View>
+        <View nativeID="clerk-captcha" />
       </KeyboardAwareScrollViewCompat>
     </AppScreen>
   );

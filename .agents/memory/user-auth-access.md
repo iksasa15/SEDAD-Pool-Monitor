@@ -1,0 +1,38 @@
+---
+name: User authentication and existing data
+description: Explicit approval boundary for legacy pool data, user/device separation, and environment testing limits.
+---
+
+Signing in must never automatically grant access to SEDAD's pre-existing pool
+records. Obtain the verified Clerk account identity and explicit owner-link
+confirmation before associating an existing Owner profile. Seeded names/emails
+are not evidence of ownership; do not assign the first new account as owner.
+
+**Why:** The user explicitly requires preserving saved records without assigning
+them to arbitrary new users. The legacy data describes one pool without
+per-record tenant keys.
+
+**How to apply:** Keep approval separate from authentication. Use explicit
+operator-reviewed links only, and add actual pool ownership/scoped queries before
+supporting multiple pools. Denied sessions show access pending or sign-in
+recovery, never successful demo data. Keep Pi credentials independent of user
+sessions.
+
+Retire user-specific cache clients on account changes, not merely clear them.
+
+**Why:** Old asynchronous mutation callbacks may settle after logout and
+repopulate a shared cache belonging to the next account.
+
+**How to apply:** Give each signed-in identity a distinct cache lifetime, cancel
+requests and clear private local data at sign-out, and unmount monitoring/alarms
+when access is lost.
+
+Replit's private-app boundary can block external browser testers before the app
+loads, including after a Clerk test helper creates an app session.
+
+**Why:** The browser tester observed Replit's login gate instead of SEDAD. App
+authentication does not satisfy the platform access gate.
+
+**How to apply:** Report that end-to-end verification as blocked, not passed.
+Do not change visibility or bypass protection to make tests pass. Workspace
+HTTP checks and unit tests verify different boundaries.

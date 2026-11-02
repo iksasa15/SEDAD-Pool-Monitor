@@ -27,4 +27,5 @@ jest.mock('../../../../lib/api-client-react/src/custom-fetch', () => ({
   customFetch: jest.fn(),
   setBaseUrl: jest.fn(),
   setAuthTokenGetter: jest.fn(),
+  setAuthFailureHandler: jest.fn(),
 }));

@@ -82,7 +82,7 @@ export function mountPoolNotice() {
   }
   const view = render(
     <QueryClientProvider client={client}>
-      <AppDataProvider><Probe /></AppDataProvider>
+      <AppDataProvider userId="user-sara" responderName="Sara"><Probe /></AppDataProvider>
     </QueryClientProvider>,
   );
   return { ...view, client, current: () => current };
@@ -97,7 +97,7 @@ export async function mountSettings() {
   }
   const view = render(
     <QueryClientProvider client={client}>
-      <AppDataProvider><SettingsScreen /><Probe /></AppDataProvider>
+      <AppDataProvider userId="user-sara" responderName="Sara"><SettingsScreen /><Probe /></AppDataProvider>
     </QueryClientProvider>,
   );
   await waitFor(() => {

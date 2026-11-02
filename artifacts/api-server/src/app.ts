@@ -15,7 +15,7 @@ app.disable("etag");
 app.use(
   pinoHttp({
     logger,
-    redact: ["req.headers.authorization", 'req.headers["x-sedad-device-token"]'],
+    redact: ["req.headers.authorization", 'req.headers["x-sedad-device-token"]', "req.headers.cookie", 'res.headers["set-cookie"]'],
     serializers: {
       req(req) {
         return {
@@ -39,11 +39,18 @@ app.use(cors({ origin: false }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+const browserOrigins = [
+  process.env.REPLIT_DEV_DOMAIN,
+  process.env.REPLIT_EXPO_DEV_DOMAIN,
+  ...(process.env.REPLIT_DOMAINS?.split(",") ?? []),
+].filter((host): host is string => Boolean(host)).map((host) => `https://${host}`);
+
 const verifySession = clerkMiddleware((req) => ({
   publishableKey: publishableKeyFromHost(
     getClerkProxyHost(req) ?? "",
     process.env.CLERK_PUBLISHABLE_KEY,
   ),
+  authorizedParties: browserOrigins,
 }));
 app.use((req, res, next) => {
   if ((req.method === "GET" && req.path === "/api/healthz") ||
@@ -58,6 +65,18 @@ app.use(
   "/api",
   (_req, res, next) => {
     res.setHeader("Cache-Control", "no-store");
+    next();
+  },
+  (req, res, next) => {
+    const deviceIngest = req.method === "POST" && req.path === "/pool/sensor-readings";
+    const mutation = !["GET", "HEAD", "OPTIONS"].includes(req.method);
+    if (!deviceIngest && mutation && (
+      (req.get("origin") && !browserOrigins.includes(req.get("origin")!)) ||
+      (!req.get("authorization") && !req.get("origin") && req.headers.cookie)
+    )) {
+      res.status(403).json({ error: "This request origin is not permitted.", code: "ACCESS_DENIED" });
+      return;
+    }
     next();
   },
   userAuthorization({

@@ -5,6 +5,13 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface AppIdentity {
+  userId: string;
+  name: string;
+  role: string;
+  poolScope: string;
+}
+
 export interface HealthStatus {
   status: string;
 }

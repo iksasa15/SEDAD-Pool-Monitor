@@ -84,3 +84,17 @@ mtime_ms = 1793619197037
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/a1fd3436-60ed-4abd-aa4f-55c129cfbd20/fbc4bec1-1a84-4d77-a6af-0d856599fe1a"
 storage_version_token = "1793619228829070"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "ANk6JalDfoKr6me05dC-8"
+uri = "file://generated-artifacts/downloads/sedad-raspberry-pi-sender.zip"
+type = "unspecified"
+title = "SEDAD Raspberry Pi Sender ZIP"
+description = "Existing sender.py, README.md, and test_sender.py, unchanged. Archive integrity and exact file contents verified; no environment files or real credentials included."
+logical_id = "60ca72d8-779c-4c1c-882c-93fbcaac7e0f"
+content_hash = "sha256:1c77e6dc32b3acc56e86c035f06576b6ed864030ec656e59fc8cb0133fe05c26"
+size = 11498
+mtime_ms = 1793780991074
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/60ca72d8-779c-4c1c-882c-93fbcaac7e0f/d5db57b8-3844-4439-b485-cba072926702"
+storage_version_token = "1793780996742247"
+content_type = "application/octet-stream"

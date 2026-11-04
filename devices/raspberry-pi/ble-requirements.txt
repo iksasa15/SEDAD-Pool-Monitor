@@ -1,0 +1,2 @@
+# Only needed for opt-in real BLE listening, not offline tests or sender.py.
+bleak>=1.0,<2

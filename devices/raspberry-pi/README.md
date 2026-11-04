@@ -1,6 +1,8 @@
 # SEDAD Raspberry Pi sender — preparation only
 
-No hardware adapter, service/daemon, polling, or automatic uploads are installed.
+The separate receive-only BLE listener is documented in [BLE_README.md](BLE_README.md).
+It does not call this sender or upload anything; listening is explicitly opt-in.
+No service/daemon or automatic uploads are installed.
 The app/backend/UI are unchanged. The sender is one-shot and defaults to an
 **offline dry run**, not a POST. Python 3.10+ is sufficient (including Pi Python
 3.13.5); only Python's standard library is used. No pip packages are needed.

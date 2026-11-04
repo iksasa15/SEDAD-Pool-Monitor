@@ -112,3 +112,17 @@ mtime_ms = 1793783062474
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/1e86f9d2-3ce5-4f1b-8f71-fd35a35d3e2b/64a73208-c2d0-4f2a-8f8e-1b343260e03f"
 storage_version_token = "1793783093702116"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "2mZArDk0b9xkvW9xaKOX5"
+uri = "file://generated-artifacts/raspberry-pi/sedad-receive-only-ble.zip"
+type = "unspecified"
+title = "SEDAD receive-only BLE adapter"
+description = "Verified ZIP with the BLE parser/listener, offline tests, beginner setup guide, unchanged HTTP sender and tests, offline verification report, and SHA-256 file manifest. No secrets or credentials included; hardware verification has not been performed."
+logical_id = "89e7f4ee-8314-4104-8c51-cdc4ab23f728"
+content_hash = "sha256:8c0cb4afb5c2b54b541b8578567edf535a83d1744fd3c93cbc93b76021358590"
+size = 27144
+mtime_ms = 1793807994146
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/89e7f4ee-8314-4104-8c51-cdc4ab23f728/002149c0-993f-4dce-91b7-afa9bba57db1"
+storage_version_token = "1793808039845789"
+content_type = "application/octet-stream"

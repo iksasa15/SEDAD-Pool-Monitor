@@ -98,3 +98,17 @@ mtime_ms = 1793780991074
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/60ca72d8-779c-4c1c-882c-93fbcaac7e0f/d5db57b8-3844-4439-b485-cba072926702"
 storage_version_token = "1793780996742247"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "gXc2oqJ7tivKQ4_Ad2pEh"
+uri = "file://generated-artifacts/downloads/sedad-backend-deployment-package.zip"
+type = "unspecified"
+title = "SEDAD Backend-Only Deployment Package"
+description = "Express source, shared Zod/OpenAPI contracts and DB schemas, dependency lock, empty environment template, setup guide, authorization review, database cutover plan, deployment blockers and official-source hosting estimates. No secrets or database records included. Install, typechecks, 15 tests, build and isolated health check passed."
+logical_id = "1e86f9d2-3ce5-4f1b-8f71-fd35a35d3e2b"
+content_hash = "sha256:877872956323c97074edf86097a28d667ba579fe49cef0f68a9ab9e021c36ebd"
+size = 121274
+mtime_ms = 1793783062474
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/1e86f9d2-3ce5-4f1b-8f71-fd35a35d3e2b/64a73208-c2d0-4f2a-8f8e-1b343260e03f"
+storage_version_token = "1793783093702116"
+content_type = "application/octet-stream"

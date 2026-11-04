@@ -8,6 +8,7 @@ import { publishableKeyFromHost } from "@clerk/shared/keys";
 import { CLERK_PROXY_PATH, clerkProxyMiddleware, getClerkProxyHost } from "./middlewares/clerkProxyMiddleware";
 import { userAuthorization } from "./middleware/user-authorization";
 import { findPrincipal } from "./services/user-access";
+import { SensorDeviceScopeError } from "./repositories/sensor-device-scope";
 
 const app: Express = express();
 app.disable("etag");
@@ -93,7 +94,11 @@ app.use(
   router,
 );
 
-app.use((_error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (error instanceof SensorDeviceScopeError) {
+    res.status(error.status).json({ error: error.message, code: error.code });
+    return;
+  }
   res.status(500).json({ error: "The request could not be completed." });
 });
 

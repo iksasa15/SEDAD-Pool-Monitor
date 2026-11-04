@@ -1,3 +1,53 @@
+# Explicit device scoping
+
+Sensor ingestion now requires a confirmed row in `pi_device_associations`:
+`pi_device_id` -> `camera_device_id` and `safety_net_device_id`. No associations
+are inferred or seeded, even when there is only one device of each type.
+
+After verifying `X-SEDAD-Device-Token`, middleware supplies a server-owned Pi
+identity bound to `SEDAD_DEVICE_ID`. The body must still name that same Pi for
+contract compatibility; camera/net IDs in a request cannot choose update targets.
+The repository independently rejects identity mismatches.
+
+A registered but unassigned/misconfigured Pi receives HTTP **409** with
+`code: "DEVICE_ASSOCIATIONS_REQUIRED"`. No reading is saved and no device state
+is changed. Missing/wrong credentials remain 401; mismatched Pi identity and
+non-Pi registrations remain 403. Pi authentication remains separate from Clerk.
+
+In one database transaction, the association and typed device records are locked,
+then only those exact camera/net IDs and that Pi's last-seen are updated alongside
+the new reading. A failed write rolls everything back. Reading edits that change
+camera/net status use the same association rather than broad type updates.
+Unassigned historical readings cannot change device statuses through that path.
+
+The additive development migration adds only the empty association table.
+Existing records, IDs, timestamps, grants and seed markers are not rewritten.
+The initially observed devices are `raspberry-pi-main`, `camera-garden` and
+`safety-net-main`. **No link was created**: the owner must explicitly confirm
+whether those exact targets belong to that Pi before an operator adds a link.
+There is no public/mobile association-management endpoint.
+
+The association FKs restrict deletion; unique target constraints prevent two
+Pi associations from reusing the same camera or Safety Net. Types are checked
+again under transaction locks before any ingestion write.
+
+This is device-group scoping, not multi-pool tenancy. User grants still authorize
+the legacy single pool, lists/status selection remain global, and there is no
+pool foreign key or per-device credential registry. The environment config still
+authenticates one Pi per server. Do not introduce another independently owned
+pool until pool-scoped reads, writes and ownership are implemented.
+
+Focused verification (requires local PostgreSQL tools, Python 3 and Node):
+
+```sh
+pnpm --filter @workspace/api-server run test:device-scoping
+```
+
+This starts a temporary socket-only PostgreSQL cluster with synthetic devices,
+runs real HTTP POSTs and repository transactions there, then removes the cluster.
+It never inherits the saved database or real device credentials and does not send
+readings to a published app or physical device.
+
 # Pi sensor ingestion: platform access and device authorization
 
 Nothing has been published or made public. Camera rendering and physical

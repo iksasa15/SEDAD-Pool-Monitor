@@ -17,11 +17,13 @@ function attempt(env, provided, body = { deviceId }, extra = {}) {
     ...extra,
   };
   const res = {
+    locals: {},
     status: (code) => { status = code; return res; },
     json: (value) => { payload = value; return res; },
   };
   deviceAuthentication(() => env)(req, res, () => { nextCalls += 1; });
-  return { status, payload, nextCalls };
+  return { status, payload, nextCalls, ...(res.locals.authenticatedDevice
+    ? { authenticatedDevice: res.locals.authenticatedDevice } : {}) };
 }
 
 test('unconfigured, partial and weak configuration fail closed', () => {
@@ -62,7 +64,17 @@ test('valid token cannot impersonate another device or omit deviceId', () => {
 test('valid token and bound device pass exactly once', () => {
   assert.deepEqual(attempt(configured, token), {
     status: undefined, payload: undefined, nextCalls: 1,
+    authenticatedDevice: { deviceId },
   });
+});
+
+test('identity comes from verified configuration, not a client-supplied principal', () => {
+  const result = attempt(configured, token, {
+    deviceId, authenticatedDevice: { deviceId: 'attacker-device' },
+  }, { query: { deviceId: 'attacker-device' } });
+  assert.deepEqual(result.authenticatedDevice, { deviceId });
+  assert.equal(result.nextCalls, 1);
+  assert.equal(attempt(configured, 'invalid', { deviceId }).authenticatedDevice, undefined);
 });
 
 test('rotation rejects the previous token immediately', () => {

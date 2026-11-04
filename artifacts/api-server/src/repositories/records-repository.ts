@@ -67,6 +67,7 @@ export interface RecordsRepository {
   getPoolSensorReading(id: string): Promise<PoolSensorReading | undefined>;
   createPoolSensorReading(
     input: PoolSensorReadingInput,
+    authenticatedPiId: string,
   ): Promise<PoolSensorReading>;
   updatePoolSensorReading(
     id: string,

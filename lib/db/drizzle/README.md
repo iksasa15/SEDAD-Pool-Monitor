@@ -1,5 +1,13 @@
 # Database schema history
 
+`0001_pi_device_associations.sql` is an additive, explicitly applied development
+patch for confirmed Pi-to-Camera/Safety Net links. It creates an empty table only:
+no devices or owner grants are changed and no associations are auto-backfilled.
+It is not a replacement baseline or a complete replayable migration chain
+(the historical baseline predates other current tables). The TypeScript schema
+is authoritative for the managed publish diff. Do not run this patch at startup,
+in a build hook, or against managed production; no publication is authorized.
+
 `0000_records_baseline.sql` is the initial snapshot of the existing alerts table
 and the persistent household/device tables. Generate subsequent migrations with:
 

@@ -3,6 +3,16 @@ name: Pi backend access
 description: Private platform access is distinct from device ingestion authorization.
 ---
 
+Do not infer physical Pi-to-camera/net relationships from singleton records,
+names, or matching device types. Leave links unassigned until explicitly
+confirmed by the user.
+
+**Why:** The user requires preserving existing identities and records without
+guessing hardware associations; one record per type is not approval.
+
+**How to apply:** Ask for the exact Pi and target devices before establishing a
+link. Preparation and successful isolated tests do not authorize live uploads.
+
 A successful curl from inside the workspace does not establish that the Pi can
 reach the same development URL.
 

@@ -108,12 +108,19 @@ router.post("/pool/sensor-readings", deviceAuthentication(), async (req, res): P
     return;
   }
 
-  const device = await recordsRepository.getPoolDevice(body.data.deviceId);
+  const authenticatedDeviceId = res.locals.authenticatedDevice?.deviceId;
+  if (!authenticatedDeviceId || body.data.deviceId !== authenticatedDeviceId) {
+    res.status(403).json({ error: "Verified device identity is required." });
+    return;
+  }
+  const device = await recordsRepository.getPoolDevice(authenticatedDeviceId);
   if (!device || device.type !== "Raspberry Pi") {
     res.status(403).json({ error: "Device ingestion requires a registered Raspberry Pi device." });
     return;
   }
-  const reading = await recordsRepository.createPoolSensorReading(body.data);
+  const reading = await recordsRepository.createPoolSensorReading(
+    { ...body.data, deviceId: authenticatedDeviceId }, authenticatedDeviceId,
+  );
   res.status(201).json(CreatePoolSensorReadingResponse.parse(reading));
 });
 

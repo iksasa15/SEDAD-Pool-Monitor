@@ -28,6 +28,9 @@ export function deviceAuthentication(
       res.status(403).json({ error: "Reading deviceId does not match the authenticated device." });
       return;
     }
+    // Server-owned identity from the successfully verified credential binding.
+    // Never construct it from request headers/body/query IDs.
+    res.locals.authenticatedDevice = Object.freeze({ deviceId });
     next();
   };
 }

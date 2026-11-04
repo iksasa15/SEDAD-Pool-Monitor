@@ -31,6 +31,7 @@ import {
   users,
 } from "@workspace/db";
 import type { RecordsRepository } from "./records-repository";
+import { lockSensorDeviceScope, requireDeviceIdentity } from "./sensor-device-scope";
 import {
   seededEmergencyContacts,
   seededFamilyMembers,
@@ -409,13 +410,16 @@ export class DatabaseRecordsRepository implements RecordsRepository {
 
   async createPoolSensorReading(
     input: PoolSensorReadingInput,
+    authenticatedPiId: string,
   ): Promise<PoolSensorReading> {
+    requireDeviceIdentity(input.deviceId, authenticatedPiId);
     await this.ensureSeedData();
     const now = new Date();
     const created = await db.transaction(async (tx) => {
+      const association = await lockSensorDeviceScope(tx, authenticatedPiId);
       const [row] = await tx
         .insert(poolSensorReadings)
-        .values({ id: randomUUID(), ...input, recordedAt: now })
+        .values({ id: randomUUID(), ...input, deviceId: authenticatedPiId, recordedAt: now })
         .returning();
       if (!row) throw new Error("The pool sensor reading could not be saved.");
 
@@ -426,7 +430,7 @@ export class DatabaseRecordsRepository implements RecordsRepository {
           lastSeen: row.recordedAt,
           updatedAt: now,
         })
-        .where(eq(poolDevices.type, "Camera"));
+        .where(eq(poolDevices.id, association.cameraDeviceId));
       await tx
         .update(poolDevices)
         .set({
@@ -434,7 +438,7 @@ export class DatabaseRecordsRepository implements RecordsRepository {
           lastSeen: row.recordedAt,
           updatedAt: now,
         })
-        .where(eq(poolDevices.type, "Safety Net"));
+        .where(eq(poolDevices.id, association.safetyNetDeviceId));
       await tx
         .update(poolDevices)
         .set({ lastSeen: row.recordedAt, updatedAt: now })
@@ -459,6 +463,8 @@ export class DatabaseRecordsRepository implements RecordsRepository {
         .returning();
       if (!row) return undefined;
 
+      const association = update.cameraStatus !== undefined || update.safetyNetStatus !== undefined
+        ? await lockSensorDeviceScope(tx, row.deviceId) : undefined;
       if (update.cameraStatus !== undefined) {
         await tx
           .update(poolDevices)
@@ -467,7 +473,7 @@ export class DatabaseRecordsRepository implements RecordsRepository {
             lastSeen: row.recordedAt,
             updatedAt: now,
           })
-          .where(eq(poolDevices.type, "Camera"));
+          .where(eq(poolDevices.id, association!.cameraDeviceId));
       }
       if (update.safetyNetStatus !== undefined) {
         await tx
@@ -477,7 +483,7 @@ export class DatabaseRecordsRepository implements RecordsRepository {
             lastSeen: row.recordedAt,
             updatedAt: now,
           })
-          .where(eq(poolDevices.type, "Safety Net"));
+          .where(eq(poolDevices.id, association!.safetyNetDeviceId));
       }
       await tx
         .update(poolDevices)

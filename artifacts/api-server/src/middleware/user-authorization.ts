@@ -58,7 +58,7 @@ export function isUserAllowed(
 
 type Dependencies = {
   subject: (req: Parameters<RequestHandler>[0]) => string | null;
-  findPrincipal: (subject: string) => Promise<AppPrincipal | null>;
+  findPrincipal: (subject: string, req: Parameters<RequestHandler>[0]) => Promise<AppPrincipal | null>;
 };
 
 export function userAuthorization({ subject, findPrincipal }: Dependencies): RequestHandler {
@@ -76,7 +76,7 @@ export function userAuthorization({ subject, findPrincipal }: Dependencies): Req
         res.status(401).json({ error: "Sign in is required.", code: "UNAUTHENTICATED" });
         return;
       }
-      const principal = await findPrincipal(id);
+      const principal = await findPrincipal(id, req);
       if (!principal || !isUserAllowed(principal, req.method, req.path, req.body)) {
         res.status(403).json({
           error: "This account is not approved for this pool or action.",

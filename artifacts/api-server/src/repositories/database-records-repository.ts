@@ -92,6 +92,10 @@ export class DatabaseRecordsRepository implements RecordsRepository {
   private seedInitialization: Promise<void> | null = null;
 
   private ensureSeedData(): Promise<void> {
+    if (process.env.NODE_ENV === "production") {
+      // Production is initialized through Publish, never by importing demo data.
+      return Promise.resolve();
+    }
     if (!this.seedInitialization) {
       this.seedInitialization = db
         .transaction(async (tx) => {

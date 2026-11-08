@@ -9,9 +9,18 @@ import { CLERK_PROXY_PATH, clerkProxyMiddleware, getClerkProxyHost } from "./mid
 import { userAuthorization } from "./middleware/user-authorization";
 import { findPrincipal } from "./services/user-access";
 import { SensorDeviceScopeError } from "./repositories/sensor-device-scope";
+import { allowedOrigins, productionBoundary } from "./config/public-origin";
+import { requestLimit } from "./middleware/request-limits";
+import { verifiedGrantIdentity } from "./services/grant-identity";
 
 const app: Express = express();
 app.disable("etag");
+const production = process.env.NODE_ENV === "production";
+const browserOrigins = allowedOrigins();
+if (production && (!process.env.CLERK_PUBLISHABLE_KEY?.startsWith("pk_live_") ||
+    !process.env.CLERK_SECRET_KEY?.startsWith("sk_live_"))) {
+  throw new Error("Managed production Clerk configuration is required. Development credentials are forbidden.");
+}
 
 app.use(
   pinoHttp({
@@ -33,18 +42,15 @@ app.use(
     },
   }),
 );
-app.use(CLERK_PROXY_PATH, clerkProxyMiddleware());
+app.use(productionBoundary(browserOrigins, production));
+app.use((req, res, next) => req.path === "/api/healthz" ? next() : generalLimit(req, res, next));
+const generalLimit = requestLimit(1200);
+app.use(CLERK_PROXY_PATH, requestLimit(300), clerkProxyMiddleware());
 // Expo web uses the same-origin relay; native requests do not require CORS.
 // Never grant arbitrary browser origins access to authenticated API responses.
 app.use(cors({ origin: false }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-const browserOrigins = [
-  process.env.REPLIT_DEV_DOMAIN,
-  process.env.REPLIT_EXPO_DEV_DOMAIN,
-  ...(process.env.REPLIT_DOMAINS?.split(",") ?? []),
-].filter((host): host is string => Boolean(host)).map((host) => `https://${host}`);
 
 const verifySession = clerkMiddleware((req) => ({
   publishableKey: publishableKeyFromHost(
@@ -62,6 +68,8 @@ app.use((req, res, next) => {
   verifySession(req, res, next);
 });
 
+const deviceLimit = requestLimit(180);
+const sessionLimit = requestLimit(180, 60_000, req => getAuth(req).userId ?? req.socket.remoteAddress ?? "unknown");
 app.use(
   "/api",
   (_req, res, next) => {
@@ -80,9 +88,18 @@ app.use(
     }
     next();
   },
+  (req, res, next) => {
+    if (req.method === "GET" && req.path === "/healthz") return next();
+    if (req.method === "POST" && req.path === "/pool/sensor-readings") return deviceLimit(req, res, next);
+    return sessionLimit(req, res, next);
+  },
   userAuthorization({
     subject: (req) => getAuth(req).userId,
-    findPrincipal,
+    findPrincipal: async (subject, req) => {
+      const identity = verifiedGrantIdentity(subject, getAuth(req).sessionClaims?.iss,
+        process.env.CLERK_PUBLISHABLE_KEY, production);
+      return identity ? findPrincipal(identity) : null;
+    },
   }),
   (req, res, next) => {
     if (req.method === "GET" && req.path === "/auth/me") {

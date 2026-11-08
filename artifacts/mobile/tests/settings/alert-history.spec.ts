@@ -4,6 +4,11 @@ import { test, expect, apiURL } from './fixtures';
 test('alert history: test emergency is saved once and survives refresh with responder and net snapshot', async ({
   page, request, isolatedNet, databaseReady,
 }) => {
+  const identityResponse = await request.get(`${apiURL}/auth/me`);
+  expect(identityResponse.status()).toBe(200);
+  const identity = await identityResponse.json();
+  expect(identity.role).toBe('Owner');
+  expect(identity.name).toEqual(expect.any(String));
   let createdId: string | undefined;
   const creations: string[] = [];
   page.on('request', (request) => {
@@ -42,7 +47,7 @@ test('alert history: test emergency is saved once and survives refresh with resp
     const card = page.getByTestId(`history-alert-${created.id}`);
     await expect(card).toContainText('Possible drowning detected');
     await expect(card).toContainText('Responded');
-    await expect(card).toContainText('Sara');
+    await expect(card).toContainText(identity.name);
     await expect(card).toContainText('92');
     await page.reload();
     await expect(card).toBeVisible();
@@ -57,12 +62,12 @@ test('alert history: test emergency is saved once and survives refresh with resp
     expect(saved.status()).toBe(200);
     expect(await saved.json()).toMatchObject({
       id: created.id, occurredAt: created.occurredAt, riskScore: 92,
-      status: 'Responded', response: 'Sara', safetyNetStatus: 'Raised',
+      status: 'Responded', response: identity.name, safetyNetStatus: 'Raised',
     });
     const rows = await databaseReady.db.select().from(databaseReady.poolAlerts)
       .where(eq(databaseReady.poolAlerts.id, created.id));
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ riskScore: 92, status: 'Responded', responder: 'Sara', safetyNetStatus: 'Raised' });
+    expect(rows[0]).toMatchObject({ riskScore: 92, status: 'Responded', responder: identity.name, safetyNetStatus: 'Raised' });
     expect(creations).toHaveLength(1);
   } finally {
     page.off('dialog', acceptDialog);

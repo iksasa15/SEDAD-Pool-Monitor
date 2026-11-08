@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 import { resolve } from 'node:path';
 import { settingsTargets, settingsBrowserPath, retainPrerequisiteFailure } from './tests/settings/release-prerequisites';
 import { openEvidenceRun, finishEvidence } from './tests/settings/release-evidence';
+import { statePath } from './tests/settings/release-auth';
 
 const rootDir = resolve(__dirname, '../../generated-artifacts/settings-tests');
 const run = openEvidenceRun(rootDir, process.env.SETTINGS_RELEASE_RUN_ID ?? '');
@@ -33,7 +34,9 @@ export default defineConfig({
     baseURL: targets.appURL,
     viewport: { width: 402, height: 874 },
     browserName: 'chromium',
-    trace: 'retain-on-failure',
+    // Authenticated traces can retain bearer tokens/cookies. Keep screenshots only.
+    trace: 'off',
+    storageState: statePath,
     screenshot: 'only-on-failure',
     serviceWorkers: 'block',
     launchOptions: {

@@ -15,7 +15,10 @@ async function buildAll() {
   await rm(distDir, { recursive: true, force: true });
 
   await esbuild({
-    entryPoints: [path.resolve(artifactDir, "src/index.ts")],
+    entryPoints: {
+      index: path.resolve(artifactDir, "src/index.ts"),
+      "approve-production-owner": path.resolve(artifactDir, "scripts/approve-production-owner.ts"),
+    },
     platform: "node",
     bundle: true,
     format: "esm",

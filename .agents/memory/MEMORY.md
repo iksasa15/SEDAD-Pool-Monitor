@@ -1,7 +1,7 @@
 - [API client and preview routing](api-client-and-cache.md) — same-origin Expo web relay, native public API URLs, generated DOM types, and uncached JSON responses.
 - [SEDAD data and hardware scope](sedad-settings-mock-scope.md) — persist mock-backed API records in PostgreSQL; keep real Raspberry Pi hardware disconnected.
 - [Native test isolation](native-test-isolation.md) — prevent cache-timer leaks, await UI recovery, and avoid the experimental RNTL text-validator crash.
-- [Release evidence lifecycle](release-evidence-lifecycle.md) — collection hooks do not prove tests started; failures before page creation may have no screenshot.
+- [Release evidence lifecycle](release-evidence-lifecycle.md) — test-start evidence, authenticated fault-isolated fixtures, and failure artifacts.
 - [Browser alert testing](browser-alert-testing.md) — handle web dialogs concurrently with the click that opens them to avoid intermittent test deadlocks.
 - [API reading freshness](api-reading-freshness.md) — distinguish source from age; optimistic cache edits and rollback are not successful monitoring receipts.
 - [Preview accessibility mapping](preview-accessibility.md) — native accessibilityState does not prove equivalent web ARIA; inspect runtime attributes and validate actual routes/content.

@@ -23,8 +23,11 @@ test('monitoring database: saved readings and device changes appear on refresh w
       id, name: ['Test camera', 'Test controller', 'Test net'][index],
       type: ['Camera', 'Raspberry Pi', 'Safety Net'][index],
       status: index === 2 ? 'Lowered' : 'Online',
-      createdAt: new Date(0), lastSeen: new Date(),
+      createdAt: new Date(-1), lastSeen: new Date(),
     })));
+    await database.db.insert(database.piDeviceAssociations).values({
+      piDeviceId: piId, cameraDeviceId: cameraId, safetyNetDeviceId: netId,
+    });
     await database.db.insert(database.poolSensorReadings).values({
       id: readingId, deviceId: piId, recordedAt: new Date(),
       temperature: 31.5, salinity: 'High', depth: 1.8,
@@ -56,9 +59,8 @@ test('monitoring database: saved readings and device changes appear on refresh w
     await expect(measurement(page, 'Camera status')).toContainText('Offline');
     await expect(page.getByTestId('home-safety-net-card').last()).toContainText('Raised');
     await page.reload();
-    // Home canonicalizes to '/', whose existing cold-start route shows Splash
-    // then Login. Re-enter through the unchanged mock login after a full reload.
-    await page.getByRole('button', { name: /^Log in/ }).click();
+    // A real Clerk session survives refresh; no mock-login button should appear.
+    await expect(page.getByTestId('home-account').last()).toBeVisible();
     await expect(measurement(page, 'Water temperature')).toContainText('22.6');
     await expect(measurement(page, 'Camera status')).toContainText('Offline');
     await expect(page.getByTestId('home-safety-net-card').last()).toContainText('Raised');
@@ -82,6 +84,8 @@ test('monitoring database: saved readings and device changes appear on refresh w
       temperature: 22.6, salinity: 'Normal', depth: 1.6, cameraStatus: 'Offline', safetyNetStatus: 'Raised',
     });
   } finally {
+    await database.db.delete(database.piDeviceAssociations)
+      .where(eq(database.piDeviceAssociations.piDeviceId, piId));
     await database.db.delete(database.poolSensorReadings).where(eq(database.poolSensorReadings.id, readingId));
     await page.unrouteAll({ behavior: 'wait' });
   }

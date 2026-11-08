@@ -49,11 +49,11 @@ with tempfile.TemporaryDirectory(prefix="sedad-scope-", dir="/tmp") as directory
                        env=env, stdout=subprocess.DEVNULL, check=True)
         # Legacy baseline is sufficient for the sensor fixtures; the new
         # association migration is then tested against that existing schema.
-        for name in ["0000_records_baseline.sql", "0001_pi_device_associations.sql"]:
+        for name in ["0000_records_baseline.sql", "0001_pi_device_associations.sql", "0002_scoped_access_grants.sql"]:
             subprocess.run(psql + ["-d", "sedad_sensor_scoping_test", "-f", str(root / "lib/db/drizzle" / name)],
                            env=env, stdout=subprocess.DEVNULL, check=True)
         test_env = {
-            **env, "NODE_ENV": "production", "LOG_LEVEL": "silent",
+            **env, "NODE_ENV": "test", "LOG_LEVEL": "silent",
             "SEDAD_SCOPING_ISOLATED": "yes",
             "DATABASE_URL": f"postgresql://{quote(user)}@localhost:{port}/sedad_sensor_scoping_test?host={quote(directory)}",
         }

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
 import app from "../src/app.ts";
+import { registerPublicationTests } from "./publication-db-cases.ts";
 import { pool } from "@workspace/db";
 import { DatabaseRecordsRepository } from "../src/repositories/database-records-repository.ts";
 
@@ -40,6 +41,8 @@ beforeEach(async () => {
       ('net-unassigned','U','Safety Net','Lowered','2000-01-01Z','2000-01-01Z','2000-01-01Z');
     INSERT INTO pi_device_associations VALUES ('pi-a','camera-a','net-a'),('pi-b','camera-b','net-b');`);
 });
+
+registerPublicationTests();
 
 const sample = (deviceId = "pi-a") => ({
   deviceId, temperature: 28, salinity: "Low", depth: 1.4,

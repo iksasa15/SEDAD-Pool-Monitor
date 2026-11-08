@@ -9,6 +9,9 @@ import { pool } from "@workspace/db";
 import { LEGACY_POOL_SCOPE } from "../src/middleware/user-authorization";
 
 async function main() {
+  if (process.env.NODE_ENV === "production" || !process.env.CLERK_SECRET_KEY?.startsWith("sk_test_")) {
+    throw new Error("Legacy owner linking is development-only. Use the separate explicit production approval procedure.");
+  }
   const args = process.argv.slice(2);
   const value = (key: string) => args[args.indexOf(key) + 1];
   const existingId = args.includes("--existing-user-id") ? value("--existing-user-id") : "";

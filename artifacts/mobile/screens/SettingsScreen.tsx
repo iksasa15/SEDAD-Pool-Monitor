@@ -490,12 +490,13 @@ export function SettingsScreen() {
             }}
           />
           <SettingRow
-            label="Two-step verification"
+            label="Two-step verification (demo)"
             icon="lock"
             switchValue={twoStep}
             onSwitchChange={toggleTwoStep}
             onPress={toggleTwoStep}
           />
+          <Text style={styles.note}>Demo preference only. Account MFA is not configured or enforced.</Text>
           <Text style={styles.note}>No photos or video are stored</Text>
         </View>
 

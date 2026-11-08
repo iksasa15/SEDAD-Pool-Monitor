@@ -7,7 +7,9 @@ config.server = {
   ...config.server,
   enhanceMiddleware(middleware, server) {
     const downstream = enhance ? enhance(middleware, server) : middleware;
-    const proxy = createPreviewApiProxy();
+    const proxy = process.env.SEDAD_PRODUCTION_BUILD === '1'
+      ? (_req, _res, next) => next()
+      : createPreviewApiProxy();
     return (req, res, next) => proxy(req, res, () => downstream(req, res, next));
   },
 };

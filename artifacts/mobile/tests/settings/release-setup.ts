@@ -4,9 +4,16 @@ import {
 } from './release-prerequisites';
 import { openEvidenceRun, updateEvidence, retainReleaseLockSession, type ReleaseLockSession } from './release-evidence';
 import { acquireSettingsReleaseLock, withReleaseCheckLifetime, releaseLockApplicationName } from './release-check-lock';
+import { prepareReleaseAuth, releaseToken, cleanupReleaseAuth } from './release-auth';
 
 async function getJSON(url: string) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(10_000), cache: 'no-store' });
+  const token = await releaseToken();
+  const response = await fetch(url, { signal: AbortSignal.timeout(10_000), cache: 'no-store', redirect: 'manual',
+    headers: { Authorization: `Bearer ${token}`, Origin: settingsTargets().appURL } });
+  if (!response.ok) {
+    // Fixed diagnostics only: never print tokens, subject, cookies or responses.
+    console.error(`[settings-release] Authenticated API probe returned HTTP ${response.status}; token present: ${typeof token === 'string' && token.length > 0}.`);
+  }
   if (!response.ok) throw new Error('Development service did not return a successful response.');
   return response.json();
 }
@@ -42,9 +49,9 @@ export default async function settingsReleaseSetup(config: FullConfig) {
       name: 'Expo development preview',
       remedy: 'Start/restart the existing artifacts/mobile: expo workflow and verify SETTINGS_TEST_APP_URL (or REPLIT_EXPO_DEV_DOMAIN). Do not create a duplicate server.',
       async check() {
-        const response = await fetch(`${targets.appURL}/settings`, { signal: AbortSignal.timeout(10_000) });
+        const response = await fetch(`${targets.appURL}/settings`, { signal: AbortSignal.timeout(10_000), redirect: 'manual' });
         if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) {
-          throw new Error('Expo preview is not serving HTML.');
+          throw new Error('Expo preview is not serving HTML; a private-preview redirect is not an app outage.');
         }
       },
     },
@@ -92,6 +99,14 @@ export default async function settingsReleaseSetup(config: FullConfig) {
       },
     },
     {
+      name: 'Approved development Owner authentication',
+      remedy: 'Use a verified, explicitly approved development Owner. Private-preview URLs need browser access; the release wrapper uses the existing loopback services. No test grants or authentication bypasses are permitted.',
+      async check() {
+        if (!database) throw new Error('Development database was not checked.');
+        await prepareReleaseAuth(database, config);
+      },
+    },
+    {
       name: 'Development API/database match',
       remedy: 'Start/restart the existing artifacts/api-server: API Server workflow and verify SETTINGS_TEST_API_URL (or REPLIT_DEV_DOMAIN). The API and test fixtures must use the same development database and schema. Stop competing mutation tests and retry if records changed during preflight.',
       async check() {
@@ -128,6 +143,7 @@ export default async function settingsReleaseSetup(config: FullConfig) {
     try { await releaseLock?.(); }
     catch (error) { releaseFailed = true; throw error; }
     finally {
+      try { await cleanupReleaseAuth(); } catch { /* failed preflight may have no test session */ }
       try {
         if (lockSession) retainReleaseLockSession(evidence, {
           ...lockSession, state: lockLost ? 'lost' : releaseFailed ? 'release-failed' : 'released',

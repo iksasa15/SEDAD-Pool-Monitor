@@ -60,3 +60,15 @@ Isolated form tests with stable mocked callbacks miss this failure.
 without resetting the access gate. Exercise the real session boundary together
 with the form, including a callback refresh during a pending rejected request.
 Never persist passwords to compensate for component remounts.
+
+Production access requires an issuer- and environment-bound grant for the exact
+verified production Clerk subject and explicitly approved existing Owner.
+Development access must never authorize production, even with a matching email.
+
+**Why:** The user requires an explicit verified-owner approval at production
+cutover while preserving all existing records and development owner access.
+
+**How to apply:** Preserve legacy development grants as development-only data;
+do not backfill production grants, auto-approve first signup, or infer identity
+from email. Any operator approval must resolve the exact production subject,
+issuer and existing Owner ID, refusing conflicts and revoked links.

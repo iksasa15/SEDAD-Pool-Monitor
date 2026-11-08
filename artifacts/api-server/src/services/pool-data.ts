@@ -158,6 +158,7 @@ async function readAlertRows(): Promise<PoolAlertRow[]> {
 }
 
 async function ensureAlertRows(): Promise<PoolAlertRow[]> {
+  if (process.env.NODE_ENV === "production") return readAlertRows();
   await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(570184237)`);
     const [marker] = await tx

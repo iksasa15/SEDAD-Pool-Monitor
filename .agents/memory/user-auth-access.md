@@ -3,6 +3,17 @@ name: User authentication and existing data
 description: Explicit approval boundary for legacy pool data, user/device separation, and environment testing limits.
 ---
 
+Keep the API, PostgreSQL and Replit-managed Clerk together in this project.
+
+**Why:** The user reports that Replit Support confirmed this managed Clerk setup
+cannot move to Render and recommended keeping these services together.
+
+**How to apply:** Do not propose exporting the managed tenant or splitting the
+backend as the default hosting path. Production identities need a separate,
+explicit verified owner approval; matching a development account's email is
+never approval. Preserve development grants rather than repurposing them for
+new production subjects.
+
 Signing in must never automatically grant access to SEDAD's pre-existing pool
 records. Obtain the verified Clerk account identity and explicit owner-link
 confirmation before associating an existing Owner profile. Seeded names/emails

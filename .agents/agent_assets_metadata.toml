@@ -126,3 +126,45 @@ mtime_ms = 1793807994146
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/89e7f4ee-8314-4104-8c51-cdc4ab23f728/002149c0-993f-4dce-91b7-afa9bba57db1"
 storage_version_token = "1793808039845789"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "5D6bCANd0Yn2CR2Aq7xZK"
+uri = "file://generated-artifacts/backups/sedad-20261108T105250Z-source.zip"
+type = "unspecified"
+title = "SEDAD — Fresh source backup"
+description = "326 verified source files, including pre-publication hardening, scoped-grant migrations, explicit device associations and the receive-only BLE adapter. Secrets and credentials excluded."
+logical_id = "5b705fc7-53cc-4e01-aa1f-b5c8870a9faa"
+content_hash = "sha256:f539cd3d22717fe08f938945357b7f3e7e7a3809bbbcad79f83ce3a9b2f60333"
+size = 1905971
+mtime_ms = 1794135173496
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/5b705fc7-53cc-4e01-aa1f-b5c8870a9faa/8023bb13-43f2-496f-8823-763499e24de0"
+storage_version_token = "1794135242094814"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "3UAePu2D-uyRlnpjBWWno"
+uri = "file://generated-artifacts/backups/sedad-20261108T105250Z-postgresql.zip"
+type = "unspecified"
+title = "SEDAD — Verified PostgreSQL backup"
+description = "All 12 application tables, custom-format dump, SQL export and restore instructions. Successfully restored into an isolated temporary PostgreSQL cluster; counts and content hashes matched. Contains private application records; keep confidential."
+logical_id = "5d0687f6-1ca4-47d6-a7be-f17c5c6ed930"
+content_hash = "sha256:d011a883428958bb0d524690ea221e5f536b64e3fe002d990bd61ed5e8fa51b9"
+size = 11132
+mtime_ms = 1794135187892
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/5d0687f6-1ca4-47d6-a7be-f17c5c6ed930/2da080d6-bb8b-49f5-96b1-4406ffb342fb"
+storage_version_token = "1794135243446897"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "_q_0qEASDy74Jli1aB7td"
+uri = "file://generated-artifacts/backups/sedad-20261108T105250Z-verification.json"
+type = "unspecified"
+title = "Backup verification report"
+description = "SHA-256 checksums, table verification, isolation results and named Git checkpoint details."
+logical_id = "65998012-54ca-4bc4-8dab-e99aa9c6985c"
+content_hash = "sha256:cc198ea31495a2f54a96d58c42f7fb4e52e50ab2909fd73746c7730c17c37138"
+size = 3273
+mtime_ms = 1794135235729
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/65998012-54ca-4bc4-8dab-e99aa9c6985c/26a5d40b-4ccf-4c31-892c-93fcd08caf7c"
+storage_version_token = "1794135244760733"
+content_type = "application/octet-stream"

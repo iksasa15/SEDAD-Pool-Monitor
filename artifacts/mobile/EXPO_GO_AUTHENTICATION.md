@@ -91,3 +91,65 @@ changes, dependency updates or UI/authentication changes were performed.
 
 For this project, use Replit's **Preview on your phone** managed sign-in flow,
 not custom credential files, manual EAS commands or a fabricated account field.
+
+## Reproducible clean-build verification
+
+Further checks found no project secret named `EXPO_TOKEN` or
+`REPLIT_EXPO_SESSION_SECRET` in development or production. This does not prove
+what a future platform build might inject, but no official Replit documentation
+found in this review guarantees managed Expo identity injection for this custom
+publishing command. The Expo MCP connector is not documented as a mechanism for
+injecting CLI credentials into this build.
+
+The supported explicit CI alternative is **`EXPO_TOKEN` as an environment
+secret**. Expo documents programmatic tokens, and the installed Expo CLI reads
+this variable directly before considering a local session. Replit documents
+publishing secrets as available during the build as well as at runtime.
+Credentials are still required to authenticate; they must remain in the secret
+environment, not in source, a manifest, `.expo` login files or command arguments.
+Never call the variable `EXPO_PUBLIC_EXPO_TOKEN`.
+
+Prepared verifier:
+
+```sh
+# Identity probe: no publication and no output generation.
+node artifacts/mobile/scripts/check-clean-publishing.cjs
+
+# Clean production-equivalent packaging and HTTP tests with a non-secret
+# Clerk fixture. Never deploy fixture output.
+node artifacts/mobile/scripts/check-clean-publishing.cjs --build --fixture-config
+```
+
+The verifier:
+- Uses a fresh temporary HOME, config/cache directories and a restricted
+  environment, with `.env` loading disabled.
+- Does not inherit workspace CLI login files, `EXPO_HOME`, the managed preview
+  session, API/database credentials or arbitrary `EXPO_PUBLIC_*` variables.
+- Uses standard `expo whoami` to resolve the actual credential-backed account;
+  no `expo login`, EAS commands, username insertion or identity bypass.
+- With `--build`, runs the unchanged production builder, compares the generated
+  manifests with that resolved account, scans public output for the credential
+  without printing it, and runs the production HTTP asset verifier.
+- Deletes temporary home/cache state afterward and withholds raw child logs.
+
+**Observed result:** the clean no-token probe fails explicitly before the build.
+The four original isolation/identity unit tests and two output-credential tests
+pass. A successful clean authenticated build remains **blocked until a valid
+token is securely available**. The earlier successful build using workspace
+login files is not counted as this clean-build verification.
+
+The next operator action is to create a limited personal access token for the
+same Expo account used in Expo Go and supply it through Replit Secrets as
+`EXPO_TOKEN`, never through chat or a file. A secure project-secret form can
+make it available for local verification and publishing. For production-only
+configuration, use Publishing → Adjust settings → Deployment secrets instead;
+that production-only value is not available to the local verifier.
+
+The token is sensitive and may be available at runtime as well as build time.
+Limit its account access where supported and revoke it when no longer needed.
+Do not substitute `REPLIT_EXPO_SESSION_SECRET` or copy the local CLI session.
+
+Additional official references:
+- https://docs.expo.dev/accounts/programmatic-access/
+- https://docs.replit.com/core-concepts/project-editor/app-setup/secrets
+- https://docs.replit.com/features/publishing/overview

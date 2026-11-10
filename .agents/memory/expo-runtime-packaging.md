@@ -29,7 +29,7 @@ manifest assets—Metro manifests can list no assets at all.
 A workspace Expo CLI login does not update a published, frozen Metro manifest.
 Do not treat self-hosted Metro manifests as Expo-hosted published updates.
 
-**Why:** Physical iOS Expo Go reported an unsigned-in CLI even though the
+**Why:** Physical iOS Expo Go reported a CLI not signed in even though the
 running development process had the correct account. The saved production
 manifest predated login; an authenticated local rebuild retained the generated
 public identity metadata without copying any credentials.

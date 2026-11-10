@@ -107,7 +107,9 @@ not deployment approval.
 
 ## Device acceptance
 
-Not yet verified on a physical device in this upgrade. On stock Expo Go 58,
+Device acceptance was offered for iPhone / iOS / stock Expo Go SDK 58.
+The user chose **Skip device verification**; no physical-device pass is claimed.
+On stock Expo Go 58,
 test the development preview: sign-in/sign-out, tabs, headers/back navigation,
 keyboard/forms, camera-image zoom and animations. Do not trigger emergency or
 edit saved pool records solely for this check. Record any access-gate or

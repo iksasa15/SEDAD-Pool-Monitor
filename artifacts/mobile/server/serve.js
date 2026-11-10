@@ -63,10 +63,44 @@ function toScriptString(value) {
     .replaceAll('&', '\\u0026');
 }
 
-function serveManifest(platform, res) {
-  const manifestPath = path.join(STATIC_ROOT, platform, 'manifest.json');
+// Build a catalogue from trusted build output, not from request path joins.
+// Dotfiles and symlinks are deliberately never exposed. Each reader closes over
+// a disk-discovered path; no request string is passed to a filesystem API.
+function indexStaticFiles(root) {
+  const files = new Map();
+  if (!fs.existsSync(root)) return files;
+  function walk(directory, segments) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue;
+      const parts = [...segments, entry.name];
+      const filePath = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        walk(filePath, parts);
+      } else if (entry.isFile()) {
+        files.set(`/${parts.join('/')}`, {
+          contentType: MIME_TYPES[path.extname(entry.name).toLowerCase()] || 'application/octet-stream',
+          read() {
+            // Also refuse a file replaced with a symlink after startup.
+            const fd = fs.openSync(filePath, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+            try { return fs.readFileSync(fd); }
+            finally { fs.closeSync(fd); }
+          },
+        });
+      }
+    }
+  }
+  walk(root, []);
+  return files;
+}
 
-  if (!fs.existsSync(manifestPath)) {
+const staticFiles = indexStaticFiles(STATIC_ROOT);
+
+function serveManifest(platform, res) {
+  const manifest = platform === 'ios'
+    ? staticFiles.get('/ios/manifest.json')
+    : platform === 'android' ? staticFiles.get('/android/manifest.json') : undefined;
+
+  if (!manifest) {
     res.writeHead(404, { 'content-type': 'application/json' });
     res.end(
       JSON.stringify({ error: `Manifest not found for platform: ${platform}` }),
@@ -74,13 +108,13 @@ function serveManifest(platform, res) {
     return;
   }
 
-  const manifest = fs.readFileSync(manifestPath, 'utf-8');
+  const content = manifest.read();
   res.writeHead(200, {
     'content-type': 'application/json',
     'expo-protocol-version': '1',
     'expo-sfv-version': '0',
   });
-  res.end(manifest);
+  res.end(content);
 }
 
 function serveLandingPage(req, res, landingPageTemplate, appName) {
@@ -101,25 +135,15 @@ function serveLandingPage(req, res, landingPageTemplate, appName) {
 }
 
 function serveStaticFile(urlPath, res) {
-  const safePath = path.normalize(urlPath).replace(/^(\.\.(\/|\\|$))+/, '');
-  const filePath = path.join(STATIC_ROOT, safePath);
-
-  if (!filePath.startsWith(STATIC_ROOT)) {
-    res.writeHead(403);
-    res.end('Forbidden');
-    return;
-  }
-
-  if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+  const file = staticFiles.get(urlPath);
+  if (!file) {
     res.writeHead(404);
     res.end('Not Found');
     return;
   }
 
-  const ext = path.extname(filePath).toLowerCase();
-  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-  const content = fs.readFileSync(filePath);
-  res.writeHead(200, { 'content-type': contentType });
+  const content = file.read();
+  res.writeHead(200, { 'content-type': file.contentType });
   res.end(content);
 }
 
@@ -127,10 +151,17 @@ const landingPageTemplate = fs.readFileSync(TEMPLATE_PATH, 'utf-8');
 const appName = getAppName();
 
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url || '/', `http://${req.headers.host}`);
-  let pathname = url.pathname;
+  try {
+  const url = new URL(req.url || '/', 'http://localhost');
+  let pathname;
+  try { pathname = decodeURIComponent(url.pathname); }
+  catch {
+    res.writeHead(400);
+    res.end('Invalid URL');
+    return;
+  }
 
-  if (basePath && pathname.startsWith(basePath)) {
+  if (basePath && (pathname === basePath || pathname.startsWith(`${basePath}/`))) {
     pathname = pathname.slice(basePath.length) || '/';
   }
 
@@ -146,6 +177,11 @@ const server = http.createServer((req, res) => {
   }
 
   serveStaticFile(pathname, res);
+  } catch {
+    // A missing/replaced build asset must not crash the production process.
+    if (!res.headersSent) res.writeHead(404);
+    res.end('Not Found');
+  }
 });
 
 const port = parseInt(process.env.PORT || '3000', 10);

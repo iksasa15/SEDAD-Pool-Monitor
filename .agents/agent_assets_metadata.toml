@@ -168,3 +168,17 @@ mtime_ms = 1794135235729
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/65998012-54ca-4bc4-8dab-e99aa9c6985c/26a5d40b-4ccf-4c31-892c-93fcd08caf7c"
 storage_version_token = "1794135244760733"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "LGRggdpoRBKlIgST-T9zL"
+uri = "file://SECURITY_REVIEW.md"
+type = "text"
+title = "SEDAD security review and remaining findings"
+description = "Disposition of all 39 dependency findings, production-impact explanations for the seven remaining advisories, compatible fixes, tests and data-preservation verification."
+logical_id = "87dde906-0e9d-407f-a036-5ac856f87835"
+content_hash = "sha256:a90613dfdf5b7d1091d88939c60ce17671a8df8ce8a0246df078e005ac6b9f1b"
+size = 8334
+mtime_ms = 1794315490681
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/87dde906-0e9d-407f-a036-5ac856f87835/cc6d1bfb-7859-4beb-be62-7f1f896a5a65"
+storage_version_token = "1794315590183394"
+content_type = "text/markdown"

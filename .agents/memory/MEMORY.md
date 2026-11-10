@@ -8,3 +8,4 @@
 - [Pi backend access](device-access.md) — workspace curl success does not prove Pi reachability; separate private platform access from device authorization.
 - [BLE measurement safety](ble-measurement-safety.md) — preserve raw units; no inferred salinity/depth or confirmed physical net position.
 - [User authentication and access](user-auth-access.md) — verified owner links require explicit approval; isolate account caches and keep device authentication separate.
+- [Security triage](security-triage.md) — verify fix compatibility and actual execution paths; Expo dependency labels alone do not establish production impact.

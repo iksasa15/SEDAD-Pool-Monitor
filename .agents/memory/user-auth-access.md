@@ -72,3 +72,14 @@ cutover while preserving all existing records and development owner access.
 do not backfill production grants, auto-approve first signup, or infer identity
 from email. Any operator approval must resolve the exact production subject,
 issuer and existing Owner ID, refusing conflicts and revoked links.
+
+Use the production database SQL console for operator Owner approval, with
+manual production Clerk identity and verified-email confirmation first.
+
+**Why:** The user reports that Replit Support confirmed this is the supported
+approval route; a production shell is not a prerequisite.
+
+**How to apply:** Follow the console procedure in PREPUBLICATION.md. SQL cannot
+independently verify Clerk accounts or live runtime configuration, so never
+present operator attestations as automatic identity verification. Do not run
+an approval without separate explicit authorization.

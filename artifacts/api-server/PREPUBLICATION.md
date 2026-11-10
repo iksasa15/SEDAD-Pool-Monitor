@@ -6,10 +6,12 @@ Nothing here publishes the app, changes visibility, or approves an account.
 
 See the workspace-root `SECURITY_REVIEW.md` for the latest full review.
 Compatible fixes and tested URL-decoder/Zod migrations removed all Critical
-and High findings. Three Moderate findings remain in build/test tooling.
-This is not a security all-clear or approval to publish. Preserve the committed
-query-string compatibility patch and patched decoder together; do not suppress
-findings or force incompatible overrides simply to clear the scanner.
+and High findings. Five Moderate findings remain in build/test tooling after
+the SDK 58 upgrade. This is not a security all-clear or approval to publish.
+SDK 58 Router removes the old query-string/decoder chain; its now-unused patch
+and scoped override were removed together. Do not reintroduce that old chain,
+suppress findings, or force incompatible overrides simply to clear the scanner.
+See `../mobile/SDK58_UPGRADE.md` for upgrade checks and device-validation limits.
 
 ## Access and data
 

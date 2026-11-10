@@ -14,6 +14,9 @@ explicitly and tests it in both Node and the native module transformer.
 
 **How to apply:** Prefer compatible parent upgrades; when an import adapter is
 necessary, retain the committed parent patch and dependency mapping together.
+If a supported parent upgrade removes the entire decoder dependency chain,
+remove its now-unused patch and mapping together instead of reinstalling the
+old parent just to keep a dependency-specific regression test.
 Verify synchronous caller semantics, malformed input and native builds. Keep
 unverified/incompatible changes open rather than suppressing findings.
 

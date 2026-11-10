@@ -5,14 +5,14 @@ import { sedad, spacing } from '@/constants/colors';
 type BottomNavProps = {
   activeRoute: string;
   bottomInset: number;
-  onNavigate: (routeName: string) => void;
+  onNavigate: (routeName: 'index' | 'history' | 'settings') => void;
 };
 
 const tabs = [
   { name: 'index', label: 'Home', icon: 'home' as const },
   { name: 'history', label: 'History', icon: 'clock' as const },
   { name: 'settings', label: 'Settings', icon: 'settings' as const },
-];
+] as const;
 
 export function BottomNav({
   activeRoute,

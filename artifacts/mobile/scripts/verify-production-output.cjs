@@ -7,6 +7,7 @@ const net = require('node:net');
 const { spawn } = require('node:child_process');
 const { once } = require('node:events');
 const { indexStaticFiles, validateExpoBuild, bundleAssetUrls } = require('../server/build-files.cjs');
+const expoMajor = require('expo/package.json').version.split('.')[0];
 
 async function main() {
   const basePath = (process.env.BASE_PATH || '/mobile/').replace(/\/+$/, '');
@@ -46,6 +47,7 @@ async function main() {
         assert.equal(response.status, 200, `${platform} ${route}`);
         assert.equal(response.headers.get('expo-protocol-version'), '1');
         const manifest = await response.json();
+        assert.equal(manifest.extra.expoClient.sdkVersion.split('.')[0], expoMajor, 'Manifest SDK matches installed Expo');
         assert.ok(new URL(manifest.launchAsset.url).pathname.endsWith(`/_expo/static/js/${platform}/bundle.js`));
         assert.equal(manifest.extra.expoClient.hostUri, new URL(manifest.launchAsset.url).host + basePath);
         assert.equal(manifest.extra.expoGo.debuggerHost, new URL(manifest.launchAsset.url).host + basePath);
@@ -71,7 +73,9 @@ async function main() {
       headers: { 'x-forwarded-host': new URL(process.argv[2] || 'https://pool.example').host },
     });
     assert.equal(landing.status, 200);
-    assert.match(await landing.text(), new RegExp(`exps://[^"\\\\]+${basePath}`));
+    const landingHtml = await landing.text();
+    assert.match(landingHtml, new RegExp(`exps://[^"\\\\]+${basePath}`));
+    assert.ok(landingHtml.includes(`Install Expo Go SDK ${expoMajor}`), 'Landing page labels the installed SDK');
     console.log(`PASS: iOS/Android manifests at root and base-path routes; ${fetched.size} unique bundles/assets served byte-for-byte from ${files.size} catalogued files. QR base path verified. No production requests or writes.`);
   } finally {
     if (child.exitCode === null) {

@@ -1,5 +1,32 @@
 # SEDAD dependency and production-security review
 
+## Current SDK 58 audit — 2026-11-10
+
+The SDK 58 upgrade supersedes the SDK 57 dependency details below. Current
+dependency audit: **0 Critical, 0 High, 5 Moderate, 0 Low**. No advisories have
+been suppressed or dismissed.
+
+- Expo 58.0.23 / Router 58.0.30 remove the `query-string` /
+  `decode-uri-component` chain entirely. The now-unused parent patch and its
+  scoped override were removed together, rather than retaining a vulnerable
+  parent or overriding an incompatible import. Tests exercise Router's actual
+  SDK 58 fork parser/serializer and malformed query handling.
+- Zod 4 and the existing API security fixes remain in place.
+- React types are now consistently 19.3.0. Shared-client React resolves to the
+  same 19.3.0 instance as the mobile application, React Query and React Native.
+- Remaining **open tooling findings**: deepmerge 4.3.1
+  (GHSA-gcqx-w48m-w2h4); glob 10.5.0 and 13.0.6
+  (GHSA-3g3m-2fjr-6pw4); minimatch 9.0.9 and 10.2.6
+  (GHSA-g3hv-75wg-m249). Paths include Expo CLI/fingerprint, Jest and
+  Orval/TypeDoc. The API routes do not expose glob patterns, filesystem walks,
+  or deepmerge of request objects. These are retained build-chain risks, not
+  a claim that the advisories are harmless. Suggested glob/minimatch fixes
+  require major upgrades outside the SDK's selected matrix; none were forced.
+
+Validation details and limits: `artifacts/mobile/SDK58_UPGRADE.md`.
+
+## Historical SDK 57 remediation record
+
 Reviewed 2026-11-10. No publishing, visibility changes, hardware uploads, database
 migrations, operational writes, identity grants or advisory dismissals performed.
 

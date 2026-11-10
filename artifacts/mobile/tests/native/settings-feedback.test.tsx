@@ -49,7 +49,7 @@ describe.each(['ios', 'android'] as const)('%s Settings native save feedback', (
       }
       const id = action === 'create' ? 'save-member' :
         action === 'edit' ? 'save-member-changes' : 'confirm-remove-member';
-      await fireEvent.press(view.getByTestId(id));
+      const submission = fireEvent.press(view.getByTestId(id));
       await waitFor(() => {
         expect(api.calls).toContainEqual(expect.objectContaining({ method, path }));
         expect(view.getByTestId(id)).toBeDisabled();
@@ -62,6 +62,7 @@ describe.each(['ios', 'android'] as const)('%s Settings native save feedback', (
         });
       }
       await act(async () => { pending.reject(new Error('Native transport failure')); });
+      await submission;
       await waitFor(() => expect(alert).toHaveBeenCalledWith(
         'Changes were not saved', expect.stringContaining('Native transport failure'),
       ));
@@ -95,13 +96,14 @@ describe.each(['ios', 'android'] as const)('%s Settings native save feedback', (
         await fireEvent.press(view.getByTestId(`delete-contact-${contact.id}`));
       }
       const id = action === 'delete' ? 'confirm-delete-contact' : 'save-emergency-contact';
-      await fireEvent.press(view.getByTestId(id));
+      const submission = fireEvent.press(view.getByTestId(id));
       await waitFor(() => {
         expect(api.calls).toContainEqual(expect.objectContaining({ method, path }));
         expect(view.getByTestId(id)).toBeDisabled();
         expect(view.getByTestId(id).props.accessibilityState.disabled).toBe(true);
       });
       await act(async () => { pending.reject(new Error('Native transport failure')); });
+      await submission;
       await waitFor(() => expect(alert).toHaveBeenCalledWith(
         'Changes were not saved', expect.stringContaining('Native transport failure'),
       ));

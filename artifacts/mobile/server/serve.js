@@ -12,28 +12,11 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { indexStaticFiles, validateExpoBuild } = require('./build-files.cjs');
 
 const STATIC_ROOT = path.resolve(__dirname, '..', 'static-build');
 const TEMPLATE_PATH = path.resolve(__dirname, 'templates', 'landing-page.html');
 const basePath = (process.env.BASE_PATH || '/').replace(/\/+$/, '');
-
-const MIME_TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.svg': 'image/svg+xml',
-  '.ico': 'image/x-icon',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.otf': 'font/otf',
-  '.map': 'application/json',
-};
 
 function getAppName() {
   try {
@@ -63,37 +46,11 @@ function toScriptString(value) {
     .replaceAll('&', '\\u0026');
 }
 
-// Build a catalogue from trusted build output, not from request path joins.
-// Dotfiles and symlinks are deliberately never exposed. Each reader closes over
-// a disk-discovered path; no request string is passed to a filesystem API.
-function indexStaticFiles(root) {
-  const files = new Map();
-  if (!fs.existsSync(root)) return files;
-  function walk(directory, segments) {
-    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-      if (entry.name.startsWith('.') || entry.isSymbolicLink()) continue;
-      const parts = [...segments, entry.name];
-      const filePath = path.join(directory, entry.name);
-      if (entry.isDirectory()) {
-        walk(filePath, parts);
-      } else if (entry.isFile()) {
-        files.set(`/${parts.join('/')}`, {
-          contentType: MIME_TYPES[path.extname(entry.name).toLowerCase()] || 'application/octet-stream',
-          read() {
-            // Also refuse a file replaced with a symlink after startup.
-            const fd = fs.openSync(filePath, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
-            try { return fs.readFileSync(fd); }
-            finally { fs.closeSync(fd); }
-          },
-        });
-      }
-    }
-  }
-  walk(root, []);
-  return files;
-}
-
 const staticFiles = indexStaticFiles(STATIC_ROOT);
+// A QR landing page is not sufficient readiness. Fail before listening if
+// packaging omitted manifests or any referenced native bundle/asset.
+validateExpoBuild(staticFiles, { basePath });
+console.log(`Verified Expo production catalogue: ${staticFiles.size} files, iOS and Android manifests and referenced assets`);
 
 function serveManifest(platform, res) {
   const manifest = platform === 'ios'

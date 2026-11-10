@@ -1,4 +1,5 @@
-/artifacts/mobile/static-build/
+# static-build is required by the production Expo server. Keep it out of Git,
+# but include the generated manifests, bundles and assets in the published image.
 # The format of this file is identical to `.dockerignore`.
 # It is used to reduce the size of deployed images to make the process of publishing faster.
 

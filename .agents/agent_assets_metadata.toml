@@ -182,3 +182,17 @@ mtime_ms = 1794317007883
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/87dde906-0e9d-407f-a036-5ac856f87835/c23b616f-3845-488d-80cd-13c23559c99e"
 storage_version_token = "1794317039459977"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "YNUncdUCrYK5kzOab780h"
+uri = "file://artifacts/mobile/PRODUCTION_MANIFEST_FIX.md"
+type = "text"
+title = "Production Expo manifest diagnosis and prepared fix"
+description = "Evidence, packaging and asset-path repairs, local verification results, and read-only checks to run after an authorized republish."
+logical_id = "e7af1a04-f977-418a-a698-39639615a908"
+content_hash = "sha256:642528fef9f85f97f9d67ca13e7750fa676cb6b2f44f660d9a0a60e3f41cb3a0"
+size = 5534
+mtime_ms = 1794320461871
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/e7af1a04-f977-418a-a698-39639615a908/329388f3-7f13-4477-8b34-6c185695e17a"
+storage_version_token = "1794320575855579"
+content_type = "text/markdown"

@@ -1,0 +1,27 @@
+---
+name: Expo runtime packaging
+description: Distinguish disposable build output from runtime assets and validate native bundle registrations, not just manifests.
+---
+
+Production-required Expo output must be excluded from Git without excluding it
+from the published image. Treat it as runtime input, not disposable reports.
+
+**Why:** A production incident had clean build logs and a working QR landing
+page while native manifest lookups returned 404; a deployment-ignore rule
+targeted the required output directory. Image contents were not directly
+observable, so that packaging cause must not be overstated as telemetry proof.
+
+**How to apply:** Validate required manifests and all referenced content in the
+runtime catalogue before accepting readiness; verify native requests, not only
+the browser landing page.
+
+Source package layouts must not become public asset paths or justify weakening
+hidden-file/symlink protections.
+
+**Why:** pnpm dependency assets retain hidden directory and parent-traversal
+segments. A successful copy count did not mean those assets entered the secure
+catalogue. Native image variants may have different content on iOS and Android.
+
+**How to apply:** Use safe deterministic public locations, preserve content and
+scale/platform selection, and check bundle asset registrations as well as
+manifest assets—Metro manifests can list no assets at all.

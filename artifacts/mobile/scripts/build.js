@@ -4,6 +4,7 @@ const { spawn } = require('child_process');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 const { productionConfig } = require('./production-config.cjs');
+const { indexStaticFiles, validateExpoBuild, publicAssetDirectory, assetFilenames, sourceAssetFilenames } = require('../server/build-files.cjs');
 const net = require('node:net');
 const os = require('node:os');
 
@@ -361,14 +362,19 @@ function extractAssets(timestamp) {
       }
 
       const decodedPath = decodeURIComponent(unstablePath);
-      const key = path.posix.join(decodedPath, filename);
+      const key = `${path.posix.join(decodedPath, filename)}:${match[2]}`;
+      const scales = JSON.parse(match[0].match(/scales:(\[[^\]]*\])/)?.[1] || '[1]');
 
       if (!assetsMap.has(key)) {
         const asset = {
           url: path.posix.join('/', decodedPath, filename),
           originalPath: originalPath,
           filename: filename,
-          relativePath: decodedPath,
+          name: match[3],
+          type: match[4],
+          scales,
+          relativePath: publicAssetDirectory(decodedPath, match[2]),
+          filenames: assetFilenames(match[3], match[4], scales),
           hash: match[2],
           platforms: new Set(),
         };
@@ -414,18 +420,18 @@ async function downloadAssets(assets, timestamp) {
       asset.relativePath,
     );
     fs.mkdirSync(outputDir, { recursive: true });
-    const output = path.join(outputDir, asset.filename);
-
     try {
-      const candidates = [
-        path.join(projectRoot, decodedPath, asset.filename),
-        path.join(workspaceRoot, decodedPath, asset.filename),
-      ];
-      const found = candidates.find((p) => fs.existsSync(p));
-      if (!found) {
-        throw new Error(`Asset not found on disk: ${asset.filename}`);
+      for (const [index, filename] of asset.filenames.entries()) {
+        const sourceNames = [...asset.platforms].flatMap(platform =>
+          sourceAssetFilenames(asset.name, asset.type, asset.scales[index], platform));
+        const candidates = sourceNames.flatMap(sourceName => [
+          path.join(projectRoot, decodedPath, sourceName),
+          path.join(workspaceRoot, decodedPath, sourceName),
+        ]);
+        const found = candidates.find((p) => fs.existsSync(p));
+        if (!found) throw new Error(`Asset not found on disk: ${filename}`);
+        fs.copyFileSync(found, path.join(outputDir, filename));
       }
-      fs.copyFileSync(found, output);
       successCount++;
     } catch (error) {
       failures.push({
@@ -466,8 +472,8 @@ function updateBundleUrls(timestamp, baseUrl) {
     let bundle = fs.readFileSync(bundlePath, 'utf-8');
 
     bundle = bundle.replace(
-      /httpServerLocation:"(\/[^"]+)"/g,
-      (_match, capturedPath) => {
+      /httpServerLocation:"(\/[^"]+)"([^}]*hash:"([^"]+)")/g,
+      (_match, capturedPath, followingMetadata, assetHash) => {
         const tempUrl = new URL(`http://127.0.0.1:${metroPort}${capturedPath}`);
         const unstablePath = tempUrl.searchParams.get('unstable_path');
 
@@ -478,7 +484,7 @@ function updateBundleUrls(timestamp, baseUrl) {
         }
 
         const decodedPath = decodeURIComponent(unstablePath);
-        return `httpServerLocation:"${baseUrl}${basePath}/${timestamp}/_expo/static/js/${decodedPath}"`;
+        return `httpServerLocation:"${baseUrl}${basePath}/${timestamp}/_expo/static/js/${publicAssetDirectory(decodedPath, assetHash)}"${followingMetadata}`;
       },
     );
 
@@ -502,9 +508,9 @@ function updateManifests(manifests, timestamp, baseUrl, assetsByHash) {
       Number(timestamp.split('-')[0]),
     ).toISOString();
     manifest.extra.expoClient.hostUri =
-      baseUrl.replace('https://', '') + '/' + platform;
+      new URL(baseUrl).host + basePath;
     manifest.extra.expoGo.debuggerHost =
-      baseUrl.replace('https://', '') + '/' + platform;
+      new URL(baseUrl).host + basePath;
     manifest.extra.expoGo.packagerOpts.dev = false;
 
     if (manifest.assets && manifest.assets.length > 0) {
@@ -570,7 +576,7 @@ async function main() {
   for (const asset of assets) {
     assetsByHash.set(asset.hash, {
       relativePath: asset.relativePath,
-      filename: asset.filename,
+      filename: asset.filenames[0],
     });
   }
 
@@ -582,6 +588,9 @@ async function main() {
 
   console.log('Updating manifests and creating landing page...');
   updateManifests(manifests, timestamp, baseUrl, assetsByHash);
+  const files = indexStaticFiles(path.join(projectRoot, 'static-build'));
+  validateExpoBuild(files, { basePath, origin: baseUrl });
+  console.log(`Verified production output: ${files.size} files, both manifests and all referenced assets`);
 
   console.log('Build complete! Deploy to:', baseUrl);
 

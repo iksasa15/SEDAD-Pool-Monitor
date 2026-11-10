@@ -39,14 +39,14 @@ beforeEach(() => {
   };
 });
 
-function mount() {
+async function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   const content = () => (
     <QueryClientProvider client={client}>
       <SessionBoundary><Text>Approved dashboard</Text></SessionBoundary>
     </QueryClientProvider>
   );
-  const screen = render(content());
+  const screen = await render(content());
   return { ...screen, rerenderSession: () => screen.rerender(content()) };
 }
 
@@ -61,16 +61,16 @@ test.each([
   });
   const resource = mode === 'signup' ? mockSignUp : mockSignIn;
   resource.password.mockReturnValue(request);
-  const screen = mount();
+  const screen = await mount();
   await waitFor(() => expect(screen.getByTestId('login-email')).toBeTruthy());
-  if (mode === 'signup') fireEvent.press(screen.getByTestId('create-account'));
-  fireEvent.changeText(screen.getByTestId('login-email'), 'fixture@example.com');
-  fireEvent.changeText(screen.getByTestId('login-password'), 'synthetic-password-only');
-  fireEvent.press(screen.getByTestId('login-submit'));
+  if (mode === 'signup') await fireEvent.press(screen.getByTestId('create-account'));
+  await fireEvent.changeText(screen.getByTestId('login-email'), 'fixture@example.com');
+  await fireEvent.changeText(screen.getByTestId('login-password'), 'synthetic-password-only');
+  await fireEvent.press(screen.getByTestId('login-submit'));
   // Expo's useAuth wraps getToken in a fresh function on render. This is not a
   // session/identity change and must not unmount an in-flight authentication form.
   mockAuth = { ...mockAuth, getToken: jest.fn(async () => null) };
-  screen.rerenderSession();
+  await screen.rerenderSession();
   await act(async () => { settle(); });
   await waitFor(() => expect(screen.getByTestId('login-email').props.value).toBe('fixture@example.com'));
   expect(screen.getByTestId('login-password').props.value).toBe('synthetic-password-only');
@@ -80,19 +80,19 @@ test.each([
   expect(customFetch).not.toHaveBeenCalled();
   // Subsequent provider renders must preserve the displayed error too.
   mockAuth = { ...mockAuth, getToken: jest.fn(async () => null) };
-  screen.rerenderSession();
+  await screen.rerenderSession();
   await waitFor(() => expect(screen.getByText('Clerk rejected these credentials.')).toBeTruthy());
   screen.unmount();
 });
 
 test('token callback refresh preserves the form and uses the latest native token getter', async () => {
-  const screen = mount();
+  const screen = await mount();
   await waitFor(() => expect(screen.getByTestId('login-email')).toBeTruthy());
-  fireEvent.changeText(screen.getByTestId('login-email'), 'fixture@example.com');
+  await fireEvent.changeText(screen.getByTestId('login-email'), 'fixture@example.com');
   const bridge = (setAuthTokenGetter as jest.Mock).mock.calls.find(([fn]) => typeof fn === 'function')?.[0];
   const latest = jest.fn(async () => 'synthetic-fresh-token');
   mockAuth = { ...mockAuth, getToken: latest };
-  screen.rerenderSession();
+  await screen.rerenderSession();
   await waitFor(() => expect(screen.getByTestId('login-email').props.value).toBe('fixture@example.com'));
   expect(await bridge()).toBe('synthetic-fresh-token');
   expect(latest).toHaveBeenCalledTimes(1);
@@ -106,17 +106,17 @@ test('completed Clerk sign-in with a real session transition checks API access a
     return { error: null };
   });
   mockSignIn.finalize.mockResolvedValue({ error: null });
-  const screen = mount();
+  const screen = await mount();
   await waitFor(() => expect(screen.getByTestId('login-email')).toBeTruthy());
-  fireEvent.changeText(screen.getByTestId('login-email'), 'fixture@example.com');
-  fireEvent.changeText(screen.getByTestId('login-password'), 'synthetic-password-only');
-  fireEvent.press(screen.getByTestId('login-submit'));
+  await fireEvent.changeText(screen.getByTestId('login-email'), 'fixture@example.com');
+  await fireEvent.changeText(screen.getByTestId('login-password'), 'synthetic-password-only');
+  await fireEvent.press(screen.getByTestId('login-submit'));
   await waitFor(() => expect(mockSignIn.finalize).toHaveBeenCalledTimes(1));
   await waitFor(() => expect(screen.getByText('Waiting for session confirmation. Pool access still requires approval.')).toBeTruthy());
   expect(customFetch).not.toHaveBeenCalled();
   expect(screen.queryByText('Approved dashboard')).toBeNull();
   mockAuth = { ...mockAuth, isSignedIn: true, userId: 'fixture-subject', sessionId: 'fixture-session' };
-  screen.rerenderSession();
+  await screen.rerenderSession();
   await waitFor(() => expect(screen.getByText('Pool access pending')).toBeTruthy());
   expect(customFetch).toHaveBeenCalledWith('/api/auth/me', { responseType: 'json' });
   expect(screen.queryByText('Approved dashboard')).toBeNull();

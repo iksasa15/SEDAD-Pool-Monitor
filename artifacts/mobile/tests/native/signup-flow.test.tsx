@@ -38,61 +38,61 @@ beforeEach(() => {
   mockSignIn = { password: jest.fn() };
 });
 
-function openSignup() {
-  const screen = render(<LoginScreen />);
-  fireEvent.press(screen.getByTestId('create-account'));
+async function openSignup() {
+  const screen = await render(<LoginScreen />);
+  await fireEvent.press(screen.getByTestId('create-account'));
   return screen;
 }
-function enterDetails(screen: ReturnType<typeof openSignup>) {
-  fireEvent.changeText(screen.getByTestId('login-email'), 'fixture@example.com');
-  fireEvent.changeText(screen.getByTestId('login-password'), 'synthetic-password-only');
+async function enterDetails(screen: Awaited<ReturnType<typeof openSignup>>) {
+  await fireEvent.changeText(screen.getByTestId('login-email'), 'fixture@example.com');
+  await fireEvent.changeText(screen.getByTestId('login-password'), 'synthetic-password-only');
 }
 
-test('Create account opens a distinct, accessible signup form without requesting access', () => {
-  const screen = openSignup();
+test('Create account opens a distinct, accessible signup form without requesting access', async () => {
+  const screen = await openSignup();
   expect(screen.getByTestId('auth-heading').props.children).toBe('Create account');
   expect(screen.getByText('Back to sign in')).toBeTruthy();
   expect(screen.getByTestId('login-password').props.autoComplete).toBe('new-password');
   expect(screen.getByTestId('signup-captcha')).toBeTruthy();
   expect(mockSignUp.password).not.toHaveBeenCalled();
-  fireEvent.press(screen.getByTestId('create-account'));
+  await fireEvent.press(screen.getByTestId('create-account'));
   expect(screen.getByTestId('auth-heading').props.children).toBe('Welcome home');
 });
 
-test('empty signup submit shows validation instead of silently returning', () => {
-  const screen = openSignup();
-  fireEvent.press(screen.getByTestId('login-submit'));
+test('empty signup submit shows validation instead of silently returning', async () => {
+  const screen = await openSignup();
+  await fireEvent.press(screen.getByTestId('login-submit'));
   expect(screen.getByTestId('login-error').props.children).toBe('Enter your email and password to continue.');
   expect(mockSignUp.password).not.toHaveBeenCalled();
 });
 
 test('Clerk signup rejection is visibly rendered, including plain-object errors', async () => {
   mockSignUp.password.mockRejectedValue({ errors: [{ longMessage: 'Signup is disabled for this instance.' }] });
-  const screen = openSignup();
-  enterDetails(screen);
-  fireEvent.press(screen.getByTestId('login-submit'));
+  const screen = await openSignup();
+  await enterDetails(screen);
+  await fireEvent.press(screen.getByTestId('login-submit'));
   await waitFor(() => expect(screen.getByText('Signup is disabled for this instance.')).toBeTruthy());
 });
 
 test('email-code request failures remain visible and do not pretend verification opened', async () => {
   mockSignUp.verifications.sendEmailCode.mockResolvedValue({ error: { longMessage: 'Email delivery is unavailable.' } });
-  const screen = openSignup();
-  enterDetails(screen);
-  fireEvent.press(screen.getByTestId('login-submit'));
+  const screen = await openSignup();
+  await enterDetails(screen);
+  await fireEvent.press(screen.getByTestId('login-submit'));
   await waitFor(() => expect(screen.getByText('Email delivery is unavailable.')).toBeTruthy());
   expect(screen.queryByTestId('login-code')).toBeNull();
 });
 
 test('email verification opens, validates the code, and surfaces finalization errors', async () => {
   mockSignUp.finalize.mockResolvedValue({ error: { message: 'Session activation failed.' } });
-  const screen = openSignup();
-  enterDetails(screen);
-  fireEvent.press(screen.getByTestId('login-submit'));
+  const screen = await openSignup();
+  await enterDetails(screen);
+  await fireEvent.press(screen.getByTestId('login-submit'));
   await waitFor(() => expect(screen.getByTestId('login-code')).toBeTruthy());
-  fireEvent.press(screen.getByTestId('login-submit'));
+  await fireEvent.press(screen.getByTestId('login-submit'));
   expect(screen.getByText('Enter the verification code to continue.')).toBeTruthy();
-  fireEvent.changeText(screen.getByTestId('login-code'), '123456');
-  fireEvent.press(screen.getByTestId('login-submit'));
+  await fireEvent.changeText(screen.getByTestId('login-code'), '123456');
+  await fireEvent.press(screen.getByTestId('login-submit'));
   await waitFor(() => expect(screen.getByText('Session activation failed.')).toBeTruthy());
   expect(mockSignUp.verifications.verifyEmailCode).toHaveBeenCalledWith({ code: '123456' });
 });
@@ -103,13 +103,13 @@ test('Clerk-required profile fields can be entered before email verification', a
     mockSignUp.missingFields = [];
     return { error: null };
   });
-  const screen = openSignup();
-  enterDetails(screen);
-  fireEvent.press(screen.getByTestId('login-submit'));
+  const screen = await openSignup();
+  await enterDetails(screen);
+  await fireEvent.press(screen.getByTestId('login-submit'));
   await waitFor(() => expect(screen.getByTestId('signup-first_name')).toBeTruthy());
-  fireEvent.changeText(screen.getByTestId('signup-first_name'), 'Test');
-  fireEvent.changeText(screen.getByTestId('signup-last_name'), 'Account');
-  fireEvent.press(screen.getByTestId('login-submit'));
+  await fireEvent.changeText(screen.getByTestId('signup-first_name'), 'Test');
+  await fireEvent.changeText(screen.getByTestId('signup-last_name'), 'Account');
+  await fireEvent.press(screen.getByTestId('login-submit'));
   await waitFor(() => expect(screen.getByTestId('login-code')).toBeTruthy());
   expect(mockSignUp.update).toHaveBeenCalledWith({ firstName: 'Test', lastName: 'Account' });
 });
@@ -119,9 +119,9 @@ test('already-complete signup finalizes instead of unnecessarily sending another
     mockSignUp.status = 'complete';
     return { error: null };
   });
-  const screen = openSignup();
-  enterDetails(screen);
-  fireEvent.press(screen.getByTestId('login-submit'));
+  const screen = await openSignup();
+  await enterDetails(screen);
+  await fireEvent.press(screen.getByTestId('login-submit'));
   await waitFor(() => expect(mockSignUp.finalize).toHaveBeenCalledTimes(1));
   expect(mockSignUp.verifications.sendEmailCode).not.toHaveBeenCalled();
 });

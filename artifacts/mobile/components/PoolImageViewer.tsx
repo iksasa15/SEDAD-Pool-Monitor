@@ -76,7 +76,7 @@ export function PoolImageViewer({ status, dataLabel, onClose }: PoolImageViewerP
       statusBarTranslucent={Platform.OS === 'android'}
     >
       <View style={styles.viewer} testID="pool-image-viewer">
-        <StatusBar barStyle="light-content" backgroundColor={sedad.navy} />
+        <StatusBar barStyle="light-content" />
         <GestureDetector gesture={pinchGesture}>
           <View
             style={[

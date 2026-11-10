@@ -68,7 +68,7 @@ function createNativeClient() {
   });
 }
 
-export function mountPoolNotice() {
+export async function mountPoolNotice() {
   const client = createNativeClient();
   let current!: ReturnType<typeof useAppData>;
   function Probe() {
@@ -80,7 +80,7 @@ export function mountPoolNotice() {
       deviceFreshness={current.deviceFreshness}
     />;
   }
-  const view = render(
+  const view = await render(
     <QueryClientProvider client={client}>
       <AppDataProvider userId="user-sara" responderName="Sara"><Probe /></AppDataProvider>
     </QueryClientProvider>,
@@ -95,7 +95,7 @@ export async function mountSettings() {
     current = useAppData();
     return null;
   }
-  const view = render(
+  const view = await render(
     <QueryClientProvider client={client}>
       <AppDataProvider userId="user-sara" responderName="Sara"><SettingsScreen /><Probe /></AppDataProvider>
     </QueryClientProvider>,

@@ -19,7 +19,7 @@ const apiPool: PoolStatus = {
   },
 };
 const unavailable = () => Object.assign(new Error('Intentional native API outage'), { status: 503 });
-type Mounted = ReturnType<typeof mountPoolNotice>;
+type Mounted = Awaited<ReturnType<typeof mountPoolNotice>>;
 type NativeTree = ReturnType<Mounted['toJSON']>;
 
 function expectTextContainers(tree: NativeTree) {
@@ -76,8 +76,8 @@ describe.each(['ios', 'android'] as const)('%s native pool data-source warning',
     jest.replaceProperty(Platform, 'OS', platform);
     jest.useFakeTimers();
   });
-  afterEach(() => {
-    cleanup();
+  afterEach(async () => {
+    await cleanup();
     mounted?.client.clear();
     mounted = undefined;
     // Unmount and clear query/mutation caches before dropping test timers.
@@ -89,7 +89,7 @@ describe.each(['ios', 'android'] as const)('%s native pool data-source warning',
   test('initial loading is not mislabeled demo, and valid API data has no warning', async () => {
     const api = installTransport();
     const pending = api.hold('GET', '/api/pool/status');
-    mounted = mountPoolNotice();
+    mounted = await mountPoolNotice();
     const view = mounted;
     expect(view.current().poolDataSource).toBe('none');
     expectNoNotice(view);
@@ -106,7 +106,7 @@ describe.each(['ios', 'android'] as const)('%s native pool data-source warning',
     const api = installTransport();
     api.responses.set('GET /api/pool/devices', []);
     api.overrides.set('GET /api/pool/status', fault.response);
-    mounted = mountPoolNotice();
+    mounted = await mountPoolNotice();
     const view = mounted;
     await waitFor(() => {
       expect(view.current().poolDataSource).toBe(fault.source);
@@ -145,7 +145,7 @@ describe.each(['ios', 'android'] as const)('%s native pool data-source warning',
     const api = installTransport();
     api.responses.set('GET /api/pool/status', apiPool);
     api.overrides.set('GET /api/pool/devices', () => { throw unavailable(); });
-    mounted = mountPoolNotice();
+    mounted = await mountPoolNotice();
     const view = mounted;
     await waitFor(() => {
       expect(view.current().poolDataSource).toBe('api');
@@ -169,7 +169,7 @@ describe.each(['ios', 'android'] as const)('%s native pool data-source warning',
   test('failed refresh of cached API data does not incorrectly announce demo values', async () => {
     const api = installTransport('Raised');
     api.responses.set('GET /api/pool/status', apiPool);
-    mounted = mountPoolNotice();
+    mounted = await mountPoolNotice();
     const view = mounted;
     await waitFor(() => {
       expect(view.current().poolDataSource).toBe('api');
@@ -185,7 +185,7 @@ describe.each(['ios', 'android'] as const)('%s native pool data-source warning',
     api.overrides.set('GET /api/pool/status', () => { throw unavailable(); });
     api.overrides.set('GET /api/pool/devices', () => { throw new TypeError('Native transport failed'); });
     let refreshed: boolean | undefined;
-    act(() => { void view.current().refreshPoolStatus().then((result) => { refreshed = result; }); });
+    await act(() => { void view.current().refreshPoolStatus().then((result) => { refreshed = result; }); });
     await waitFor(() => {
       expect(refreshed).toBe(false);
       expect(view.current().poolError).toBe(true);
@@ -203,7 +203,7 @@ describe.each(['ios', 'android'] as const)('%s native pool data-source warning',
         .toContain(`${formatApiReceipt(deviceReceived)}. Safety Net status may be out of date.`);
     }, { timeout: 10_000 });
     // An optimistic write/rollback is a manual cache action, not an API fetch.
-    act(() => {
+    await act(() => {
       view.client.setQueryData(getGetPoolDevicesQueryKey(), [{ ...net, status: 'Raised' }]);
     });
     expect(view.client.getQueryState(getGetPoolDevicesQueryKey())?.dataUpdatedAt).toBeGreaterThan(deviceReceived!);
@@ -224,7 +224,7 @@ describe.each(['ios', 'android'] as const)('%s native pool data-source warning',
   test.each(['pool', 'devices'] as const)('identifies only the failed %s refresh and clears it on recovery', async (target) => {
     const api = installTransport('Raised');
     api.responses.set('GET /api/pool/status', apiPool);
-    mounted = mountPoolNotice();
+    mounted = await mountPoolNotice();
     const view = mounted;
     await waitFor(() => {
       expect(view.current().poolFreshness.lastReceivedAt).not.toBeNull();
@@ -233,7 +233,7 @@ describe.each(['ios', 'android'] as const)('%s native pool data-source warning',
     const before = target === 'pool' ? view.current().poolFreshness : view.current().deviceFreshness;
     api.overrides.set(`GET /api/pool/${target === 'pool' ? 'status' : 'devices'}`, () => { throw unavailable(); });
     let refreshed: boolean | undefined;
-    act(() => { void view.current().refreshPoolStatus().then((result) => { refreshed = result; }); });
+    await act(() => { void view.current().refreshPoolStatus().then((result) => { refreshed = result; }); });
     await waitFor(() => {
       expect(refreshed).toBe(false);
       expect(view.current().poolDataSource).toBe('api');

@@ -15,8 +15,8 @@ describe.each(['ios', 'android'] as const)('%s Settings native save feedback', (
     jest.replaceProperty(Platform, 'OS', platform);
     alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   });
-  afterEach(() => {
-    cleanup();
+  afterEach(async () => {
+    await cleanup();
     mounted?.client.clear();
     mounted = undefined;
     jest.restoreAllMocks();
@@ -37,19 +37,19 @@ describe.each(['ios', 'android'] as const)('%s Settings native save feedback', (
       mounted = await mountSettings();
       const view = mounted;
       if (action === 'create') {
-        fireEvent.press(view.getByTestId('setting-add-member'));
-        fireEvent.changeText(view.getByTestId('member-name-input'), 'Unsaved native member');
-        fireEvent.changeText(view.getByTestId('member-email-input'), 'unsaved@example.test');
-        fireEvent.press(view.getByTestId('member-role-family-member'));
+        await fireEvent.press(view.getByTestId('setting-add-member'));
+        await fireEvent.changeText(view.getByTestId('member-name-input'), 'Unsaved native member');
+        await fireEvent.changeText(view.getByTestId('member-email-input'), 'unsaved@example.test');
+        await fireEvent.press(view.getByTestId('member-role-family-member'));
       } else if (action === 'edit') {
-        fireEvent.press(view.getByLabelText(`Edit ${member.name}`));
-        fireEvent.changeText(view.getByTestId('member-name-input'), 'Unsaved edited member');
+        await fireEvent.press(view.getByLabelText(`Edit ${member.name}`));
+        await fireEvent.changeText(view.getByTestId('member-name-input'), 'Unsaved edited member');
       } else {
-        fireEvent.press(view.getByLabelText(`Remove ${member.name}`));
+        await fireEvent.press(view.getByLabelText(`Remove ${member.name}`));
       }
       const id = action === 'create' ? 'save-member' :
         action === 'edit' ? 'save-member-changes' : 'confirm-remove-member';
-      fireEvent.press(view.getByTestId(id));
+      await fireEvent.press(view.getByTestId(id));
       await waitFor(() => {
         expect(api.calls).toContainEqual(expect.objectContaining({ method, path }));
         expect(view.getByTestId(id)).toBeDisabled();
@@ -83,19 +83,19 @@ describe.each(['ios', 'android'] as const)('%s Settings native save feedback', (
       const pending = api.hold(method, path);
       mounted = await mountSettings();
       const view = mounted;
-      fireEvent.press(view.getByTestId('setting-emergency-contacts'));
+      await fireEvent.press(view.getByTestId('setting-emergency-contacts'));
       if (action === 'create') {
-        fireEvent.press(view.getByTestId('add-emergency-contact'));
-        fireEvent.changeText(view.getByTestId('emergency-contact-name-input'), 'Unsaved native contact');
-        fireEvent.changeText(view.getByTestId('emergency-contact-phone-input'), '+966500000088');
+        await fireEvent.press(view.getByTestId('add-emergency-contact'));
+        await fireEvent.changeText(view.getByTestId('emergency-contact-name-input'), 'Unsaved native contact');
+        await fireEvent.changeText(view.getByTestId('emergency-contact-phone-input'), '+966500000088');
       } else if (action === 'edit') {
-        fireEvent.press(view.getByTestId(`edit-contact-${contact.id}`));
-        fireEvent.changeText(view.getByTestId('emergency-contact-name-input'), 'Unsaved edited contact');
+        await fireEvent.press(view.getByTestId(`edit-contact-${contact.id}`));
+        await fireEvent.changeText(view.getByTestId('emergency-contact-name-input'), 'Unsaved edited contact');
       } else {
-        fireEvent.press(view.getByTestId(`delete-contact-${contact.id}`));
+        await fireEvent.press(view.getByTestId(`delete-contact-${contact.id}`));
       }
       const id = action === 'delete' ? 'confirm-delete-contact' : 'save-emergency-contact';
-      fireEvent.press(view.getByTestId(id));
+      await fireEvent.press(view.getByTestId(id));
       await waitFor(() => {
         expect(api.calls).toContainEqual(expect.objectContaining({ method, path }));
         expect(view.getByTestId(id)).toBeDisabled();
@@ -123,8 +123,8 @@ describe.each(['ios', 'android'] as const)('%s Settings native save feedback', (
     mounted = await mountSettings();
     const view = mounted;
     const saved = view.client.getQueryData(getGetPoolDevicesQueryKey());
-    fireEvent.press(view.getByTestId('setting-connected-devices'));
-    fireEvent.press(view.getByTestId(button));
+    await fireEvent.press(view.getByTestId('setting-connected-devices'));
+    await fireEvent.press(view.getByTestId(button));
     await waitFor(() => {
       expect(api.calls).toContainEqual({ method: 'POST', path, body: { status: target } });
       for (const id of ['raise-safety-net', 'lower-safety-net']) {
@@ -162,7 +162,7 @@ describe.each(['ios', 'android'] as const)('%s Settings native save feedback', (
     const view = mounted;
     const saved = view.client.getQueryData(getGetPoolDevicesQueryKey());
     let triggered!: Promise<void>;
-    act(() => { triggered = view.current().triggerEmergencyAlert(); });
+    await act(() => { triggered = view.current().triggerEmergencyAlert(); });
     await waitFor(() => {
       expect(api.calls).toContainEqual({ method: 'PATCH', path, body: { status: 'Raised' } });
       expect(view.current().safetyNetDeviceStatus).toBe('Raised');

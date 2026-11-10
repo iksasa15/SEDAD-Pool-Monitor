@@ -17,7 +17,7 @@ const newer: PoolStatus = {
 };
 
 describe.each(['ios', 'android'] as const)('%s paused monitoring queries', (platform) => {
-  let mounted: ReturnType<typeof mountPoolNotice> | undefined;
+  let mounted: Awaited<ReturnType<typeof mountPoolNotice>> | undefined;
   let previousOnline: boolean;
   beforeEach(() => {
     previousOnline = onlineManager.isOnline();
@@ -25,8 +25,8 @@ describe.each(['ios', 'android'] as const)('%s paused monitoring queries', (plat
     jest.replaceProperty(Platform, 'OS', platform);
     jest.useFakeTimers();
   });
-  afterEach(() => {
-    cleanup();
+  afterEach(async () => {
+    await cleanup();
     mounted?.client.clear();
     mounted = undefined;
     onlineManager.setOnline(previousOnline);
@@ -38,7 +38,7 @@ describe.each(['ios', 'android'] as const)('%s paused monitoring queries', (plat
   test('pause and reconnect do not replace saved readings or advance their receipt times', async () => {
     const api = installTransport('Raised');
     api.responses.set('GET /api/pool/status', saved);
-    mounted = mountPoolNotice();
+    mounted = await mountPoolNotice();
     const view = mounted;
     await waitFor(() => {
       expect(view.current().poolFreshness.lastReceivedAt).not.toBeNull();
@@ -48,7 +48,7 @@ describe.each(['ios', 'android'] as const)('%s paused monitoring queries', (plat
     const deviceReceipt = view.current().deviceFreshness.lastReceivedAt;
     const before = api.calls.filter((call) => ['/api/pool/status', '/api/pool/devices'].includes(call.path)).length;
     let refreshed: boolean | undefined;
-    act(() => {
+    await act(() => {
       onlineManager.setOnline(false);
       void view.current().refreshPoolStatus().then((value) => { refreshed = value; });
     });
@@ -61,7 +61,7 @@ describe.each(['ios', 'android'] as const)('%s paused monitoring queries', (plat
     expect(api.calls.filter((call) => ['/api/pool/status', '/api/pool/devices'].includes(call.path))).toHaveLength(before);
     const pool = api.hold('GET', '/api/pool/status');
     const devices = api.hold('GET', '/api/pool/devices');
-    act(() => { onlineManager.setOnline(true); });
+    await act(() => { onlineManager.setOnline(true); });
     await waitFor(() => {
       expect(view.current().poolFreshness.offlineState).toBe('awaiting-data');
       expect(view.current().deviceFreshness.offlineState).toBe('awaiting-data');
@@ -75,7 +75,7 @@ describe.each(['ios', 'android'] as const)('%s paused monitoring queries', (plat
       expect(view.queryByTestId('pool-data-notice')).toBeNull();
     });
     expect(refreshed).toBeUndefined();
-    act(() => { jest.advanceTimersByTime(2_000); });
+    await act(() => { jest.advanceTimersByTime(2_000); });
     await act(async () => {
       pool.resolve(newer);
       devices.resolve([{ ...net, status: 'Lowered' }]);
@@ -97,19 +97,19 @@ describe.each(['ios', 'android'] as const)('%s paused monitoring queries', (plat
   test('a resumed but unusable response does not clear the wait-for-data indication', async () => {
     const api = installTransport('Raised');
     api.responses.set('GET /api/pool/status', saved);
-    mounted = mountPoolNotice();
+    mounted = await mountPoolNotice();
     const view = mounted;
     await waitFor(() => expect(view.current().poolFreshness.lastReceivedAt).not.toBeNull());
     const received = view.current().poolFreshness.lastReceivedAt;
-    act(() => {
+    await act(() => {
       onlineManager.setOnline(false);
       void view.current().refreshPoolStatus();
     });
     await waitFor(() => expect(view.current().poolFreshness.offlineState).toBe('paused'));
     const pool = api.hold('GET', '/api/pool/status');
-    act(() => { onlineManager.setOnline(true); });
+    await act(() => { onlineManager.setOnline(true); });
     await waitFor(() => expect(view.current().poolFreshness.offlineState).toBe('awaiting-data'));
-    act(() => { jest.advanceTimersByTime(2_000); });
+    await act(() => { jest.advanceTimersByTime(2_000); });
     await act(async () => { pool.resolve(null); });
     await waitFor(() => {
       expect(view.current().poolDataSource).toBe('demo-no-data');

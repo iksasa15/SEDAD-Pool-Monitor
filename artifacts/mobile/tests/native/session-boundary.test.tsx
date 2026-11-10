@@ -31,14 +31,14 @@ jest.mock('@/components/AppScreen', () => {
 });
 
 const transport = customFetch as jest.Mock;
-function mount() {
+async function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   const content = () => (
     <QueryClientProvider client={client}>
       <SessionBoundary><Text>Approved pool dashboard</Text></SessionBoundary>
     </QueryClientProvider>
   );
-  const screen = render(content());
+  const screen = await render(content());
   return { ...screen, client, rerenderSession: () => screen.rerender(content()) };
 }
 
@@ -48,7 +48,7 @@ beforeEach(() => {
 });
 
 test('native bridge uses fresh session getter and only mounts dashboard after approval', async () => {
-  const screen = mount();
+  const screen = await mount();
   await waitFor(() => expect(screen.getByText('Approved pool dashboard')).toBeTruthy());
   const getter = (setAuthTokenGetter as jest.Mock).mock.calls.find(([value]) => typeof value === 'function')?.[0];
   expect(await getter()).toBe('synthetic-native-session');
@@ -57,11 +57,11 @@ test('native bridge uses fresh session getter and only mounts dashboard after ap
 });
 
 test.each([401, 403])('HTTP %s unmounts protected content and clears private cache', async (status) => {
-  const screen = mount();
+  const screen = await mount();
   await waitFor(() => expect(screen.getByText('Approved pool dashboard')).toBeTruthy());
   screen.client.setQueryData(['private-fixture'], { name: 'private data' });
   const handler = (setAuthFailureHandler as jest.Mock).mock.calls.filter(([value]) => typeof value === 'function').at(-1)?.[0];
-  act(() => handler(status));
+  await act(() => handler(status));
   await waitFor(() => expect(screen.client.getQueryData(['private-fixture'])).toBeUndefined());
   expect(screen.queryByText('Approved pool dashboard')).toBeNull();
   expect(screen.getByText(status === 403 ? 'Pool access pending' : 'Please sign in again')).toBeTruthy();
@@ -71,16 +71,16 @@ test.each([401, 403])('HTTP %s unmounts protected content and clears private cac
 
 test('unapproved login never mounts records; sign-out clears local preference caches and calls Clerk', async () => {
   transport.mockRejectedValue({ status: 403 });
-  const screen = mount();
+  const screen = await mount();
   await waitFor(() => expect(screen.getByText('Pool access pending')).toBeTruthy());
   screen.client.setQueryData(['private-fixture'], { private: true });
   await AsyncStorage.setItem('@sedad/notification-preferences/fixture', '{"emergencyAlerts":true}');
-  fireEvent.press(screen.getByTestId('auth-sign-out'));
+  await fireEvent.press(screen.getByTestId('auth-sign-out'));
   await waitFor(() => expect(mockSignOut).toHaveBeenCalledTimes(1));
   expect(screen.client.getQueryData(['private-fixture'])).toBeUndefined();
   expect(await AsyncStorage.getItem('@sedad/notification-preferences/fixture')).toBeNull();
   mockAuth = { ...mockAuth, isSignedIn: false, userId: '' };
-  screen.rerenderSession();
+  await screen.rerenderSession();
   await waitFor(() => expect(screen.getByText('Sign in form')).toBeTruthy());
   expect(screen.queryByText('Approved pool dashboard')).toBeNull();
   screen.unmount();

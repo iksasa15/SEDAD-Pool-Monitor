@@ -1,5 +1,5 @@
-import { getStateFromPath } from 'expo-router/build/react-navigation/core/getStateFromPath';
-import { getPathFromState } from 'expo-router/build/react-navigation/core/getPathFromState';
+import { getStateFromPath } from 'expo-router/build/fork/getStateFromPath';
+import { getPathFromState } from 'expo-router/build/fork/getPathFromState';
 
 const options = { screens: { Home: 'home', Alert: 'alert/:id', Login: 'login' } };
 

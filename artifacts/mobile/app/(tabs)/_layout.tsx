@@ -1,15 +1,17 @@
 import React from 'react';
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import { BottomNav } from '@/components/BottomNav';
 
 export default function TabLayout() {
+  const router = useRouter();
+  const destinations = { index: '/(tabs)', history: '/(tabs)/history', settings: '/(tabs)/settings' } as const;
   return (
     <Tabs
-      tabBar={({ state, navigation, insets }) => (
+      tabBar={({ state, insets }) => (
         <BottomNav
           activeRoute={state.routes[state.index]?.name ?? 'index'}
           bottomInset={insets.bottom}
-          onNavigate={(routeName) => navigation.navigate(routeName as never)}
+          onNavigate={(routeName) => router.navigate(destinations[routeName])}
         />
       )}
       screenOptions={{ headerShown: false }}

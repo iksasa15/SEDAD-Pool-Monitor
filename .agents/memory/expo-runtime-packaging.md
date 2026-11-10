@@ -25,3 +25,17 @@ catalogue. Native image variants may have different content on iOS and Android.
 **How to apply:** Use safe deterministic public locations, preserve content and
 scale/platform selection, and check bundle asset registrations as well as
 manifest assets—Metro manifests can list no assets at all.
+
+A workspace Expo CLI login does not update a published, frozen Metro manifest.
+Do not treat self-hosted Metro manifests as Expo-hosted published updates.
+
+**Why:** Physical iOS Expo Go reported an unsigned-in CLI even though the
+running development process had the correct account. The saved production
+manifest predated login; an authenticated local rebuild retained the generated
+public identity metadata without copying any credentials.
+
+**How to apply:** Compare the served and live-development identity metadata,
+then regenerate through the actual authenticated CLI. Never fabricate identity
+fields or package CLI login state. A fresh publishing builder may not inherit
+workspace authentication; verify supported managed build identity before
+claiming republishing will resolve the phone's account check.

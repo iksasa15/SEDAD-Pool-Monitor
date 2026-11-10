@@ -93,10 +93,11 @@ not deployment approval.
   fixture. It validates packaging/configuration guards, not live production
   sign-in. A future authorized publication must rebuild using Replit-managed
   production Clerk injection; never upload these fixture build files manually.
-- Read-only request to the currently published iOS manifest still reports
-  **57.0.0**. The live deployment remains unchanged until an authorized rebuild
-  and republish. SDK 58 compatibility is proven for the prepared local
-  production output, not claimed for the unchanged live deployment.
+- At the original upgrade verification the published iOS manifest reported
+  **57.0.0**. A subsequent read-only authentication investigation confirms the
+  live deployment now serves **58.0.0**, but lacks CLI account metadata.
+  See `EXPO_GO_AUTHENTICATION.md` for the separate self-hosted manifest issue,
+  authenticated local rebuild and publishing-environment blocker.
 - Physical Expo Go 58 execution is not established by exports or web Preview.
   Device acceptance must report the actual device/platform and result. Use
   the restarted development preview QR, not the unchanged published QR.

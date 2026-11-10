@@ -8,12 +8,14 @@ of API compatibility. Check module format and the direct caller's export
 expectations before overriding a transitive dependency.
 
 **Why:** A proposed 0.x decoder fix switches from a callable CommonJS export to
-ESM while its installed parent directly requires and calls it. A forced
-override could clear an advisory but break mobile routing.
+ESM while its installed parent directly requires and calls it. A bare override
+would break mobile routing. The accepted approach adapts the parent import
+explicitly and tests it in both Node and the native module transformer.
 
-**How to apply:** Prefer compatible parent upgrades and retain incompatible
-findings as explicitly open until a supported migration or verified replacement
-is available. Do not suppress findings solely to obtain a clean scan.
+**How to apply:** Prefer compatible parent upgrades; when an import adapter is
+necessary, retain the committed parent patch and dependency mapping together.
+Verify synchronous caller semantics, malformed input and native builds. Keep
+unverified/incompatible changes open rather than suppressing findings.
 
 Classify production impact by actual build and execution paths, not just
 `dependencies` versus `devDependencies`.

@@ -5,11 +5,11 @@ Nothing here publishes the app, changes visibility, or approves an account.
 ## Open security findings
 
 See the workspace-root `SECURITY_REVIEW.md` for the latest full review.
-Compatible fixes removed all Critical findings, but mobile URL decoding and
-Zod validation still have open High advisories; a further High advisory is in
-Xcode build tooling. Four Moderate findings also remain. This is not a security
-all-clear or approval to publish. Do not suppress findings or force incompatible
-major/module-format overrides simply to clear the scanner.
+Compatible fixes and tested URL-decoder/Zod migrations removed all Critical
+and High findings. Three Moderate findings remain in build/test tooling.
+This is not a security all-clear or approval to publish. Preserve the committed
+query-string compatibility patch and patched decoder together; do not suppress
+findings or force incompatible overrides simply to clear the scanner.
 
 ## Access and data
 
@@ -394,9 +394,9 @@ Do not fill these with a development URL or invent a published hostname.
 ```sh
 pnpm --filter @workspace/api-server run typecheck
 pnpm --filter @workspace/mobile run typecheck
-node --test artifacts/api-server/test/{publication-security,clerk-proxy-bounds,user-authorization,device-auth,auth-client}.test.mjs
+node --test artifacts/api-server/test/{publication-security,clerk-proxy-bounds,user-authorization,device-auth,auth-client,schema-migration}.test.mjs
 pnpm --filter @workspace/api-server run test:device-scoping
-node --test artifacts/mobile/tests/api/{production-config,static-server-security}.test.cjs
+node --test artifacts/mobile/tests/api/{production-config,static-server-security,url-decoder-security}.test.cjs
 pnpm --filter @workspace/mobile run test:settings
 ```
 

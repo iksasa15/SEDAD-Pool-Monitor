@@ -1,0 +1,9891 @@
+{
+  "ApplySafetyNetActionBody": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "status": "Raised"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "status": "Lowered"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "ApplySafetyNetActionParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "ApplySafetyNetActionResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "CreateEmergencyContactBody": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "CreateEmergencyContactResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "CreateFamilyMemberBody": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "CreateFamilyMemberResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member",
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member",
+        "createdAt": "2026-01-01T12:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member",
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member",
+        "createdAt": "1970-01-01T00:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member",
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member",
+        "createdAt": "2026-01-01T12:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "CreatePoolSensorReadingBody": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "deviceId": "fixture-pi",
+        "temperature": 28,
+        "salinity": "Low",
+        "depth": 1.4,
+        "cameraStatus": "Online",
+        "safetyNetStatus": "Lowered"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "CreatePoolSensorReadingResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading",
+        "deviceId": "fixture-pi",
+        "recordedAt": "2026-01-01T12:00:00.000Z",
+        "temperature": 28,
+        "salinity": "Low",
+        "depth": 1.4,
+        "cameraStatus": "Online",
+        "safetyNetStatus": "Lowered"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "CreateTestAlertBody": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {
+        "safetyNetDeviceId": "fixture-net"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    }
+  ],
+  "CreateTestAlertResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert",
+        "alertType": "Test",
+        "riskScore": 92,
+        "time": "15:00",
+        "occurredAt": "2026-01-01T12:00:00.000Z",
+        "status": "Active",
+        "response": null,
+        "category": "Test",
+        "safetyNetStatus": "Raised"
+      }
+    }
+  ],
+  "DeleteEmergencyContactParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "DeleteEmergencyContactResponse": [
+    {
+      "success": true,
+      "data": {
+        "undefined": true
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "DeleteFamilyMemberParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "DeleteFamilyMemberResponse": [
+    {
+      "success": true,
+      "data": {
+        "undefined": true
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetAlertHistoryResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": []
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetAlertHistoryResponseItem": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert",
+        "alertType": "Test",
+        "riskScore": 92,
+        "time": "15:00",
+        "occurredAt": "2026-01-01T12:00:00.000Z",
+        "status": "Active",
+        "response": null,
+        "category": "Test",
+        "safetyNetStatus": "Raised"
+      }
+    }
+  ],
+  "GetAlertParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "GetAlertResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert",
+        "alertType": "Test",
+        "riskScore": 92,
+        "time": "15:00",
+        "occurredAt": "2026-01-01T12:00:00.000Z",
+        "status": "Active",
+        "response": null,
+        "category": "Test",
+        "safetyNetStatus": "Raised"
+      }
+    }
+  ],
+  "GetCurrentIdentityResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetDeviceConnectionsResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetEmergencyContactParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "GetEmergencyContactResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetEmergencyContactsResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": []
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetEmergencyContactsResponseItem": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetFamilyMemberParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "GetFamilyMemberResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member",
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member",
+        "createdAt": "2026-01-01T12:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member",
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member",
+        "createdAt": "1970-01-01T00:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member",
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member",
+        "createdAt": "2026-01-01T12:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetFamilyMembersResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": []
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": [
+        {
+          "id": "fixture-member",
+          "name": "Fixture",
+          "email": "fixture@example.test",
+          "role": "Family Member",
+          "createdAt": "2026-01-01T12:00:00.000Z",
+          "updatedAt": "2026-01-01T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetFamilyMembersResponseItem": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member",
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member",
+        "createdAt": "2026-01-01T12:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member",
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member",
+        "createdAt": "1970-01-01T00:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member",
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member",
+        "createdAt": "2026-01-01T12:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetNotificationPreferencesParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "GetNotificationPreferencesResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "emergencyAlerts": true,
+        "safetyNetUpdates": false,
+        "waterConditionAlerts": true
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetPoolDeviceParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "GetPoolDeviceResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetPoolDevicesResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": []
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetPoolDevicesResponseItem": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetPoolSensorReadingParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "GetPoolSensorReadingResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading",
+        "deviceId": "fixture-pi",
+        "recordedAt": "2026-01-01T12:00:00.000Z",
+        "temperature": 28,
+        "salinity": "Low",
+        "depth": 1.4,
+        "cameraStatus": "Online",
+        "safetyNetStatus": "Lowered"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetPoolSensorReadingsResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": []
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": [
+        {
+          "id": "fixture-reading",
+          "deviceId": "fixture-pi",
+          "recordedAt": "2026-01-01T12:00:00.000Z",
+          "temperature": 28,
+          "salinity": "Low",
+          "depth": 1.4,
+          "cameraStatus": "Online",
+          "safetyNetStatus": "Lowered"
+        }
+      ]
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetPoolSensorReadingsResponseItem": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading",
+        "deviceId": "fixture-pi",
+        "recordedAt": "2026-01-01T12:00:00.000Z",
+        "temperature": 28,
+        "salinity": "Low",
+        "depth": 1.4,
+        "cameraStatus": "Online",
+        "safetyNetStatus": "Lowered"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetPoolStatusResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "status": "Safe",
+        "riskScore": 0,
+        "message": "Safe",
+        "updatedAt": "2026-01-01T12:00:00.000Z",
+        "sensorReading": {
+          "temperature": 28,
+          "salinity": "Low",
+          "depth": 1.4,
+          "cameraStatus": "Online",
+          "safetyNetStatus": "Lowered"
+        }
+      }
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetSafetyNetActivityResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": []
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetSafetyNetActivityResponseItem": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetUserParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "GetUserResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetUsersResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": []
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "GetUsersResponseItem": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "HealthCheckResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "status": "Raised"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "status": "Lowered"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "status": "invalid"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "status": "Responded"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "status": "False alarm"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "status": "Safe"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "status": "Active"
+      }
+    }
+  ],
+  "UpdateAlertBody": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "status": "Responded",
+        "response": "Fixture"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "UpdateAlertParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "UpdateAlertResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert",
+        "alertType": "Test",
+        "riskScore": 92,
+        "time": "15:00",
+        "occurredAt": "2026-01-01T12:00:00.000Z",
+        "status": "Active",
+        "response": null,
+        "category": "Test",
+        "safetyNetStatus": "Raised"
+      }
+    }
+  ],
+  "UpdateEmergencyContactBody": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "phone": "+123456789"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "phone": "+123456789"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    }
+  ],
+  "UpdateEmergencyContactParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "UpdateEmergencyContactResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "UpdateFamilyMemberBody": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member"
+      }
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    }
+  ],
+  "UpdateFamilyMemberParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "UpdateFamilyMemberResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member",
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member",
+        "createdAt": "2026-01-01T12:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member",
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member",
+        "createdAt": "1970-01-01T00:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member",
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Family Member",
+        "createdAt": "2026-01-01T12:00:00.000Z",
+        "updatedAt": "2026-01-01T12:00:00.000Z"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "UpdateNotificationPreferencesBody": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {
+        "emergencyAlerts": true,
+        "safetyNetUpdates": false,
+        "waterConditionAlerts": true
+      }
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    }
+  ],
+  "UpdateNotificationPreferencesParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "UpdateNotificationPreferencesResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "emergencyAlerts": true,
+        "safetyNetUpdates": false,
+        "waterConditionAlerts": true
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "UpdatePoolDeviceBody": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "status": "Raised"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "status": "Lowered"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "UpdatePoolDeviceParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "UpdatePoolDeviceResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "UpdatePoolSensorReadingBody": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {
+        "temperature": 28,
+        "salinity": "Low",
+        "depth": 1.4,
+        "cameraStatus": "Online",
+        "safetyNetStatus": "Lowered"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {
+        "safetyNetStatus": "Raised"
+      }
+    }
+  ],
+  "UpdatePoolSensorReadingParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "UpdatePoolSensorReadingResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading",
+        "deviceId": "fixture-pi",
+        "recordedAt": "2026-01-01T12:00:00.000Z",
+        "temperature": 28,
+        "salinity": "Low",
+        "depth": 1.4,
+        "cameraStatus": "Online",
+        "safetyNetStatus": "Lowered"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ],
+  "UpdateUserBody": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "phone": "+123456789"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "phone": "+123456789"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Owner"
+      }
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "name": "Fixture",
+        "email": "fixture@example.test",
+        "role": "Owner"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    },
+    {
+      "success": true,
+      "data": {}
+    }
+  ],
+  "UpdateUserParams": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "123"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "null"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-member"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": false
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-reading"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "undefined"
+      }
+    },
+    {
+      "success": true,
+      "data": {
+        "id": "fixture-alert"
+      }
+    }
+  ],
+  "UpdateUserResponse": [
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    },
+    {
+      "success": false
+    }
+  ]
+}

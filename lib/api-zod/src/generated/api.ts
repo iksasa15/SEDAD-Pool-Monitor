@@ -38,7 +38,7 @@ export const getPoolStatusResponseRiskScoreMax = 100;
 
 export const GetPoolStatusResponse = zod.object({
   "status": zod.enum(['Safe', 'Warning', 'Danger']),
-  "riskScore": zod.number().int().min(getPoolStatusResponseRiskScoreMin).max(getPoolStatusResponseRiskScoreMax),
+  "riskScore": zod.int().min(getPoolStatusResponseRiskScoreMin).max(getPoolStatusResponseRiskScoreMax),
   "message": zod.string(),
   "updatedAt": zod.string(),
   "sensorReading": zod.object({
@@ -62,7 +62,7 @@ export const getAlertHistoryResponseRiskScoreMax = 100;
 export const GetAlertHistoryResponseItem = zod.object({
   "id": zod.string(),
   "alertType": zod.string(),
-  "riskScore": zod.number().int().min(getAlertHistoryResponseRiskScoreMin).max(getAlertHistoryResponseRiskScoreMax),
+  "riskScore": zod.int().min(getAlertHistoryResponseRiskScoreMin).max(getAlertHistoryResponseRiskScoreMax),
   "time": zod.string().describe('Display-ready date and time for the alert.'),
   "occurredAt": zod.coerce.date().describe('ISO date and time when the alert occurred.'),
   "status": zod.enum(['Active', 'On the way', 'Responded', 'Resolved', 'False alarm']),
@@ -91,7 +91,7 @@ export const createTestAlertResponseRiskScoreMax = 100;
 export const CreateTestAlertResponse = zod.object({
   "id": zod.string(),
   "alertType": zod.string(),
-  "riskScore": zod.number().int().min(createTestAlertResponseRiskScoreMin).max(createTestAlertResponseRiskScoreMax),
+  "riskScore": zod.int().min(createTestAlertResponseRiskScoreMin).max(createTestAlertResponseRiskScoreMax),
   "time": zod.string().describe('Display-ready date and time for the alert.'),
   "occurredAt": zod.coerce.date().describe('ISO date and time when the alert occurred.'),
   "status": zod.enum(['Active', 'On the way', 'Responded', 'Resolved', 'False alarm']),
@@ -116,7 +116,7 @@ export const getAlertResponseRiskScoreMax = 100;
 export const GetAlertResponse = zod.object({
   "id": zod.string(),
   "alertType": zod.string(),
-  "riskScore": zod.number().int().min(getAlertResponseRiskScoreMin).max(getAlertResponseRiskScoreMax),
+  "riskScore": zod.int().min(getAlertResponseRiskScoreMin).max(getAlertResponseRiskScoreMax),
   "time": zod.string().describe('Display-ready date and time for the alert.'),
   "occurredAt": zod.coerce.date().describe('ISO date and time when the alert occurred.'),
   "status": zod.enum(['Active', 'On the way', 'Responded', 'Resolved', 'False alarm']),
@@ -146,7 +146,7 @@ export const updateAlertResponseRiskScoreMax = 100;
 export const UpdateAlertResponse = zod.object({
   "id": zod.string(),
   "alertType": zod.string(),
-  "riskScore": zod.number().int().min(updateAlertResponseRiskScoreMin).max(updateAlertResponseRiskScoreMax),
+  "riskScore": zod.int().min(updateAlertResponseRiskScoreMin).max(updateAlertResponseRiskScoreMax),
   "time": zod.string().describe('Display-ready date and time for the alert.'),
   "occurredAt": zod.coerce.date().describe('ISO date and time when the alert occurred.'),
   "status": zod.enum(['Active', 'On the way', 'Responded', 'Resolved', 'False alarm']),
@@ -162,7 +162,7 @@ export const UpdateAlertResponse = zod.object({
 export const GetUsersResponseItem = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "email": zod.string().email(),
+  "email": zod.email(),
   "role": zod.enum(['Owner', 'Admin', 'Member']),
   "phone": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
@@ -181,7 +181,7 @@ export const GetUserParams = zod.object({
 export const GetUserResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "email": zod.string().email(),
+  "email": zod.email(),
   "role": zod.enum(['Owner', 'Admin', 'Member']),
   "phone": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
@@ -201,7 +201,7 @@ export const UpdateUserParams = zod.object({
 
 export const UpdateUserBody = zod.object({
   "name": zod.string().min(1).optional(),
-  "email": zod.string().email().optional(),
+  "email": zod.email().optional(),
   "role": zod.enum(['Owner', 'Admin', 'Member']).optional(),
   "phone": zod.string().nullish()
 })
@@ -209,7 +209,7 @@ export const UpdateUserBody = zod.object({
 export const UpdateUserResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "email": zod.string().email(),
+  "email": zod.email(),
   "role": zod.enum(['Owner', 'Admin', 'Member']),
   "phone": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
@@ -257,7 +257,7 @@ export const UpdateNotificationPreferencesResponse = zod.object({
 export const GetFamilyMembersResponseItem = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "email": zod.string().email(),
+  "email": zod.email(),
   "role": zod.enum(['Family Member', 'Caregiver', 'Guest']),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
@@ -273,14 +273,14 @@ export const GetFamilyMembersResponse = zod.array(GetFamilyMembersResponseItem)
 
 export const CreateFamilyMemberBody = zod.object({
   "name": zod.string().min(1),
-  "email": zod.string().email(),
+  "email": zod.email(),
   "role": zod.enum(['Family Member', 'Caregiver', 'Guest'])
 })
 
 export const CreateFamilyMemberResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "email": zod.string().email(),
+  "email": zod.email(),
   "role": zod.enum(['Family Member', 'Caregiver', 'Guest']),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
@@ -297,7 +297,7 @@ export const GetFamilyMemberParams = zod.object({
 export const GetFamilyMemberResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "email": zod.string().email(),
+  "email": zod.email(),
   "role": zod.enum(['Family Member', 'Caregiver', 'Guest']),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
@@ -316,14 +316,14 @@ export const UpdateFamilyMemberParams = zod.object({
 
 export const UpdateFamilyMemberBody = zod.object({
   "name": zod.string().min(1).optional(),
-  "email": zod.string().email().optional(),
+  "email": zod.email().optional(),
   "role": zod.enum(['Family Member', 'Caregiver', 'Guest']).optional()
 })
 
 export const UpdateFamilyMemberResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "email": zod.string().email(),
+  "email": zod.email(),
   "role": zod.enum(['Family Member', 'Caregiver', 'Guest']),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
@@ -351,7 +351,7 @@ export const GetEmergencyContactsResponseItem = zod.object({
   "name": zod.string(),
   "phone": zod.string(),
   "relation": zod.string(),
-  "priority": zod.number().int().min(1),
+  "priority": zod.int().min(1),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -373,7 +373,7 @@ export const CreateEmergencyContactBody = zod.object({
   "name": zod.string().min(1),
   "phone": zod.string().min(createEmergencyContactBodyPhoneMin),
   "relation": zod.string().min(1),
-  "priority": zod.number().int().min(1).default(createEmergencyContactBodyPriorityDefault)
+  "priority": zod.int().min(1).default(createEmergencyContactBodyPriorityDefault)
 })
 
 
@@ -384,7 +384,7 @@ export const CreateEmergencyContactResponse = zod.object({
   "name": zod.string(),
   "phone": zod.string(),
   "relation": zod.string(),
-  "priority": zod.number().int().min(1),
+  "priority": zod.int().min(1),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -405,7 +405,7 @@ export const GetEmergencyContactResponse = zod.object({
   "name": zod.string(),
   "phone": zod.string(),
   "relation": zod.string(),
-  "priority": zod.number().int().min(1),
+  "priority": zod.int().min(1),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -429,7 +429,7 @@ export const UpdateEmergencyContactBody = zod.object({
   "name": zod.string().min(1).optional(),
   "phone": zod.string().min(updateEmergencyContactBodyPhoneMin).optional(),
   "relation": zod.string().min(1).optional(),
-  "priority": zod.number().int().min(1).optional()
+  "priority": zod.int().min(1).optional()
 })
 
 
@@ -440,7 +440,7 @@ export const UpdateEmergencyContactResponse = zod.object({
   "name": zod.string(),
   "phone": zod.string(),
   "relation": zod.string(),
-  "priority": zod.number().int().min(1),
+  "priority": zod.int().min(1),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })

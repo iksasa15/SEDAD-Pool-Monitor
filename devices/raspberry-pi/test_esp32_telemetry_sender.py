@@ -1,17 +1,10 @@
-"""OFFLINE DESIGN/CONTRACT TESTS, not verification of the remote UART script.
-
-The repository sender is for /sensor-readings. The reference mapping below
-specifies the proposed raw-telemetry adapter, while the HTTP tests exercise
-sender.post_reading with its contract boundaries replaced IN MEMORY ONLY.
-No production sender, UART script, environment variable or database is changed.
-"""
+"""Offline tests of the actual raw ESP32 sender; sockets and DNS are blocked."""
 
 import contextlib
 from email.message import Message
 import http.client
 import io
 import json
-import math
 from pathlib import Path
 import re
 import socket
@@ -20,60 +13,12 @@ from unittest.mock import Mock, patch
 import urllib.error
 import urllib.request
 
-import sender
-
-
-NUMBER_FIELDS = ("temperature", "tds", "voltage")
-NULLABLE_FIELDS = ("distance", "water_depth")
-STATUS_FIELDS = (
-    "ai_status", "net_status", "temperature_status", "tds_status", "distance_status",
+import esp32_telemetry_sender as sender
+import sender as legacy_sender
+from esp32_telemetry_sender import (
+    NUMBER_FIELDS, NULLABLE_FIELDS, STATUS_FIELDS, REQUIRED_FIELDS,
+    validate_payload, map_uart_packet, endpoint,
 )
-REQUIRED_FIELDS = {"deviceId", *NUMBER_FIELDS, *NULLABLE_FIELDS, *STATUS_FIELDS}
-
-
-def validate_reference_payload(payload):
-    """Executable proposed sender validation; deliberately not a live adapter."""
-    if not isinstance(payload, dict) or set(payload) != REQUIRED_FIELDS:
-        raise sender.SenderError("Missing or unexpected telemetry fields.")
-    identity = payload["deviceId"]
-    if not isinstance(identity, str) or not identity.strip() or identity != identity.strip():
-        raise sender.SenderError("Invalid configured device identity.")
-    for field in (*NUMBER_FIELDS, *NULLABLE_FIELDS):
-        value = payload[field]
-        if value is None and field in NULLABLE_FIELDS:
-            continue
-        try:
-            valid = isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
-        except OverflowError:
-            valid = False
-        if not valid:
-            raise sender.SenderError("A required telemetry number is invalid.")
-    for field in STATUS_FIELDS:
-        value = payload[field]
-        # The API defines strings, not a UART status enum. Do not invent one.
-        # Fail closed on missing, blank, padded or control-character statuses.
-        if (not isinstance(value, str) or not value or value != value.strip()
-                or any(ord(char) < 32 or ord(char) == 127 for char in value)):
-            raise sender.SenderError("A required telemetry status is invalid.")
-    return payload
-
-
-def reference_uart_mapping(packet, configured_device_id):
-    if not isinstance(packet, dict) or packet.get("type") != "sensor":
-        raise sender.SenderError("A sensor object is required.")
-    if "deviceId" in packet and packet["deviceId"] != configured_device_id:
-        raise sender.SenderError("Packet identity conflicts with configured identity.")
-    try:
-        payload = {key: packet[key] for key in REQUIRED_FIELDS - {"deviceId"}}
-    except KeyError:
-        raise sender.SenderError("Required UART field is missing.") from None
-    return validate_reference_payload({"deviceId": configured_device_id, **payload})
-
-
-def reference_endpoint(base):
-    # Reuse the real sender's HTTPS/credential-free API-base validation.
-    legacy = sender.endpoint(base)
-    return legacy.removesuffix("/pool/sensor-readings") + "/pool/esp32-telemetry"
 
 
 class Esp32TelemetryContractTests(unittest.TestCase):
@@ -99,7 +44,7 @@ class Esp32TelemetryContractTests(unittest.TestCase):
             "net_status": "UNKNOWN", "temperature_status": "OK",
             "tds_status": "SAMPLING", "distance_status": "NO_FRESH_RANGE",
         }
-        self.payload = reference_uart_mapping(self.packet, "synthetic-pi")
+        self.payload = map_uart_packet(self.packet, "synthetic-pi")
 
     def response(self, *, status=201, content_type="application/json", raw=None):
         headers = Message()
@@ -113,15 +58,11 @@ class Esp32TelemetryContractTests(unittest.TestCase):
         return response
 
     def post(self, opener, *, payload=None, attempts=1, sleep=None):
-        # This is reference contract injection, not a modification to sender.py.
-        # Production still uses its own legacy validator and legacy endpoint.
-        with patch.object(sender, "validate_payload", validate_reference_payload), \
-                patch.object(sender, "endpoint", return_value=reference_endpoint(self.base)):
-            return sender.post_reading(
-                self.base, self.payload if payload is None else payload,
-                self.credential, opener=opener, timeout=7,
-                attempts=attempts, sleep=sleep or Mock(),
-            )
+        return sender.post_reading(
+            self.base, self.payload if payload is None else payload,
+            self.credential, opener=opener, timeout=7,
+            attempts=attempts, sleep=sleep or Mock(),
+        )
 
     def test_exact_mapping_preserves_original_units_nulls_and_all_diagnostics(self):
         self.assertEqual(set(self.payload), REQUIRED_FIELDS)
@@ -131,14 +72,14 @@ class Esp32TelemetryContractTests(unittest.TestCase):
         self.assertIsNone(self.payload["distance"])
         self.assertIsNone(self.payload["water_depth"])
         raw = {**self.packet, "distance": 450, "water_depth": 1200}
-        mapped = reference_uart_mapping(raw, "synthetic-pi")
+        mapped = map_uart_packet(raw, "synthetic-pi")
         self.assertEqual(mapped["distance"], 450)  # UART mm: no cm/m conversion.
         self.assertEqual(mapped["water_depth"], 1200)
         self.assertNotIn("salinity", mapped)
         self.assertNotIn("cameraStatus", mapped)
         self.assertEqual(mapped["net_status"], "UNKNOWN")  # No confirmed position inferred.
 
-    def test_reference_fields_and_types_match_current_generated_api_validator(self):
+    def test_module_fields_and_types_match_current_generated_api_validator(self):
         # Read source only; never import the server, database or environment.
         root = Path(__file__).resolve().parents[2]
         source = (root / "lib/api-zod/src/generated/api.ts").read_text()
@@ -156,42 +97,42 @@ class Esp32TelemetryContractTests(unittest.TestCase):
     def test_every_field_is_required_and_extra_backend_fields_are_rejected(self):
         for field in REQUIRED_FIELDS:
             with self.subTest(field=field), self.assertRaises(sender.SenderError):
-                validate_reference_payload({key: value for key, value in self.payload.items() if key != field})
+                validate_payload({key: value for key, value in self.payload.items() if key != field})
         with self.assertRaises(sender.SenderError):
-            validate_reference_payload({**self.payload, "salinity": "Low"})
+            validate_payload({**self.payload, "salinity": "Low"})
         for value in (None, [], "packet"):
             with self.subTest(value=value), self.assertRaises(sender.SenderError):
-                validate_reference_payload(value)
+                validate_payload(value)
 
     def test_numeric_types_and_nonfinite_values_are_rejected_without_coercion(self):
         for field in (*NUMBER_FIELDS, *NULLABLE_FIELDS):
             for value in (True, False, "12.5", [], {}, float("nan"), float("inf"), -float("inf"), 10 ** 400):
                 with self.subTest(field=field, kind=type(value).__name__), self.assertRaises(sender.SenderError):
-                    validate_reference_payload({**self.payload, field: value})
+                    validate_payload({**self.payload, field: value})
         for field in NUMBER_FIELDS:
             with self.subTest(field=field), self.assertRaises(sender.SenderError):
-                validate_reference_payload({**self.payload, field: None})
-        validate_reference_payload({**self.payload, **dict.fromkeys((*NUMBER_FIELDS, *NULLABLE_FIELDS), 0)})
+                validate_payload({**self.payload, field: None})
+        validate_payload({**self.payload, **dict.fromkeys((*NUMBER_FIELDS, *NULLABLE_FIELDS), 0)})
 
     def test_invalid_status_types_blank_and_control_characters_are_rejected(self):
         for field in STATUS_FIELDS:
             for value in (None, True, 1, [], {}, "", " ", " OK ", "OK\nBAD", "OK\x00BAD"):
                 with self.subTest(field=field, kind=type(value).__name__), self.assertRaises(sender.SenderError):
-                    validate_reference_payload({**self.payload, field: value})
+                    validate_payload({**self.payload, field: value})
         # Firmware-specific nonempty strings are preserved, not guessed enums.
-        validate_reference_payload({**self.payload, "tds_status": "FUTURE_FIRMWARE_DIAGNOSTIC"})
+        validate_payload({**self.payload, "tds_status": "FUTURE_FIRMWARE_DIAGNOSTIC"})
 
     def test_uart_identity_is_server_configured_and_invalid_packets_do_not_default(self):
         for value in (None, [], {"type": "ack"}, {**self.packet, "deviceId": "other-pi"}):
             with self.subTest(kind=type(value).__name__), self.assertRaises(sender.SenderError):
-                reference_uart_mapping(value, "synthetic-pi")
+                map_uart_packet(value, "synthetic-pi")
         for field in REQUIRED_FIELDS - {"deviceId"}:
             incomplete = {key: value for key, value in self.packet.items() if key != field}
             with self.subTest(field=field), self.assertRaises(sender.SenderError):
-                reference_uart_mapping(incomplete, "synthetic-pi")
+                map_uart_packet(incomplete, "synthetic-pi")
         for identity in ("", " padded ", None, 4):
             with self.subTest(identity=identity), self.assertRaises(sender.SenderError):
-                reference_uart_mapping(self.packet, identity)
+                map_uart_packet(self.packet, identity)
 
     def test_exact_post_endpoint_header_timeout_and_json_nulls(self):
         opener = Mock()
@@ -311,20 +252,136 @@ class Esp32TelemetryContractTests(unittest.TestCase):
                 self.post(opener)
             self.assertEqual(opener.open.call_count, 1)
 
-    def test_reference_url_rejects_wrong_endpoint_credentials_and_insecure_urls(self):
+    def test_environment_binding_calls_actual_sender_with_synthetic_credentials(self):
+        opener = Mock()
+        opener.open.return_value = self.response()
+        env = {
+            "SEDAD_DEVICE_ID": "synthetic-pi", "SEDAD_DEVICE_TOKEN": self.credential,
+            "SEDAD_API_URL": self.base,
+        }
+        saved = sender.send_packet(self.packet, environ=env, opener=opener)
+        self.assertEqual(saved["id"], "synthetic-reading")
+        request = opener.open.call_args.args[0]
+        self.assertEqual(json.loads(request.data)["deviceId"], env["SEDAD_DEVICE_ID"])
+        self.assertEqual(request.get_header("X-sedad-device-token"), self.credential)
+        self.assertEqual(request.full_url, self.base + "/pool/esp32-telemetry")
+
+    def test_invalid_configuration_and_limits_never_open_transport(self):
+        env = {
+            "SEDAD_DEVICE_ID": "synthetic-pi", "SEDAD_DEVICE_TOKEN": self.credential,
+            "SEDAD_API_URL": self.base,
+        }
+        for key in env:
+            opener = Mock()
+            with self.subTest(missing=key), self.assertRaises(sender.SenderError):
+                sender.send_packet(self.packet, environ={k: v for k, v in env.items() if k != key}, opener=opener)
+            opener.open.assert_not_called()
+        for token in (None, "", 12, "short", "x" * 4097, " " + self.credential,
+                      self.credential + "\r\n", "é" * 64):
+            opener = Mock()
+            with self.subTest(kind=type(token).__name__), self.assertRaises(sender.SenderError):
+                sender.post_reading(self.base, self.payload, token, opener=opener)
+            opener.open.assert_not_called()
+        for options in ({"timeout": 0}, {"timeout": 31}, {"timeout": float("nan")},
+                        {"timeout": float("inf")}, {"timeout": True}, {"attempts": 0},
+                        {"attempts": 5}, {"attempts": True}, {"attempts": 1.5}):
+            opener = Mock()
+            with self.subTest(options=options), self.assertRaises(sender.SenderError):
+                sender.post_reading(self.base, self.payload, self.credential, opener=opener, **options)
+            opener.open.assert_not_called()
+
+    def test_actual_opener_disables_redirects_and_ambient_proxy_discovery(self):
+        opener = Mock()
+        opener.open.return_value = self.response()
+        with patch("urllib.request.build_opener", return_value=opener) as factory:
+            sender.post_reading(self.base, self.payload, self.credential)
+        handlers = factory.call_args.args
+        self.assertTrue(any(isinstance(handler, sender.NoRedirect) for handler in handlers))
+        self.assertTrue(any(isinstance(handler, urllib.request.ProxyHandler) and handler.proxies == {}
+                            for handler in handlers))
+        opener.open.assert_called_once()
+
+    def test_strict_packet_parser_rejects_duplicate_keys_nonfinite_and_oversized_json(self):
+        self.assertEqual(sender.parse_packet(json.dumps(self.packet)), self.packet)
+        for raw in (b'{"tds":1,"tds":2}', b'{"tds":NaN}', b'{"tds":Infinity}',
+                    b'{"tds":-Infinity}', b"\xff", b"{", b"x" * (sender.MAX_RESPONSE + 1)):
+            with self.subTest(raw_length=len(raw)), self.assertRaises(sender.SenderError):
+                sender.parse_packet(raw)
+        # Legal JSON 1e400 becomes infinity in Python: mapping must still reject it.
+        raw = json.dumps(self.packet).replace('"tds": 349', '"tds": 1e400')
+        with self.assertRaises(sender.SenderError):
+            map_uart_packet(sender.parse_packet(raw), "synthetic-pi")
+
+    def test_confirmation_requires_nullable_keys_valid_time_and_exact_types(self):
+        confirmed = {**self.payload, "id": "saved", "recordedAt": "2026-11-17T10:00:00Z"}
+        missing_null = {key: value for key, value in confirmed.items() if key != "distance"}
+        for value in (missing_null, {**confirmed, "recordedAt": "not-a-date"},
+                      {**confirmed, "recordedAt": "2026-11-17T10:00:00"},
+                      {**confirmed, "voltage": True}, {**confirmed, "id": ""}):
+            opener = Mock()
+            opener.open.return_value = self.response(raw=json.dumps(value).encode())
+            with self.subTest(keys=set(value)), self.assertRaises(sender.SenderError):
+                self.post(opener, attempts=4)
+            self.assertEqual(opener.open.call_count, 1)
+
+    def test_default_cli_is_offline_and_does_not_even_read_device_token(self):
+        class OfflineEnvironment(dict):
+            def get(self, key, default=None):
+                if key != "SEDAD_DEVICE_ID":
+                    raise AssertionError("Dry run must not access credentials or API URL")
+                return super().get(key, default)
+        output = io.StringIO()
+        with patch.object(sender.Path, "open", return_value=io.BytesIO(json.dumps(self.packet).encode())), \
+                contextlib.redirect_stdout(output):
+            self.assertEqual(sender.main(["--packet-file", "fixture.json"],
+                                        OfflineEnvironment(SEDAD_DEVICE_ID="synthetic-pi")), 0)
+        self.assertIn("OFFLINE", output.getvalue())
+        self.assertNotIn(self.credential, output.getvalue())
+        self.assertNotIn("synthetic-pi", output.getvalue())
+
+    def test_send_cli_uses_actual_module_and_confirms_once_without_printing_values(self):
+        opener = Mock()
+        opener.open.return_value = self.response()
+        output = io.StringIO()
+        env = {"SEDAD_DEVICE_ID": "synthetic-pi", "SEDAD_DEVICE_TOKEN": self.credential,
+               "SEDAD_API_URL": self.base}
+        with patch.object(sender.Path, "open", return_value=io.BytesIO(json.dumps(self.packet).encode())), \
+                contextlib.redirect_stdout(output):
+            self.assertEqual(sender.main(["--packet-file", "fixture.json", "--send"], env, opener=opener), 0)
+        opener.open.assert_called_once()
+        self.assertIn("confirmed one", output.getvalue())
+        self.assertNotIn(self.credential, output.getvalue())
+        self.assertNotIn("synthetic-pi", output.getvalue())
+
+    def test_send_cli_sanitizes_remote_errors_without_logging_server_body(self):
+        opener = Mock()
+        opener.open.side_effect = urllib.error.HTTPError(
+            self.base, 401, self.credential, {}, io.BytesIO(self.credential.encode()),
+        )
+        output = io.StringIO()
+        env = {"SEDAD_DEVICE_ID": "synthetic-pi", "SEDAD_DEVICE_TOKEN": self.credential,
+               "SEDAD_API_URL": self.base}
+        with patch.object(sender.Path, "open", return_value=io.BytesIO(json.dumps(self.packet).encode())), \
+                contextlib.redirect_stderr(output):
+            self.assertEqual(sender.main(["--packet-file", "fixture.json", "--send"], env, opener=opener), 3)
+        self.assertIn("401", output.getvalue())
+        self.assertNotIn(self.credential, output.getvalue())
+        opener.open.assert_called_once()
+
+    def test_url_rejects_wrong_endpoint_credentials_and_insecure_urls(self):
         for url in (
             "http://offline-only.invalid/api", self.base + "/pool/sensor-readings",
             self.base + "/pool/esp32-telemetry", self.base + "?credential=synthetic",
             "https://user:synthetic@offline-only.invalid/api",
         ):
             with self.subTest(url=url), self.assertRaises(sender.SenderError):
-                reference_endpoint(url)
-        self.assertEqual(reference_endpoint(self.base + "/"), self.base + "/pool/esp32-telemetry")
+                endpoint(url)
+        self.assertEqual(endpoint(self.base + "/"), self.base + "/pool/esp32-telemetry")
 
     def test_legacy_sender_remains_legacy_and_cannot_upload_raw_telemetry_unchanged(self):
-        self.assertEqual(sender.endpoint(self.base), self.base + "/pool/sensor-readings")
-        with self.assertRaises(sender.SenderError):
-            sender.validate_payload(self.payload)
+        self.assertEqual(legacy_sender.endpoint(self.base), self.base + "/pool/sensor-readings")
+        with self.assertRaises(legacy_sender.SenderError):
+            legacy_sender.validate_payload(self.payload)
 
 
 if __name__ == "__main__":

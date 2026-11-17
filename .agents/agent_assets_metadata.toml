@@ -196,3 +196,31 @@ mtime_ms = 1794320461871
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/e7af1a04-f977-418a-a698-39639615a908/329388f3-7f13-4477-8b34-6c185695e17a"
 storage_version_token = "1794320575855579"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "Twxpmjj-n1TG6XWv1bVt_"
+uri = "file://generated-artifacts/schema-review/development-schema.sql"
+type = "unspecified"
+title = "Development schema only"
+description = "Read-only catalog export of public application tables, columns, defaults, constraints and indexes. Contains no row data or credentials; not a migration."
+logical_id = "a072c6b8-379f-4797-bc9f-c36d7232c105"
+content_hash = "sha256:59b30b2f7adbef5f15198762aa30e06327fde7a57d7449100dc5179b3155ac9e"
+size = 8049
+mtime_ms = 1794937510149
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/a072c6b8-379f-4797-bc9f-c36d7232c105/741f4a60-570e-4f68-8ee2-914c33a35224"
+storage_version_token = "1794937511863355"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "BLaVoFVBuyNy59Qglx5bh"
+uri = "file://generated-artifacts/schema-review/production-schema.sql"
+type = "unspecified"
+title = "Production schema only"
+description = "Read-only catalog export of public application tables, columns, defaults, constraints and indexes. Contains no row data or credentials; not a migration."
+logical_id = "7fe935e3-cfe3-466d-bd5a-e2f67f431fca"
+content_hash = "sha256:0557ea8a081f5d88a785b3d9b60e278b1011ca542d657829dcd77324ff496f8f"
+size = 7314
+mtime_ms = 1794937512585
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/7fe935e3-cfe3-466d-bd5a-e2f67f431fca/1fa370e8-36ad-46fd-8af4-d871e62a1d50"
+storage_version_token = "1794937513330547"
+content_type = "application/octet-stream"

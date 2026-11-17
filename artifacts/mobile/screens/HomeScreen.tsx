@@ -21,6 +21,8 @@ import { useUserSession } from '@/context/UserSession';
 import { sedad, spacing } from '@/constants/colors';
 import { showSaveError } from '@/utils/showSaveError';
 import { formatApiReceipt } from '@/utils/formatApiReceipt';
+import { useEsp32Telemetry } from '@/hooks/use-esp32-telemetry';
+import { Esp32TelemetryNotice } from '@/components/Esp32TelemetryNotice';
 
 function getTimeGreeting(date = new Date()) {
   const hour = date.getHours();
@@ -44,13 +46,25 @@ export function HomeScreen() {
     safetyNetUsingMock,
     raiseSafetyNet,
     lowerSafetyNet,
+    poolDevices,
+    poolDevicesUsingMock,
   } = useAppData();
+  const telemetry = useEsp32Telemetry({
+    devices: poolDevices, devicesUsingMock: poolDevicesUsingMock, enabled: !!session,
+  });
+  const refreshTelemetry = telemetry.refetch;
+  const telemetryDeviceId = !poolDevicesUsingMock
+    && poolDevices.filter(device => device.type === 'Raspberry Pi').length === 1
+    ? poolDevices.find(device => device.type === 'Raspberry Pi')!.id : null;
   const [greeting, setGreeting] = useState(() => getTimeGreeting());
   const [poolViewerOpen, setPoolViewerOpen] = useState(false);
   const [safetyNetControlsOpen, setSafetyNetControlsOpen] = useState(false);
   useFocusEffect(useCallback(() => {
     void refreshPoolStatus();
-  }, [refreshPoolStatus]));
+    // Do not imperatively fetch while device identity is unknown.
+    if (session && telemetryDeviceId)
+      void refreshTelemetry();
+  }, [refreshPoolStatus, refreshTelemetry, telemetryDeviceId, session]));
 
   useEffect(() => {
     const refreshGreeting = () => setGreeting(getTimeGreeting());
@@ -66,7 +80,11 @@ export function HomeScreen() {
   }, []);
 
   const refresh = async () => {
-    await refreshPoolStatus();
+    await Promise.all([
+      refreshPoolStatus(),
+      session && telemetryDeviceId
+        ? refreshTelemetry() : Promise.resolve(),
+    ]);
   };
 
   const openEmergency = async () => {
@@ -112,13 +130,14 @@ export function HomeScreen() {
   const reading = poolStatus.sensorReading;
   const measurementRows = [
     [
-      { label: 'Water temperature', value: String(reading.temperature), unit: '°C', icon: 'thermometer' },
-      { label: 'Pool depth', value: String(reading.depth), unit: 'm', icon: 'arrow-down' },
+      { label: telemetry.demo ? 'Water temperature · Demo' : 'Water temperature', value: telemetry.temperature, unit: telemetry.temperature === '—' ? undefined : '°C', icon: 'thermometer' },
+      { label: telemetry.row ? 'Pool depth · Unavailable' : 'Pool depth · Demo', value: telemetry.row ? '—' : String(reading.depth), unit: telemetry.row ? undefined : 'm', icon: 'arrow-down' },
       { label: 'Water salinity', value: reading.salinity, icon: 'droplet' },
     ],
     [
       { label: 'Camera status', value: reading.cameraStatus, icon: 'camera' },
       { label: 'Safety net status', value: safetyNetDeviceStatus, icon: 'shield' },
+      { label: telemetry.demo ? 'TDS · Demo unavailable' : 'TDS', value: telemetry.tds, unit: telemetry.tds === '—' ? undefined : 'ppm', icon: 'droplet' },
     ],
   ] as const;
 
@@ -215,6 +234,7 @@ export function HomeScreen() {
         </View>
 
         <View style={styles.measurements}>
+          <Esp32TelemetryNotice telemetry={telemetry} />
           <View style={styles.measurementHeader}>
             <Text style={styles.sectionTitle}>Measurements</Text>
             <Text style={styles.familyPool}>Family pool</Text>

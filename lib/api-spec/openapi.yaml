@@ -597,6 +597,48 @@ paths:
           description: Reading deviceId does not match the authenticated device
         "503":
           description: Device ingestion is not securely configured
+          
+  /pool/esp32-telemetry:
+    get:
+      operationId: getEsp32Telemetry
+      tags: [pool-records]
+      summary: List raw ESP32 telemetry readings, newest first
+      responses:
+        "200":
+          description: ESP32 telemetry records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Esp32Telemetry"
+    post:
+      operationId: createEsp32Telemetry
+      tags: [pool-records]
+      summary: Record raw ESP32 telemetry
+      security:
+        - SedadDeviceToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Esp32TelemetryInput"
+      responses:
+        "201":
+          description: Created ESP32 telemetry record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Esp32Telemetry"
+        "400":
+          description: Invalid telemetry reading
+        "401":
+          description: Missing or invalid device token
+        "403":
+          description: Reading deviceId does not match the authenticated device
+        "503":
+          description: Device ingestion is not securely configured
   /pool/sensor-readings/{id}:
     get:
       operationId: getPoolSensorReading
@@ -1102,3 +1144,86 @@ components:
           type: string
           enum: [Lowered, Raised]
 
+    Esp32Telemetry:
+      type: object
+      required:
+        - id
+        - deviceId
+        - recordedAt
+        - temperature
+        - tds
+        - voltage
+        - distance
+        - water_depth
+        - ai_status
+        - net_status
+        - temperature_status
+        - tds_status
+        - distance_status
+      properties:
+        id:
+          type: string
+        deviceId:
+          type: string
+        recordedAt:
+          type: string
+          format: date-time
+        temperature:
+          type: number
+        tds:
+          type: number
+        voltage:
+          type: number
+        distance:
+          type: [number, "null"]
+        water_depth:
+          type: [number, "null"]
+        ai_status:
+          type: string
+        net_status:
+          type: string
+        temperature_status:
+          type: string
+        tds_status:
+          type: string
+        distance_status:
+          type: string
+
+    Esp32TelemetryInput:
+      type: object
+      required:
+        - deviceId
+        - temperature
+        - tds
+        - voltage
+        - distance
+        - water_depth
+        - ai_status
+        - net_status
+        - temperature_status
+        - tds_status
+        - distance_status
+      properties:
+        deviceId:
+          type: string
+          minLength: 1
+        temperature:
+          type: number
+        tds:
+          type: number
+        voltage:
+          type: number
+        distance:
+          type: [number, "null"]
+        water_depth:
+          type: [number, "null"]
+        ai_status:
+          type: string
+        net_status:
+          type: string
+        temperature_status:
+          type: string
+        tds_status:
+          type: string
+        distance_status:
+          type: string

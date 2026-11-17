@@ -23,6 +23,7 @@ export * from "./family-members";
 export * from "./notification-preferences";
 export * from "./pool-alerts";
 export * from "./pool-devices";
+export * from "./esp32-telemetry";
 export * from "./pi-device-associations";
 export * from "./pool-sensor-readings";
 export * from "./safety-net-activity";

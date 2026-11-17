@@ -27,6 +27,8 @@ import type {
   EmergencyContact,
   EmergencyContactInput,
   EmergencyContactUpdate,
+  Esp32Telemetry,
+  Esp32TelemetryInput,
   FamilyMember,
   FamilyMemberInput,
   FamilyMemberUpdate,
@@ -2506,6 +2508,171 @@ export const useCreatePoolSensorReading = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getCreatePoolSensorReadingMutationOptions(options));
+    }
+
+export const getGetEsp32TelemetryUrl = () => {
+
+
+
+
+  return `/api/pool/esp32-telemetry`
+}
+
+/**
+ * @summary List raw ESP32 telemetry readings, newest first
+ */
+export const getEsp32Telemetry = async ( options?: Parameters<typeof customFetch>[1]): Promise<Esp32Telemetry[]> => {
+
+  return customFetch<Esp32Telemetry[]>(getGetEsp32TelemetryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetEsp32TelemetryQueryKey = () => {
+    return [
+    `/api/pool/esp32-telemetry`
+    ] as const;
+    }
+
+
+export const getGetEsp32TelemetryQueryOptions = <TData = Awaited<ReturnType<typeof getEsp32Telemetry>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getEsp32Telemetry>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetEsp32TelemetryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getEsp32Telemetry>>> = ({ signal }) => getEsp32Telemetry({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getEsp32Telemetry>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetEsp32TelemetryQueryResult = NonNullable<Awaited<ReturnType<typeof getEsp32Telemetry>>>
+export type GetEsp32TelemetryQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List raw ESP32 telemetry readings, newest first
+ */
+
+export function useGetEsp32Telemetry<TData = Awaited<ReturnType<typeof getEsp32Telemetry>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getEsp32Telemetry>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetEsp32TelemetryQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateEsp32TelemetryUrl = () => {
+
+
+
+
+  return `/api/pool/esp32-telemetry`
+}
+
+/**
+ * @summary Record raw ESP32 telemetry
+ */
+export const createEsp32Telemetry = async (esp32TelemetryInput: Esp32TelemetryInput, options?: Parameters<typeof customFetch>[1]): Promise<Esp32Telemetry> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Esp32Telemetry>(getCreateEsp32TelemetryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(esp32TelemetryInput)
+  }
+);}
+
+
+
+
+
+export const getCreateEsp32TelemetryMutationKey = () => ['createEsp32Telemetry'] as const;
+
+export const getCreateEsp32TelemetryMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createEsp32Telemetry>>, TError,CreateEsp32TelemetryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createEsp32Telemetry>>, TError,CreateEsp32TelemetryMutationVariables, TContext> => {
+
+const mutationKey = getCreateEsp32TelemetryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createEsp32Telemetry>>, CreateEsp32TelemetryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createEsp32Telemetry(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateEsp32TelemetryMutationResult = NonNullable<Awaited<ReturnType<typeof createEsp32Telemetry>>>
+    export type CreateEsp32TelemetryMutationBody = BodyType<Esp32TelemetryInput>
+    export type CreateEsp32TelemetryMutationError = ErrorType<void>
+    export type CreateEsp32TelemetryMutationVariables = {data: BodyType<Esp32TelemetryInput>}
+
+    /**
+ * @summary Record raw ESP32 telemetry
+ */
+export const useCreateEsp32Telemetry = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createEsp32Telemetry>>, TError,CreateEsp32TelemetryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createEsp32Telemetry>>,
+        TError,
+        CreateEsp32TelemetryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateEsp32TelemetryMutationOptions(options));
     }
 
 export const getGetPoolSensorReadingUrl = (id: string,) => {

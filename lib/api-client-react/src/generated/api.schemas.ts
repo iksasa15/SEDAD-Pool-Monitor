@@ -515,3 +515,38 @@ export interface PoolSensorReadingUpdate {
   safetyNetStatus?: PoolSensorReadingUpdateSafetyNetStatus;
 }
 
+export interface Esp32Telemetry {
+  id: string;
+  deviceId: string;
+  recordedAt: string;
+  temperature: number;
+  tds: number;
+  voltage: number;
+  /** @nullable */
+  distance: number | null;
+  /** @nullable */
+  water_depth: number | null;
+  ai_status: string;
+  net_status: string;
+  temperature_status: string;
+  tds_status: string;
+  distance_status: string;
+}
+
+export interface Esp32TelemetryInput {
+  /** @minLength 1 */
+  deviceId: string;
+  temperature: number;
+  tds: number;
+  voltage: number;
+  /** @nullable */
+  distance: number | null;
+  /** @nullable */
+  water_depth: number | null;
+  ai_status: string;
+  net_status: string;
+  temperature_status: string;
+  tds_status: string;
+  distance_status: string;
+}
+

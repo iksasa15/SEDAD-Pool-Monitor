@@ -2,6 +2,8 @@ import type {
   EmergencyContact,
   EmergencyContactInput,
   EmergencyContactUpdate,
+  Esp32Telemetry,
+  Esp32TelemetryInput,
   FamilyMember,
   FamilyMemberInput,
   FamilyMemberUpdate,
@@ -73,4 +75,10 @@ export interface RecordsRepository {
     id: string,
     update: PoolSensorReadingUpdate,
   ): Promise<PoolSensorReading | undefined>;
+  listEsp32Telemetry(): Promise<Esp32Telemetry[]>;
+
+  createEsp32Telemetry(
+    input: Esp32TelemetryInput,
+    authenticatedPiId: string,
+  ): Promise<Esp32Telemetry>;
 }

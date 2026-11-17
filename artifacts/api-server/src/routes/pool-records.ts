@@ -1,6 +1,9 @@
 import { Router, type IRouter } from "express";
 import {
   ApplySafetyNetActionBody,
+  GetEsp32TelemetryResponse,
+  CreateEsp32TelemetryBody,
+  CreateEsp32TelemetryResponse,
   ApplySafetyNetActionParams,
   ApplySafetyNetActionResponse,
   GetSafetyNetActivityResponse,
@@ -94,6 +97,37 @@ router.patch("/pool/devices/:id", async (req, res): Promise<void> => {
   }
 
   res.json(UpdatePoolDeviceResponse.parse(device));
+});
+
+router.get("/pool/esp32-telemetry", async (_req, res): Promise<void> => {
+  const readings = await recordsRepository.listEsp32Telemetry();
+  res.json(GetEsp32TelemetryResponse.parse(readings));
+});
+
+router.post("/pool/esp32-telemetry", deviceAuthentication(), async (req, res): Promise<void> => {
+  const body = CreateEsp32TelemetryBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+
+  const authenticatedDeviceId = res.locals.authenticatedDevice?.deviceId;
+  if (!authenticatedDeviceId || body.data.deviceId !== authenticatedDeviceId) {
+    res.status(403).json({ error: "Verified device identity is required." });
+    return;
+  }
+
+  const device = await recordsRepository.getPoolDevice(authenticatedDeviceId);
+  if (!device || device.type !== "Raspberry Pi") {
+    res.status(403).json({ error: "Device ingestion requires a registered Raspberry Pi device." });
+    return;
+  }
+
+  const reading = await recordsRepository.createEsp32Telemetry(
+    { ...body.data, deviceId: authenticatedDeviceId },
+    authenticatedDeviceId,
+  );
+  res.status(201).json(CreateEsp32TelemetryResponse.parse(reading));
 });
 
 router.get("/pool/sensor-readings", async (_req, res): Promise<void> => {

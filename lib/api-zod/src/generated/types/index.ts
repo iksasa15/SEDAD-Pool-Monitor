@@ -19,6 +19,8 @@ export * from './deviceConnectionStatus';
 export * from './emergencyContact';
 export * from './emergencyContactInput';
 export * from './emergencyContactUpdate';
+export * from './esp32Telemetry';
+export * from './esp32TelemetryInput';
 export * from './familyMember';
 export * from './familyMemberInput';
 export * from './familyMemberInputRole';

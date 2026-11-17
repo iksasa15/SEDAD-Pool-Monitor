@@ -621,6 +621,64 @@ export const CreatePoolSensorReadingResponse = zod.object({
 
 
 /**
+ * @summary List raw ESP32 telemetry readings, newest first
+ */
+export const GetEsp32TelemetryResponseItem = zod.object({
+  "id": zod.string(),
+  "deviceId": zod.string(),
+  "recordedAt": zod.coerce.date(),
+  "temperature": zod.number(),
+  "tds": zod.number(),
+  "voltage": zod.number(),
+  "distance": zod.number().nullable(),
+  "water_depth": zod.number().nullable(),
+  "ai_status": zod.string(),
+  "net_status": zod.string(),
+  "temperature_status": zod.string(),
+  "tds_status": zod.string(),
+  "distance_status": zod.string()
+})
+export const GetEsp32TelemetryResponse = zod.array(GetEsp32TelemetryResponseItem)
+
+
+/**
+ * @summary Record raw ESP32 telemetry
+ */
+
+
+
+export const CreateEsp32TelemetryBody = zod.object({
+  "deviceId": zod.string().min(1),
+  "temperature": zod.number(),
+  "tds": zod.number(),
+  "voltage": zod.number(),
+  "distance": zod.number().nullable(),
+  "water_depth": zod.number().nullable(),
+  "ai_status": zod.string(),
+  "net_status": zod.string(),
+  "temperature_status": zod.string(),
+  "tds_status": zod.string(),
+  "distance_status": zod.string()
+})
+
+export const CreateEsp32TelemetryResponse = zod.object({
+  "id": zod.string(),
+  "deviceId": zod.string(),
+  "recordedAt": zod.coerce.date(),
+  "temperature": zod.number(),
+  "tds": zod.number(),
+  "voltage": zod.number(),
+  "distance": zod.number().nullable(),
+  "water_depth": zod.number().nullable(),
+  "ai_status": zod.string(),
+  "net_status": zod.string(),
+  "temperature_status": zod.string(),
+  "tds_status": zod.string(),
+  "distance_status": zod.string()
+})
+
+
+/**
  * @summary Get one sensor reading
  */
 export const GetPoolSensorReadingParams = zod.object({

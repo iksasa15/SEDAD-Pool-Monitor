@@ -16,12 +16,15 @@ import type {
   PoolSensorReading,
   PoolSensorReadingInput,
   PoolSensorReadingUpdate,
+  Esp32Telemetry,
+  Esp32TelemetryInput,
   User,
   UserUpdate,
 } from "@workspace/api-zod";
 import {
   appSeedMarkers,
   db,
+  esp32Telemetry,
   emergencyContacts,
   familyMembers,
   notificationPreferences,
@@ -75,6 +78,25 @@ function mapPoolSensorReading(
     salinity: row.salinity as PoolSensorReading["salinity"],
     cameraStatus: row.cameraStatus as PoolSensorReading["cameraStatus"],
     safetyNetStatus: row.safetyNetStatus as PoolSensorReading["safetyNetStatus"],
+  };
+}
+function mapEsp32Telemetry(
+  row: typeof esp32Telemetry.$inferSelect,
+): Esp32Telemetry {
+  return {
+    id: row.id,
+    deviceId: row.deviceId,
+    recordedAt: row.recordedAt,
+    temperature: row.temperature,
+    tds: row.tds,
+    voltage: row.voltage,
+    distance: row.distance,
+    water_depth: row.waterDepth,
+    ai_status: row.aiStatus,
+    net_status: row.netStatus,
+    temperature_status: row.temperatureStatus,
+    tds_status: row.tdsStatus,
+    distance_status: row.distanceStatus,
   };
 }
 
@@ -497,5 +519,56 @@ export class DatabaseRecordsRepository implements RecordsRepository {
       return row;
     });
     return updated ? mapPoolSensorReading(updated) : undefined;
+  }
+
+  async listEsp32Telemetry(): Promise<Esp32Telemetry[]> {
+    await this.ensureSeedData();
+
+    const rows = await db
+      .select()
+      .from(esp32Telemetry)
+      .orderBy(desc(esp32Telemetry.recordedAt))
+      .limit(50);
+
+    return rows.map(mapEsp32Telemetry);
+  }
+
+  async createEsp32Telemetry(
+    input: Esp32TelemetryInput,
+    authenticatedPiId: string,
+  ): Promise<Esp32Telemetry> {
+    requireDeviceIdentity(input.deviceId, authenticatedPiId);
+    await this.ensureSeedData();
+
+    const now = new Date();
+    const created = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(esp32Telemetry)
+        .values({
+          id: randomUUID(),
+          deviceId: authenticatedPiId,
+          recordedAt: now,
+          temperature: input.temperature,
+          tds: input.tds,
+          voltage: input.voltage,
+          distance: input.distance,
+          waterDepth: input.water_depth,
+          aiStatus: input.ai_status,
+          netStatus: input.net_status,
+          temperatureStatus: input.temperature_status,
+          tdsStatus: input.tds_status,
+          distanceStatus: input.distance_status,
+        })
+        .returning();
+      if (row === undefined) {
+        throw new Error("The ESP32 telemetry could not be saved.");
+      }
+      await tx
+        .update(poolDevices)
+        .set({ lastSeen: row.recordedAt, updatedAt: now })
+        .where(eq(poolDevices.id, row.deviceId));
+      return row;
+    });
+    return mapEsp32Telemetry(created);
   }
 }

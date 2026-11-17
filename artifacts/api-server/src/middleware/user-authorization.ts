@@ -35,7 +35,7 @@ export function isUserAllowed(
   }
   if (path === "/users") return owner && method === "GET";
   const reads = [
-    /^\/pool\/(?:status|connections|devices|sensor-readings|safety-net-activity)$/,
+    /^\/pool\/(?:status|connections|devices|sensor-readings|esp32-telemetry|safety-net-activity)$/,
     /^\/pool\/(?:devices|sensor-readings)\/[^/]+$/,
     /^\/alerts(?:\/[^/]+)?$/,
     /^\/(?:family-members|emergency-contacts)(?:\/[^/]+)?$/,

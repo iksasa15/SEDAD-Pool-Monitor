@@ -7,7 +7,7 @@ const member = { ...owner, role: "Member" };
 
 test("every existing pool route has explicit read policy and unknown routes deny", () => {
   for (const path of ["/auth/me", "/users", "/pool/status", "/pool/connections",
-    "/pool/devices", "/pool/devices/fixture", "/pool/sensor-readings",
+    "/pool/devices", "/pool/devices/fixture", "/pool/sensor-readings", "/pool/esp32-telemetry",
     "/pool/sensor-readings/fixture", "/pool/safety-net-activity", "/alerts",
     "/alerts/fixture", "/family-members", "/family-members/fixture",
     "/emergency-contacts", "/emergency-contacts/fixture"]) {
@@ -69,6 +69,55 @@ test("missing session 401, valid unapproved subject 403, approved subject allowe
   const unavailable = await request({ subject: "approved", outage: true });
   assert.equal(unavailable.status, 503);
   assert.equal(JSON.stringify(unavailable).includes("private connection"), false);
+});
+
+test("ESP32 telemetry GET allows only approved roles for the existing pool", async () => {
+  for (const role of ["Owner", "Admin", "Member"]) {
+    const result = await request({
+      subject: "approved",
+      principal: { ...owner, role },
+      path: "/pool/esp32-telemetry",
+    });
+    assert.equal(result.status, 200, role);
+    assert.equal(result.called, 1, role);
+  }
+});
+
+test("ESP32 telemetry GET denies authenticated accounts without valid pool access", async () => {
+  for (const principal of [
+    null,
+    { ...owner, poolScope: "another-pool" },
+    { ...owner, role: "Unknown" },
+  ]) {
+    const result = await request({
+      subject: "signed-in",
+      principal,
+      path: "/pool/esp32-telemetry",
+    });
+    assert.equal(result.status, 403);
+    assert.equal(result.body.code, "ACCESS_DENIED");
+    assert.equal(result.called, 0);
+  }
+});
+
+test("ESP32 telemetry GET requires a session and fails closed on access lookup errors", async () => {
+  const signedOut = await request({ path: "/pool/esp32-telemetry", principal: owner });
+  assert.equal(signedOut.status, 401);
+  assert.equal(signedOut.body.code, "UNAUTHENTICATED");
+  assert.equal(signedOut.called, 0);
+  const unavailable = await request({
+    subject: "signed-in", path: "/pool/esp32-telemetry", outage: true,
+  });
+  assert.equal(unavailable.status, 503);
+  assert.equal(unavailable.body.code, "AUTH_UNAVAILABLE");
+  assert.equal(unavailable.called, 0);
+});
+
+test("ESP32 read permission does not authorize writes or unreviewed subroutes", () => {
+  for (const method of ["POST", "PATCH", "DELETE"]) {
+    assert.equal(isUserAllowed(owner, method, "/pool/esp32-telemetry"), false, method);
+  }
+  assert.equal(isUserAllowed(owner, "GET", "/pool/esp32-telemetry/fixture"), false);
 });
 
 test("only health and exact device POST bypass user sessions", async () => {

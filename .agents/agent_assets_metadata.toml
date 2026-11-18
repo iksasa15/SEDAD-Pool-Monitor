@@ -224,3 +224,17 @@ mtime_ms = 1794937512585
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/7fe935e3-cfe3-466d-bd5a-e2f67f431fca/1fa370e8-36ad-46fd-8af4-d871e62a1d50"
 storage_version_token = "1794937513330547"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "M7FqZ2jWYElTgMmKIbKxz"
+uri = "file://generated-artifacts/downloads/esp32-uart-transfer.zip"
+type = "unspecified"
+title = "ESP32 UART bridge and telemetry sender"
+description = "Verified ZIP containing only esp32_uart_bridge.py and esp32_telemetry_sender.py, byte-for-byte copies of the current project files. No environment files or credentials included."
+logical_id = "30e8cb9c-0083-4068-91fb-bd9242ef1f6c"
+content_hash = "sha256:ed0d01634111f00b4151fade463f68a97fec13df2015fb6534d7c9601e9c7a4e"
+size = 7222
+mtime_ms = 1794981916096
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/30e8cb9c-0083-4068-91fb-bd9242ef1f6c/562e4864-8ee1-4906-a913-78df3640abcc"
+storage_version_token = "1794981924556914"
+content_type = "application/octet-stream"

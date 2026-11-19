@@ -27,7 +27,8 @@ export async function expectReadings(
   const measurement = (value: number, unit: string) =>
     new RegExp(`^${String(value).replaceAll('.', '\\.')}\\s*${unit}$`);
   await expect(page.getByText('Measurements', { exact: true }).last()).toBeVisible();
-  await expect(page.getByText('POOL STATUS', { exact: true }).last().locator('..')).toContainText(pool.status);
+  // Legacy Safe/Warning fixtures are measurements, not an enabled alarm assessment.
+  await expect(page.getByTestId('pool-monitoring-assessment').last()).toHaveText('Unknown');
   const values = [
     ['Water temperature', measurement(reading.temperature, '°C')],
     ['Pool depth', measurement(reading.depth, 'm')],
@@ -45,8 +46,8 @@ export async function expectReadings(
   await expect(page.getByText('Loading pool status…', { exact: true })).toHaveCount(0);
 }
 
-export async function expectApiSource(page: Page, status: PoolStatus['status']) {
+export async function expectApiSource(page: Page, _legacyStatus: PoolStatus['status']) {
   await expect(page.getByTestId('pool-data-notice')).toHaveCount(0);
-  await expect(page.getByText(`API · ${status.toUpperCase()}`, { exact: true }).last()).toBeVisible();
+  await expect(page.getByText('API · UNKNOWN', { exact: true }).last()).toBeVisible();
   await expect(page.getByText('Sample readings', { exact: true })).toHaveCount(0);
 }

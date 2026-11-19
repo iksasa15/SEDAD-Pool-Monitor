@@ -9,6 +9,21 @@ import * as zod from 'zod';
 
 
 /**
+ * Foundation release is always disabled and Unknown. Does not evaluate pool safety or query alarm tables.
+ * @summary Get authoritative sensor monitoring readiness
+ */
+export const GetPoolMonitoringStatusResponse = zod.object({
+  "assessment": zod.enum(['Unknown']),
+  "scope": zod.enum(['configured-sensor-monitoring']),
+  "engineState": zod.enum(['disabled']),
+  "evaluatedAt": zod.null(),
+  "reasons": zod.array(zod.string()),
+  "physicalSampleFreshnessVerified": zod.literal(false),
+  "manualTestAlertsAvailable": zod.literal(true)
+}).describe('Disabled foundation status, never a claim of water or drowning safety.')
+
+
+/**
  * @summary Get the explicitly approved application identity
  */
 export const GetCurrentIdentityResponse = zod.object({

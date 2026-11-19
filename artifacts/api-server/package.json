@@ -8,7 +8,8 @@
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:device-scoping": "python3 ./test/run-device-scoping.py"
+    "test:device-scoping": "python3 ./test/run-device-scoping.py",
+    "test:alarms:offline": "node ./test/run-alarm-foundation.mjs"
   },
   "dependencies": {
     "@clerk/express": "^2.1.85",

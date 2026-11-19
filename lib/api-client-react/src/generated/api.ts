@@ -37,6 +37,7 @@ import type {
   NotificationPreferencesUpdate,
   PoolDevice,
   PoolDeviceUpdate,
+  PoolMonitoringStatus,
   PoolSensorReading,
   PoolSensorReadingInput,
   PoolSensorReadingUpdate,
@@ -74,6 +75,84 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getGetPoolMonitoringStatusUrl = () => {
+
+
+
+
+  return `/api/pool/monitoring-status`
+}
+
+/**
+ * Foundation release is always disabled and Unknown. Does not evaluate pool safety or query alarm tables.
+ * @summary Get authoritative sensor monitoring readiness
+ */
+export const getPoolMonitoringStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<PoolMonitoringStatus> => {
+
+  return customFetch<PoolMonitoringStatus>(getGetPoolMonitoringStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPoolMonitoringStatusQueryKey = () => {
+    return [
+    `/api/pool/monitoring-status`
+    ] as const;
+    }
+
+
+export const getGetPoolMonitoringStatusQueryOptions = <TData = Awaited<ReturnType<typeof getPoolMonitoringStatus>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPoolMonitoringStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPoolMonitoringStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPoolMonitoringStatus>>> = ({ signal }) => getPoolMonitoringStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPoolMonitoringStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPoolMonitoringStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getPoolMonitoringStatus>>>
+export type GetPoolMonitoringStatusQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get authoritative sensor monitoring readiness
+ */
+
+export function useGetPoolMonitoringStatus<TData = Awaited<ReturnType<typeof getPoolMonitoringStatus>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPoolMonitoringStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPoolMonitoringStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetCurrentIdentityUrl = () => {
 

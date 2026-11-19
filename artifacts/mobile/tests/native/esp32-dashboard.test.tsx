@@ -13,8 +13,21 @@ jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
   useFocusEffect: (callback: () => void) => require('react').useEffect(callback, [callback]),
 }));
-jest.mock('@/components/PoolScene', () => ({ PoolScene: () => null }));
-jest.mock('@/components/PoolImageViewer', () => ({ PoolImageViewer: () => null }));
+jest.mock('react-native-gesture-handler', () => ({
+  GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+  Gesture: { Pinch: () => ({ onBegin() { return this; }, onUpdate() { return this; } }) },
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaView: require('react-native').View,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+// Only native animation transport is stubbed; Home, viewer and PoolScene render real code.
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: require('react-native').View },
+  useSharedValue: (value: number) => ({ value }),
+  useAnimatedStyle: (factory: () => unknown) => factory(),
+}));
 jest.mock('@/components/SafetyNetControlModal', () => ({ SafetyNetControlModal: () => null }));
 jest.mock('@/context/AppContext', () => ({
   useAppData: () => mockContext,
@@ -75,6 +88,13 @@ beforeEach(() => {
   mockContext.poolDevices = [pi];
   mockContext.poolDevicesUsingMock = false;
   jest.mocked(customFetch).mockImplementation(async (path, options) => {
+    if (path === '/api/pool/monitoring-status' && options?.method === 'GET') {
+      return {
+        assessment: 'Unknown', scope: 'configured-sensor-monitoring', engineState: 'disabled',
+        evaluatedAt: null, reasons: ['Disabled fixture'],
+        physicalSampleFreshnessVerified: false, manualTestAlertsAvailable: true,
+      } as never;
+    }
     if (path !== '/api/pool/esp32-telemetry' || options?.method !== 'GET')
       throw new Error('Unexpected request; offline tests permit only telemetry GET');
     if (failure) throw failure;
@@ -101,7 +121,23 @@ test('dashboard shows API temperature, TDS, Riyadh save time and raw diagnostics
   expect(view.getByText('Water salinity')).toBeTruthy();
   expect(view.getByLabelText('Test Emergency Alert')).toBeTruthy();
   expect(view.getByTestId('home-safety-net-card')).toBeTruthy();
+  expect(view.getByTestId('pool-monitoring-assessment').props.children).toBe('Unknown');
+  expect(view.getByTestId('pool-monitoring-message').props.children).toContain('disabled');
+  // Legacy pool fixture says Safe/risk 12; neither may become a safety assessment.
+  expect(view.queryByText('Safe')).toBeNull();
   expect(jest.mocked(customFetch).mock.calls.every(([, options]) => options?.method === 'GET')).toBe(true);
+});
+
+test('opening the actual camera viewer keeps legacy Safe data Unknown in both scenes', async () => {
+  const view = await mount();
+  await waitFor(() => expect(view.getByText('ESP32 readings · API')).toBeTruthy());
+  expect(view.getByText('API · UNKNOWN')).toBeTruthy();
+  await fireEvent.press(view.getByLabelText('Open full-screen camera viewer'));
+  expect(view.getByTestId('pool-image-viewer')).toBeTruthy();
+  expect(view.getAllByText('API · UNKNOWN')).toHaveLength(2);
+  expect(view.queryByText(/API · SAFE|DEMO · SAFE/)).toBeNull();
+  await fireEvent.press(view.getByLabelText('Close full-screen camera viewer'));
+  expect(view.queryByTestId('pool-image-viewer')).toBeNull();
 });
 
 test('an unchanged reading becomes stale even while GET requests succeed', async () => {
@@ -166,7 +202,7 @@ test('ambiguous devices do not issue a telemetry request', async () => {
   mockContext.poolDevices = [pi, { ...pi, id: 'another-pi' }];
   const view = await mount();
   expect(view.getByText('ESP32 readings · Device not identified')).toBeTruthy();
-  expect(customFetch).not.toHaveBeenCalled();
+  expect(jest.mocked(customFetch).mock.calls.some(([path]) => path === '/api/pool/esp32-telemetry')).toBe(false);
 });
 
 test('mock device metadata permits labeled demo fallback, never a guessed hardware request', async () => {
@@ -174,7 +210,7 @@ test('mock device metadata permits labeled demo fallback, never a guessed hardwa
   const view = await mount();
   expect(view.getByText('Demo fallback · No usable ESP32 readings')).toBeTruthy();
   expect(view.getByText('Water temperature · Demo')).toBeTruthy();
-  expect(customFetch).not.toHaveBeenCalled();
+  expect(jest.mocked(customFetch).mock.calls.some(([path]) => path === '/api/pool/esp32-telemetry')).toBe(false);
 });
 
 test('out-of-order responses do not replace a newer saved reading', async () => {

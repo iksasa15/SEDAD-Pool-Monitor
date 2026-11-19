@@ -23,6 +23,7 @@ import { showSaveError } from '@/utils/showSaveError';
 import { formatApiReceipt } from '@/utils/formatApiReceipt';
 import { useEsp32Telemetry } from '@/hooks/use-esp32-telemetry';
 import { Esp32TelemetryNotice } from '@/components/Esp32TelemetryNotice';
+import { usePoolMonitoringStatus } from '@/hooks/use-pool-monitoring-status';
 
 function getTimeGreeting(date = new Date()) {
   const hour = date.getHours();
@@ -33,6 +34,7 @@ function getTimeGreeting(date = new Date()) {
 
 export function HomeScreen() {
   const session = useUserSession();
+  const monitoring = usePoolMonitoringStatus(!!session);
   const {
     poolStatus,
     poolDataSource,
@@ -82,6 +84,7 @@ export function HomeScreen() {
   const refresh = async () => {
     await Promise.all([
       refreshPoolStatus(),
+      monitoring.refetch(),
       session && telemetryDeviceId
         ? refreshTelemetry() : Promise.resolve(),
     ]);
@@ -178,7 +181,7 @@ export function HomeScreen() {
         </View>
 
         <PoolScene
-          status={poolStatus.status}
+          status={monitoring.assessment}
           dataLabel={poolDataSource === 'api' ? 'API' : 'DEMO'}
           onExpand={() => setPoolViewerOpen(true)}
           style={styles.poolScene}
@@ -188,19 +191,19 @@ export function HomeScreen() {
           <View style={styles.statusTop}>
             <View>
               <Text style={styles.eyebrow}>POOL STATUS</Text>
-              <Text style={styles.statusTitle}>{poolStatus.status}</Text>
+              <Text style={styles.statusTitle} testID="pool-monitoring-assessment">{monitoring.assessment}</Text>
             </View>
             <View style={styles.risk}>
               <Text style={styles.riskNumber}>
-                {poolStatus.riskScore}<Text style={styles.riskLimit}> /100</Text>
+                {monitoring.riskScore}<Text style={styles.riskLimit}> /100</Text>
               </Text>
               <Text style={styles.riskLabel}>Risk Score</Text>
               <View style={styles.riskTrack}>
-                <View style={[styles.riskFill, { width: `${poolStatus.riskScore}%` }]} />
+                <View style={[styles.riskFill, { width: '0%' }]} />
               </View>
             </View>
           </View>
-          {poolDataSource === 'api' ? <Text style={styles.statusCopy}>{poolStatus.message}</Text> : null}
+          <Text style={styles.statusCopy} testID="pool-monitoring-message">{monitoring.message}</Text>
           <PoolDataNotice
             source={poolDataSource}
             safetyNetUsingMock={safetyNetUsingMock}
@@ -276,7 +279,7 @@ export function HomeScreen() {
       </ScrollView>
       {poolViewerOpen ? (
         <PoolImageViewer
-          status={poolStatus.status}
+          status={monitoring.assessment}
           dataLabel={poolDataSource === 'api' ? 'API' : 'DEMO'}
           onClose={() => setPoolViewerOpen(false)}
         />

@@ -33,3 +33,13 @@ on the initial commit, throwing before the component can be tested.
 **How to apply:** Keep normal native rendering and inspect the resulting host tree
 for strings outside Text containers. Reevaluate the option after a library upgrade;
 do not disable normal React concurrency or patch dependencies to work around it.
+
+The bundled Reanimated Jest mock may import native Worklets initialization before
+supplying its mock implementation in the installed SDK 58 dependency combination.
+
+**Why:** Importing the bundled mock failed on `loadUnpackersWithCode`, before a
+component test could render.
+
+**How to apply:** For display-only tests, use narrow test-local animation/gesture
+transport stubs while rendering the actual screen and child components. Do not
+claim pinch gestures or native animation behavior were verified by those tests.

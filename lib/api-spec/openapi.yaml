@@ -22,6 +22,23 @@ tags:
   - name: pool-records
     description: Pool device and sensor reading records
 paths:
+  /pool/monitoring-status:
+    get:
+      operationId: getPoolMonitoringStatus
+      tags: [pool]
+      summary: Get authoritative sensor monitoring readiness
+      description: Foundation release is always disabled and Unknown. Does not evaluate pool safety or query alarm tables.
+      responses:
+        "200":
+          description: Explicit disabled monitoring status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PoolMonitoringStatus"
+        "401":
+          description: User sign-in required
+        "403":
+          description: Pool access denied
   /auth/me:
     get:
       operationId: getCurrentIdentity
@@ -704,6 +721,32 @@ components:
       name: X-SEDAD-Device-Token
       description: Server-side device secret. Never embed in the mobile app. Authorization is reserved for Replit external access tokens on private URLs.
   schemas:
+    PoolMonitoringStatus:
+      type: object
+      description: Disabled foundation status, never a claim of water or drowning safety.
+      required: [assessment, scope, engineState, evaluatedAt, reasons, physicalSampleFreshnessVerified, manualTestAlertsAvailable]
+      properties:
+        assessment:
+          type: string
+          enum: [Unknown]
+        scope:
+          type: string
+          enum: [configured-sensor-monitoring]
+        engineState:
+          type: string
+          enum: [disabled]
+        evaluatedAt:
+          type: "null"
+        reasons:
+          type: array
+          items:
+            type: string
+        physicalSampleFreshnessVerified:
+          type: boolean
+          enum: [false]
+        manualTestAlertsAvailable:
+          type: boolean
+          enum: [true]
     AppIdentity:
       type: object
       required: [userId, name, role, poolScope]

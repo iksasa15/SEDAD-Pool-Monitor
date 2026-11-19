@@ -3,7 +3,7 @@ import { Feather } from '@expo/vector-icons';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { radius, sedad, spacing } from '@/constants/colors';
 
-type PoolStatus = 'Safe' | 'Warning' | 'Danger';
+type PoolStatus = 'Safe' | 'Warning' | 'Danger' | 'Unknown';
 export type PoolSceneDataLabel = 'LIVE' | 'API' | 'DEMO';
 
 type PoolSceneProps = {

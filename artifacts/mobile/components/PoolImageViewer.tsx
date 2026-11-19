@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PoolScene, type PoolSceneDataLabel } from '@/components/PoolScene';
 import { sedad, spacing } from '@/constants/colors';
 
-type PoolStatus = 'Safe' | 'Warning' | 'Danger';
+type PoolStatus = 'Safe' | 'Warning' | 'Danger' | 'Unknown';
 
 type PoolImageViewerProps = {
   status: PoolStatus;

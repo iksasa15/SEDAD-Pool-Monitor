@@ -11,3 +11,4 @@
 - [Security triage](security-triage.md) — verify fix compatibility and actual execution paths; Expo dependency labels alone do not establish production impact.
 - [Expo runtime packaging](expo-runtime-packaging.md) — native build success and a working QR landing page do not prove packaged manifests and bundle assets are servable.
 - [Expo upgrade validation](expo-sdk-upgrades.md) — verify shared React identity after root relinking; settle held requests before awaiting async test events.
+- [Sensor alarm safety](sensor-alarm-safety.md) — team-approved rules only; disabled monitoring is Unknown, independent of AI, motors and manual test alerts.

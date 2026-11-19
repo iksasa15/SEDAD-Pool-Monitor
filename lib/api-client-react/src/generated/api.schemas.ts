@@ -5,6 +5,41 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type PoolMonitoringStatusAssessment = typeof PoolMonitoringStatusAssessment[keyof typeof PoolMonitoringStatusAssessment];
+
+
+export const PoolMonitoringStatusAssessment = {
+  Unknown: 'Unknown',
+} as const;
+
+export type PoolMonitoringStatusScope = typeof PoolMonitoringStatusScope[keyof typeof PoolMonitoringStatusScope];
+
+
+export const PoolMonitoringStatusScope = {
+  'configured-sensor-monitoring': 'configured-sensor-monitoring',
+} as const;
+
+export type PoolMonitoringStatusEngineState = typeof PoolMonitoringStatusEngineState[keyof typeof PoolMonitoringStatusEngineState];
+
+
+export const PoolMonitoringStatusEngineState = {
+  disabled: 'disabled',
+} as const;
+
+/**
+ * Disabled foundation status, never a claim of water or drowning safety.
+ */
+export interface PoolMonitoringStatus {
+  assessment: PoolMonitoringStatusAssessment;
+  scope: PoolMonitoringStatusScope;
+  engineState: PoolMonitoringStatusEngineState;
+  /** @nullable */
+  evaluatedAt: null;
+  reasons: string[];
+  physicalSampleFreshnessVerified: false;
+  manualTestAlertsAvailable: true;
+}
+
 export interface AppIdentity {
   userId: string;
   name: string;

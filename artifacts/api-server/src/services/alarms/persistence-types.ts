@@ -92,6 +92,9 @@ export type StoredPolicy = StoredDraftPolicy | StoredApprovedPolicy;
 export interface StoredIncident {
   readonly schemaVersion: 1;
   readonly context: RuleContext;
+  /** V1 lifecycle: Active=1, Acknowledged=2, direct closure=2, acknowledged closure=3.
+   * Ordinary observations do not increment this lifecycle version. No reopen/self-loop.
+   */
   readonly incident: Incident;
   readonly acknowledgedActor: ActorProvenance | null;
   readonly createdAt: number;
@@ -125,14 +128,19 @@ export interface ExpectedVersions {
 }
 export interface PolicyReference { readonly policyId: string; readonly revision: number }
 
+/** Decoded data is deeply immutable; the Stored* DTOs remain usable as write candidates. */
+export type DeepReadonly<T> = T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T;
+
 export type PersistenceErrorCode =
-  "INVALID_STORAGE_DATA" | "VERSION_CONFLICT" | "SCOPE_MISMATCH" | "APPROVAL_DENIED" | "NOT_FOUND";
+  "INVALID_STORAGE_DATA" | "VERSION_CONFLICT" | "SCOPE_MISMATCH" | "APPROVAL_DENIED" | "NOT_FOUND" |
+  "TRANSACTION_CLOSED";
 const errorMessages: Record<PersistenceErrorCode, string> = {
   INVALID_STORAGE_DATA: "Stored alarm data is invalid or unavailable.",
   VERSION_CONFLICT: "Alarm data changed; reload before retrying.",
   SCOPE_MISMATCH: "Alarm context does not match the authorized context.",
   APPROVAL_DENIED: "Safety approval capability is not configured.",
   NOT_FOUND: "The scoped alarm record was not found.",
+  TRANSACTION_CLOSED: "The alarm transaction is no longer active.",
 };
 export class AlarmPersistenceError extends Error {
   constructor(readonly code: PersistenceErrorCode) {
@@ -154,9 +162,9 @@ export interface CodecIssue {
   readonly message: string;
 }
 export type DecodeResult<T> =
-  { readonly ok: true; readonly value: Readonly<T> } |
+  { readonly ok: true; readonly value: DeepReadonly<T> } |
   { readonly ok: false; readonly issues: readonly CodecIssue[] };
 export type EvaluationEligibility =
-  { readonly eligible: true; readonly policy: Readonly<AlarmPolicy> } |
+  { readonly eligible: true; readonly policy: DeepReadonly<AlarmPolicy> } |
   { readonly eligible: false; readonly reason: "invalid-storage" | "not-currently-eligible";
     readonly issues: readonly CodecIssue[] };

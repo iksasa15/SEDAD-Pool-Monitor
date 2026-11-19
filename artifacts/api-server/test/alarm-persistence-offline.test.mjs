@@ -10,6 +10,9 @@ import {
   DEFAULT_APPROVAL_CAPABILITY, denyApproval, AlarmPersistenceError, AlarmVersionConflict,
 } from "../src/services/alarms/persistence-types.ts";
 import { disabledMonitoringStatus } from "../src/services/alarms/foundation.ts";
+// Runner bundles the actual codec source again with ONLY current eligibility
+// mocked stricter. This is not a reference codec or a production injection path.
+import * as futureRules from "test:future-policy-codecs";
 
 const ctx = { environment: "development", poolScope: "sedad-existing-pool",
   deviceId: "synthetic-pi", ruleKey: "synthetic-rule" };
@@ -202,6 +205,9 @@ test("default approval denies all roles; typed persistence errors contain no inp
     const error = new AlarmPersistenceError(code);
     assert.ok(error instanceof Error);
     assert.equal(error.code, code);
+    assert.equal(typeof error.message, "string");
+    assert.ok(error.message.length > 0);
+    assert.equal(error.message.includes("synthetic-subject"), false);
   }
   const expected = { state: { kind: "existing", rowVersion: 2 }, incidentVersion: 1 };
   const conflict = new AlarmVersionConflict(expected);
@@ -331,7 +337,7 @@ test("timestamp conversion accepts explicit UTC/offset PG text without timezone 
     assert.equal(result.ok, true);
     assert.equal(result.value, epoch);
   }
-  assert.equal(encodePostgresTimestamp(epoch).value.toISOString(), "2026-11-19T09:00:00.123Z");
+  assert.equal(encodePostgresTimestamp(epoch).value, "2026-11-19T09:00:00.123Z");
   assert.equal(decodePostgresTimestamp("2024-02-29T00:00:00Z").ok, true);
 });
 
@@ -364,4 +370,168 @@ test("missing root fields and hostile non-JSON shapes return sanitized failures 
   Object.defineProperty(mapping, "0", { get() { accessed = true; return "synthetic-ok"; } });
   invalid(decodeDraftPolicy({ ...draft(), config: { validDiagnostics: mapping } }, ctx));
   assert.equal(accessed, false);
+});
+
+test("cross-policy incidents require an explicit retired origin without repairing the input", () => {
+  const input = state();
+  input.state.policyId = "replacement-policy";
+  input.state.retiredPolicyIds = [];
+  const before = clone(input);
+  invalid(decodeRuleState(input, ctx));
+  assert.deepEqual(input, before);
+  input.state.retiredPolicyIds = ["synthetic-policy"];
+  assert.equal(decodeRuleState(input, ctx).ok, true);
+});
+
+test("same-policy incident revision cannot exceed current revision; older origins remain readable", () => {
+  const input = state();
+  input.latestIncident.incident.policyRevision = 2;
+  invalid(decodeRuleState(input, ctx));
+  input.state.policyRevision = 2;
+  assert.equal(decodeRuleState(input, ctx).ok, true);
+  input.state.policyRevision = 3;
+  assert.equal(decodeRuleState(input, ctx).ok, true);
+});
+
+test("observation watermark cannot lead incident events but acknowledgment may lead observations", () => {
+  const input = state();
+  input.latestIncident = incident("Acknowledged"); // action at 50, observation at 11
+  assert.equal(decodeRuleState(input, ctx).ok, true);
+  input.state.lastObservedAt = 75; // storage updatedAt=100 cannot hide this contradiction
+  invalid(decodeRuleState(input, ctx));
+  input.latestIncident.incident.lastEventAt = 75;
+  assert.equal(decodeRuleState(input, ctx).ok, true);
+});
+
+test("incident lifecycle versions are exact, including direct and acknowledged closures", () => {
+  const active = incident();
+  const acknowledged = incident("Acknowledged");
+  const direct = incident();
+  direct.incident.status = "Resolved"; direct.incident.closedAt = 20;
+  direct.incident.lastEventAt = 20; direct.incident.version = 2;
+  const afterAck = incident("Acknowledged");
+  afterAck.incident.status = "False alarm"; afterAck.incident.closedAt = 60;
+  afterAck.incident.lastEventAt = 60; afterAck.incident.version = 3;
+  for (const valid of [active, acknowledged, direct, afterAck]) {
+    assert.equal(decodeIncident(valid, ctx).ok, true);
+    for (const version of [0, 1, 2, 3, 4, 99]) {
+      if (version !== valid.incident.version)
+        invalid(decodeIncident({ ...valid, incident: { ...valid.incident, version } }, ctx));
+    }
+  }
+  for (const [fixture, expectedVersion] of [[direct, 2], [afterAck, 3]]) {
+    for (const status of ["Resolved", "False alarm"]) {
+      assert.equal(decodeIncident({ ...fixture, incident: {
+        ...fixture.incident, status, version: expectedVersion,
+      } }, ctx).ok, true);
+    }
+  }
+});
+
+test("transition versions follow every legal v1 edge and reject oversized or mismatched versions", () => {
+  const edges = [[null, "Active", 1], ["Active", "Acknowledged", 2],
+    ["Active", "Resolved", 2], ["Active", "False alarm", 2],
+    ["Acknowledged", "Resolved", 3], ["Acknowledged", "False alarm", 3]];
+  for (const [from, to, version] of edges) {
+    const input = transition();
+    const human = to === "Acknowledged" || to === "False alarm";
+    Object.assign(input.transition, { from, to, actorId: human ? user.internalUserId : null,
+      observationId: human ? null : "synthetic-observation" });
+    input.actor = human ? clone(user) : null;
+    input.idempotency = human ? transition().idempotency : null;
+    input.resultingVersion = version;
+    assert.equal(decodeTransition(input, ctx).ok, true);
+    for (const wrong of [0, 1, 2, 3, 4, 99]) {
+      if (wrong !== version) invalid(decodeTransition({ ...input, resultingVersion: wrong }, ctx));
+    }
+  }
+});
+
+test("canonical encoded timestamps cannot be changed by Date setters or input mutation", () => {
+  const input = new Date("2026-11-19T09:00:00.123Z");
+  const result = encodePostgresTimestamp(input);
+  assert.equal(result.ok, true);
+  const encoded = result.value;
+  assert.equal(typeof encoded, "string");
+  input.setTime(NaN);
+  assert.equal(result.value, "2026-11-19T09:00:00.123Z");
+  assert.throws(() => Date.prototype.setTime.call(encoded, 0), TypeError);
+  assert.throws(() => { result.value = "changed"; }, TypeError);
+  assert.equal(decodePostgresTimestamp(encoded).value, Date.parse("2026-11-19T09:00:00.123Z"));
+});
+
+test("encoder validates malformed, non-finite, ambiguous and precision-losing input", () => {
+  for (const input of [new Date(NaN), NaN, Infinity, -Infinity, 1.5, null, undefined, {},
+    true, "", "2026-11-19T09:00:00", "2026-11-19T09:00:00.123001Z"]) {
+    invalid(encodePostgresTimestamp(input));
+  }
+});
+
+test("all accepted timestamp forms round-trip at both four-digit UTC domain boundaries", () => {
+  for (const canonical of ["0001-01-01T00:00:00.000Z", "9999-12-31T23:59:59.999Z",
+    "1969-12-31T23:59:59.999Z", "2024-02-29T12:00:00.000Z"]) {
+    const ms = Date.parse(canonical);
+    for (const value of [canonical, ms, new Date(ms)]) {
+      const encoded = encodePostgresTimestamp(value);
+      assert.equal(encoded.ok, true);
+      assert.equal(encoded.value, canonical);
+      assert.equal(decodePostgresTimestamp(encoded.value).value, ms);
+    }
+  }
+  assert.equal(encodePostgresTimestamp("0001-01-01T01:00:00+01:00").value, "0001-01-01T00:00:00.000Z");
+  assert.equal(encodePostgresTimestamp("9999-12-31T22:59:59.999-01:00").value, "9999-12-31T23:59:59.999Z");
+});
+
+test("extended-year values and timezone shifts outside the common UTC domain are rejected", () => {
+  for (const raw of ["0000-12-31T23:59:59.999Z", "+010000-01-01T00:00:00.000Z",
+    "-000001-01-01T00:00:00.000Z"]) {
+    for (const value of [raw, new Date(raw), Date.parse(raw)]) {
+      invalid(decodePostgresTimestamp(value));
+      invalid(encodePostgresTimestamp(value));
+    }
+  }
+  for (const value of ["0001-01-01T00:00:00+00:01", "9999-12-31T23:59:59.999-00:01"]) {
+    invalid(decodePostgresTimestamp(value));
+    invalid(encodePostgresTimestamp(value));
+  }
+});
+
+test("versioned historical decoding remains readable when current eligibility becomes stricter", () => {
+  for (const input of [policy(), waterPolicy()]) {
+    assert.equal(checkCurrentEvaluationEligibility(input, ctx, 1500).eligible, true);
+    assert.deepEqual(futureRules.decodeHistoricalPolicy(input, ctx), decodeHistoricalPolicy(input, ctx));
+    const current = futureRules.checkCurrentEvaluationEligibility(input, ctx, 1500);
+    assert.equal(current.eligible, false);
+    assert.equal(current.reason, "not-currently-eligible");
+  }
+  assert.equal(futureRules.decodeHistoricalPolicy(waterPolicy(), ctx).ok, true);
+  assert.equal(futureRules.checkCurrentEvaluationEligibility(waterPolicy(), ctx, 3000).eligible, false);
+});
+
+test("versioned historical invariants still reject corrupt v1 settings independently of current rules", () => {
+  const badDiagnostics = policy(); badDiagnostics.config.faultDiagnostics = ["synthetic-ok"];
+  const emptyDiagnostics = policy(); emptyDiagnostics.config.validDiagnostics = [];
+  const missingCalibration = policy(); missingCalibration.config.metric = "water-level";
+  missingCalibration.config.unit = "m";
+  const badHysteresis = policy(); badHysteresis.config.recover = 101;
+  for (const input of [badDiagnostics, emptyDiagnostics, missingCalibration, badHysteresis]) {
+    invalid(decodeHistoricalPolicy(input, ctx));
+    invalid(futureRules.decodeHistoricalPolicy(input, ctx));
+  }
+});
+
+test("invalid data, version conflict and closed-transaction errors remain distinct and sanitized", () => {
+  const invalidData = new AlarmPersistenceError("INVALID_STORAGE_DATA");
+  const conflict = new AlarmVersionConflict({ state: { kind: "existing", rowVersion: 7 }, incidentVersion: 2 });
+  const closed = new AlarmPersistenceError("TRANSACTION_CLOSED");
+  assert.equal(new Set([invalidData.code, conflict.code, closed.code]).size, 3);
+  assert.match(invalidData.message, /invalid|unavailable/);
+  assert.match(conflict.message, /changed/);
+  assert.match(closed.message, /no longer active/);
+  const input = policy();
+  input.approval.actor.issuer = "https://synthetic-sensitive-marker:fake@synthetic.invalid";
+  const result = decodeHistoricalPolicy(input, ctx);
+  invalid(result);
+  assert.equal(JSON.stringify(result).includes("synthetic-sensitive-marker"), false);
+  assert.equal(Object.isFrozen(result), true);
 });

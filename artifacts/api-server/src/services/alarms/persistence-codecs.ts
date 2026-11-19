@@ -7,7 +7,7 @@ import type {
   ActorProvenance, ApprovalActorSnapshot, CalibrationProposal, CalibrationSnapshot, CodecIssue,
   DecodeResult, DraftPolicyConfiguration, EvaluationEligibility, PolicyApproval,
   PolicyConfiguration, RuleContext, StoredApprovedPolicy, StoredDraftPolicy, StoredIncident,
-  StoredRuleState, StoredTransition,
+  StoredRuleState, StoredTransition, DeepReadonly,
 } from "./persistence-types";
 
 type ObjectData = Record<string, unknown>;
@@ -17,18 +17,19 @@ class Invalid extends Error {
 function reject(path: string, kind: CodecIssue["kind"], message: string): never {
   throw new Invalid({ path, kind, message });
 }
-function freeze<T>(value: T): T {
+function freeze<T>(value: T): DeepReadonly<T> {
   if (value !== null && typeof value === "object") {
     for (const child of Object.values(value)) freeze(child);
     Object.freeze(value);
   }
-  return value;
+  return value as DeepReadonly<T>;
 }
 function decode<T>(operation: () => T): DecodeResult<T> {
-  try { return { ok: true, value: freeze(operation()) }; }
+  try { return Object.freeze({ ok: true as const, value: freeze(operation()) }); }
   catch (error) {
-    return { ok: false, issues: [error instanceof Invalid ? error.issue :
-      { path: "$", kind: "shape", message: "Unsupported stored data shape." }] };
+    const issues: CodecIssue[] = [error instanceof Invalid ? error.issue :
+      { path: "$", kind: "shape", message: "Unsupported stored data shape." }];
+    return Object.freeze({ ok: false as const, issues: freeze(issues) });
   }
 }
 function object(value: unknown, path: string, required: readonly string[], optional: readonly string[] = []): ObjectData {
@@ -99,7 +100,10 @@ export function decodePostgresBigint(value: unknown, minimum = 0): DecodeResult<
   });
 }
 
-const MAX_DATE_MS = 8_640_000_000_000_000;
+// Shared technical domain, not a sensor policy: Gregorian AD 0001..9999 in UTC.
+// All accepted forms must round-trip through a four-digit ISO UTC string.
+const MIN_TIMESTAMP_MS = Date.parse("0001-01-01T00:00:00.000Z");
+const MAX_TIMESTAMP_MS = Date.parse("9999-12-31T23:59:59.999Z");
 function timestamp(value: unknown, path: string): number {
   let n: number;
   if (value instanceof Date) n = Date.prototype.getTime.call(value);
@@ -111,7 +115,7 @@ function timestamp(value: unknown, path: string): number {
     const [year, month, day, hour, minute, second] = m.slice(1, 7).map(Number);
     const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
     const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    if (month < 1 || month > 12 || day < 1 || day > days[month - 1] ||
+    if (year < 1 || month < 1 || month > 12 || day < 1 || day > days[month - 1] ||
         hour > 23 || minute > 59 || second > 59)
       reject(path, "range", "Invalid calendar timestamp.");
     const fraction = (m[7] ?? "").padEnd(6, "0");
@@ -125,15 +129,20 @@ function timestamp(value: unknown, path: string): number {
     }
     n = Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}.${fraction.slice(0, 3)}${zone}`);
   } else reject(path, "shape", "Expected an epoch millisecond, Date or zoned timestamp.");
-  if (!Number.isSafeInteger(n) || Math.abs(n) > MAX_DATE_MS)
+  if (!Number.isSafeInteger(n) || n < MIN_TIMESTAMP_MS || n > MAX_TIMESTAMP_MS)
     reject(path, "range", "Timestamp is outside the supported millisecond range.");
   return n;
 }
 export function decodePostgresTimestamp(value: unknown): DecodeResult<number> {
   return decode(() => timestamp(value, "$"));
 }
-export function encodePostgresTimestamp(value: number): DecodeResult<Date> {
-  return decode(() => new Date(timestamp(value, "$")));
+/**
+ * Immutable canonical UTC text; accepts the SAME validated forms as the decoder.
+ * Future adapters MUST preserve source precision (e.g. SQL text / millisecond
+ * columns) before constructing a JS Date. A Date cannot reveal discarded micros.
+ */
+export function encodePostgresTimestamp(value: unknown): DecodeResult<string> {
+  return decode(() => new Date(timestamp(value, "$")).toISOString());
 }
 function nullableTime(value: unknown, path: string): number | null {
   return value === null ? null : timestamp(value, path);
@@ -253,12 +262,35 @@ function snapshot(value: unknown, config: PolicyConfiguration, ctx: RuleContext,
   return { ...proposed, schemaVersion: 1, approvedBy: a.internalUserId, approvedAt: approved.approvedAt,
     approvalActor: a, approvalReference: approved.reference };
 }
-function domainPolicy(stored: StoredApprovedPolicy): AlarmPolicy {
+function domainPolicy(stored: DeepReadonly<StoredApprovedPolicy>): AlarmPolicy {
   const { calibrationProposal: _proposal, ...config } = stored.config;
-  return { ...config, id: stored.policyId, revision: stored.revision,
+  return { ...config, validDiagnostics: [...config.validDiagnostics], faultDiagnostics: [...config.faultDiagnostics],
+    id: stored.policyId, revision: stored.revision,
     poolScope: stored.context.poolScope, deviceId: stored.context.deviceId, ruleKey: stored.context.ruleKey,
     state: "Approved", approvedBy: stored.approval.actor.internalUserId,
-    approvedAt: stored.approval.approvedAt, calibration: stored.calibrationSnapshot };
+    approvedAt: stored.approval.approvedAt,
+    calibration: stored.calibrationSnapshot === null ? null : { ...stored.calibrationSnapshot } };
+}
+/**
+ * Frozen storage-v1 invariants. Not the evolving policyErrors/current eligibility
+ * validator. Changes to current operational rules must NOT invalidate v1 history.
+ * New storage semantics require an explicit versioned decoder, not silent repair.
+ */
+function historicalPolicyV1Invariants(policy: StoredApprovedPolicy): void {
+  const c = policy.config, calibration = policy.calibrationSnapshot;
+  const units = { temperature: "°C", tds: "ppm", "water-level": "m" } as const;
+  if (c.unit !== units[c.metric] || c.validDiagnostics.length === 0 ||
+      c.validDiagnostics.some(value => c.faultDiagnostics.includes(value)))
+    reject("$.config", "invariant", "Invalid v1 units or diagnostic mappings.");
+  if (calibration && calibration.expiresAt <= policy.approval.approvedAt)
+    reject("$.calibrationSnapshot", "invariant", "Calibration was expired at recorded approval.");
+  if (c.kind === "threshold") {
+    if (c.trip === null || c.recover === null || c.direction === null ||
+        (c.direction === "high" ? c.recover >= c.trip : c.recover <= c.trip))
+      reject("$.config", "invariant", "Invalid v1 threshold boundaries or hysteresis.");
+    if (c.metric === "water-level" && calibration === null)
+      reject("$.calibrationSnapshot", "invariant", "Water-level thresholds require an approved calibration.");
+  }
 }
 function historicalPolicy(input: unknown, expected: RuleContext): StoredApprovedPolicy {
   const { o, base } = policyBase(input, expected);
@@ -268,9 +300,7 @@ function historicalPolicy(input: unknown, expected: RuleContext): StoredApproved
   const config = configuration(o.config, base.context, true) as unknown as PolicyConfiguration;
   const result: StoredApprovedPolicy = { ...base, approvalState: "Approved", config, approval: approved,
     calibrationSnapshot: snapshot(o.calibrationSnapshot, config, base.context, approved) };
-  // Validate as of approval, NOT the current clock: later expiry must not erase history.
-  if (policyErrors(domainPolicy(result), approved.approvedAt).length)
-    reject("$", "invariant", "Historical policy was not valid at its recorded approval.");
+  historicalPolicyV1Invariants(result);
   return result;
 }
 export function decodeHistoricalPolicy(input: unknown, expected: RuleContext): DecodeResult<StoredApprovedPolicy> {
@@ -311,9 +341,8 @@ function incidentRecord(input: unknown, expected: RuleContext): StoredIncident {
       (acknowledgedActor && acknowledgedActor.internalUserId !== incident.acknowledgedBy) ||
       (incident.status === "Acknowledged" && incident.acknowledgedAt === null) ||
       (incident.status === "Active" && incident.acknowledgedAt !== null) ||
-      (incident.status === "Active" && incident.version !== 1) ||
-      (incident.status !== "Active" && incident.version < 2) ||
-      (!open && incident.acknowledgedAt !== null && incident.version < 3) ||
+      incident.version !== (incident.status === "Active" ? 1 :
+        incident.status === "Acknowledged" || incident.acknowledgedAt === null ? 2 : 3) ||
       open !== (incident.closedAt === null) ||
       (incident.acknowledgedAt !== null && incident.acknowledgedAt < incident.activatedAt) ||
       (incident.closedAt !== null && incident.closedAt < (incident.acknowledgedAt ?? incident.activatedAt)) ||
@@ -366,6 +395,14 @@ export function decodeRuleState(input: unknown, expected: RuleContext): DecodeRe
     if (latestIncident && (state.lastObservedAt === null ||
         state.lastObservedAt < latestIncident.incident.activatedAt))
       reject("$.state", "invariant", "Incident has no corresponding observation history.");
+    if (latestIncident) {
+      const origin = latestIncident.incident;
+      if (origin.policyId === state.policyId ? origin.policyRevision > state.policyRevision
+        : !state.retiredPolicyIds.includes(origin.policyId))
+        reject("$.state", "invariant", "Incident policy lineage contradicts current policy history.");
+      if (origin.lastEventAt < state.lastObservedAt!)
+        reject("$.state", "invariant", "Incident event watermark precedes the latest observation.");
+    }
     const updatedAt = timestamp(o.updatedAt, "$.updatedAt");
     if (updatedAt < Math.max(state.lastObservedAt ?? -Infinity, latestIncident?.updatedAt ?? -Infinity))
       reject("$.updatedAt", "invariant", "State timestamp precedes its evidence.");
@@ -395,7 +432,9 @@ export function decodeTransition(input: unknown, expected: RuleContext): DecodeR
     const storedActor = o.actor === null ? null : actor(o.actor, ctx.environment, "$.actor");
     const resultingVersion = integer(o.resultingVersion, "$.resultingVersion", 1);
     const recordedAt = timestamp(o.recordedAt, "$.recordedAt");
-    if (!allowed || (transition.from === null ? resultingVersion !== 1 : resultingVersion < 2) ||
+    // V1 graph: null -> Active(1); Active -> Ack/closure(2); Ack -> closure(3).
+    // No reopen, self-transition, or lifecycle-version bump for ordinary observations.
+    if (!allowed || resultingVersion !== (transition.from === null ? 1 : transition.from === "Active" ? 2 : 3) ||
         transition.reason.length > 1000 || recordedAt < transition.at ||
         (userAction ? (!storedActor || transition.actorId !== storedActor.internalUserId || transition.observationId !== null)
           : (storedActor !== null || transition.actorId !== null || transition.observationId === null)))

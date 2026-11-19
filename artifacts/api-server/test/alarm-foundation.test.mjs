@@ -124,6 +124,108 @@ test("large gaps restart persistence; approved revision changes do not clear old
   assert.equal(state.incident.status, "Active");
 });
 
+test("same-revision policy replacement and revision advancement require fresh evidence", () => {
+  for (const replacement of [
+    { ...base, id: "replacement-policy" },
+    { ...base, revision: 2 },
+  ]) {
+    const before = step(base, initialRuleState(base), sample(1, 1)).state;
+    const result = step(replacement, before, sample(2, 11));
+    assert.equal(result.state.incident, null);
+    assert.equal(result.state.policyId, replacement.id);
+    assert.equal(result.state.policyRevision, replacement.revision);
+    assert.equal(result.state.breachSince, 11);
+    assert.equal(result.state.breachSamples, 1);
+    assert.equal(before.policyId, base.id);
+    assert.deepEqual(before.retiredPolicyIds, []);
+    assert.equal(step(replacement, result.state, sample(3, 21)).transition.to, "Active");
+  }
+});
+
+test("revision rollback is unavailable and cannot resume old evidence or resolve an incident", () => {
+  const newer = { ...base, revision: 2 };
+  let state = active();
+  state = step(newer, state, sample(3, 21, 90)).state;
+  const rejected = step(base, state, sample(4, 31, 90));
+  assert.equal(rejected.unavailableReason, "policy-rollback");
+  assert.equal(rejected.transition, null);
+  assert.equal(rejected.state.condition, "unknown");
+  assert.equal(rejected.state.policyRevision, 2);
+  assert.equal(rejected.state.incident.status, "Active");
+  assert.equal(rejected.state.incident.policyRevision, 1);
+  assert.equal(rejected.state.recoverySamples, 0);
+  assert.equal(rejected.state.lastSequence, state.lastSequence);
+});
+
+test("retired policy IDs cannot be reactivated, even with a higher revision", () => {
+  const replacement = { ...base, id: "replacement-policy" };
+  let state = active();
+  state = step(replacement, state, sample(3, 21, 90)).state;
+  assert.deepEqual(state.retiredPolicyIds, [base.id]);
+  for (const candidate of [base, { ...base, revision: 10 }]) {
+    const rejected = step(candidate, state, sample(4, 31, 90));
+    assert.equal(rejected.unavailableReason, "retired-policy");
+    assert.equal(rejected.transition, null);
+    assert.equal(rejected.state.policyId, replacement.id);
+    assert.equal(rejected.state.incident.id, state.incident.id);
+    assert.equal(rejected.state.incident.status, "Active");
+  }
+  // Normal observations under the replacement cannot silently close the old incident either.
+  assert.equal(step(replacement, state, sample(4, 31, 90)).transition, null);
+});
+
+test("older serialized state without policy identity or event metadata is unavailable, not inferred", () => {
+  for (const missing of ["policyId", "policyRevision", "retiredPolicyIds"]) {
+    const state = active();
+    delete state[missing];
+    const result = step(base, state, sample(3, 21));
+    assert.equal(result.unavailableReason, "state-unavailable");
+    assert.equal(result.transition, null);
+    assert.equal(result.state.incident.status, "Active");
+  }
+  const state = active();
+  delete state.incident.lastEventAt;
+  assert.equal(step(base, state, sample(3, 21)).unavailableReason, "state-unavailable");
+});
+
+test("every missing policy field and malformed runtime shape returns invalid/unavailable without throwing", () => {
+  const missingFields = Object.keys(base).map(key => {
+    const input = { ...base };
+    delete input[key];
+    return input;
+  });
+  const malformed = [
+    null, undefined, [], "policy", 1, true, {},
+    ...missingFields,
+    ...[null, {}, "synthetic-ok", 1, [null], [1], [""], new Array(1)]
+      .flatMap(mapping => [
+        { ...base, validDiagnostics: mapping }, { ...base, faultDiagnostics: mapping },
+      ]),
+    { ...base, metric: {} }, { ...base, direction: [] }, { ...base, trip: NaN },
+    { ...base, recover: Infinity }, { ...base, triggerSamples: "2" },
+    ...[undefined, [], "calibration", 1, {}, { inputField: "distance" }]
+      .map(calibration => ({ ...base, calibration })),
+  ];
+  for (const input of malformed) {
+    assert.ok(policyErrors(input, 21).length > 0);
+    const before = active();
+    const result = step(input, before, sample(3, 21, 90));
+    assert.equal(result.unavailableReason, "invalid-policy");
+    assert.ok(result.errors.length > 0);
+    assert.equal(result.state.condition, "unknown");
+    assert.equal(result.transition, null);
+    assert.equal(result.state.incident.status, "Active");
+    assert.equal(result.state.recoverySamples, 0);
+    assert.equal(before.condition, "breach");
+    const observation = observationFromTelemetry(input, packet, { id: "invalid", sequence: 3, receivedAt: 21 });
+    assert.equal(observation.quality, "Unknown");
+    assert.equal(observation.value, null);
+    assert.equal(observation.unavailableReason, "invalid-policy");
+  }
+  assert.ok(policyErrors(base, NaN).length > 0);
+  assert.equal(receiptQuality(null, null, 21), "Unknown");
+});
+
 test("quality mapping preserves null and raw units, ignores AI/net and never guesses status", () => {
   const meta = { id: "synthetic", sequence: 1, receivedAt: 1 };
   assert.equal(observationFromTelemetry(base, packet, meta).value, 101);
@@ -197,6 +299,57 @@ test("acknowledgment is not resolution; versions and actor/reason checks fail cl
   }));
   const state = { ...active(), incident: result.incident };
   assert.equal(step(base, state, sample(3, 21)).state.incident.status, "Acknowledged");
+});
+
+test("delayed recovery cannot precede acknowledgment; fresh evidence after acknowledgment can resolve", () => {
+  const before = active();
+  const acknowledged = actOnIncident(before.incident, {
+    type: "acknowledge", actorId: "verified-fixture", at: 100, expectedVersion: 1, reason: "Seen",
+  });
+  let state = { ...before, incident: acknowledged.incident };
+  for (const observation of [sample(3, 21, 90), sample(4, 31, 90)]) {
+    const result = step(base, state, observation);
+    assert.equal(result.ignored, true);
+    assert.equal(result.transition, null);
+    assert.equal(result.state, state);
+    assert.equal(result.state.incident.lastEventAt, 100);
+  }
+  state = step(base, state, sample(5, 101, 90)).state;
+  assert.equal(state.incident.status, "Acknowledged");
+  const recovered = step(base, state, sample(6, 111, 90));
+  assert.equal(recovered.transition.to, "Resolved");
+  assert.equal(recovered.state.incident.closedAt, 111);
+  assert.equal(recovered.state.incident.lastEventAt, 111);
+  assert.equal(before.incident.lastEventAt, 11);
+});
+
+test("acknowledgment resets pre-action recovery evidence and rejects backdated actions", () => {
+  let state = step(base, active(), sample(3, 21, 90)).state;
+  assert.equal(state.recoverySamples, 1);
+  const action = { type: "acknowledge", actorId: "verified-fixture", at: 20,
+    expectedVersion: 1, reason: "Seen" };
+  assert.throws(() => actOnIncident(state.incident, action));
+  state = { ...state, incident: actOnIncident(state.incident, { ...action, at: 26 }).incident };
+  const delayed = step(base, state, sample(4, 25, 90));
+  assert.equal(delayed.ignored, true);
+  state = step(base, state, sample(5, 31, 90)).state;
+  assert.equal(state.incident.status, "Acknowledged");
+  assert.equal(state.recoverySamples, 1);
+  assert.equal(state.recoverySince, 31);
+  assert.equal(step(base, state, sample(6, 41, 90)).transition.to, "Resolved");
+});
+
+test("a delayed breach cannot reopen a false alarm before its disposition timestamp", () => {
+  const before = active();
+  const closed = actOnIncident(before.incident, {
+    type: "false-alarm", actorId: "verified-fixture", at: 100, expectedVersion: 1, reason: "Disputed",
+  });
+  const state = { ...before, incident: closed.incident };
+  const delayed = step(base, state, sample(3, 21), "must-not-create");
+  assert.equal(delayed.ignored, true);
+  assert.equal(delayed.transition, null);
+  assert.equal(delayed.state.incident.status, "False alarm");
+  assert.equal(delayed.state.incident.closedAt, 100);
 });
 
 test("false alarm never counts as recovery and cannot silence the next unsafe observation", () => {

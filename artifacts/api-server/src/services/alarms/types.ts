@@ -57,6 +57,7 @@ export interface Observation {
   at: number;
   quality: Quality;
   value: number | null;
+  unavailableReason?: "invalid-policy";
 }
 
 export interface Incident {
@@ -69,12 +70,17 @@ export interface Incident {
   policyId: string;
   policyRevision: number;
   version: number;
+  /** Latest accepted observation or lifecycle action; timestamps cannot move backwards. */
+  lastEventAt: number;
 }
 
 export interface RuleState {
   /** Stable scope/device/rule key: policy revisions are NOT part of this key. */
   key: string;
+  policyId: string;
   policyRevision: number;
+  /** Replacement is one-way. Returning to a retired ID requires separate reconciliation. */
+  retiredPolicyIds: string[];
   lastSequence: number;
   lastObservedAt: number | null;
   breachSince: number | null;
@@ -99,6 +105,8 @@ export interface Evaluation {
   state: RuleState;
   transition: Transition | null;
   ignored: boolean;
+  unavailableReason: "invalid-policy" | "policy-rollback" | "retired-policy" | "state-unavailable" | null;
+  errors?: string[];
 }
 
 export function ruleIdentity(policy: Pick<AlarmPolicy, "poolScope" | "deviceId" | "ruleKey">): string {
@@ -107,7 +115,8 @@ export function ruleIdentity(policy: Pick<AlarmPolicy, "poolScope" | "deviceId" 
 
 export function initialRuleState(policy: AlarmPolicy): RuleState {
   return {
-    key: ruleIdentity(policy), policyRevision: policy.revision,
+    key: ruleIdentity(policy), policyId: policy.id, policyRevision: policy.revision,
+    retiredPolicyIds: [],
     lastSequence: -1, lastObservedAt: null,
     breachSince: null, breachSamples: 0,
     recoverySince: null, recoverySamples: 0,

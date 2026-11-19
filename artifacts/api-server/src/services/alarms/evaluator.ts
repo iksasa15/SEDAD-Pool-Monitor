@@ -1,4 +1,4 @@
-import { policyErrors } from "./policy-validation";
+import { validatePolicy } from "./policy-validation";
 import { isOpen, ruleIdentity } from "./types";
 import type { AlarmPolicy, Condition, Evaluation, Observation, RuleState, Transition } from "./types";
 
@@ -24,24 +24,55 @@ function conditionFor(policy: AlarmPolicy, observation: Observation): Condition 
 
 /** Deterministic reducer. Caller must atomically persist state, transition and job completion. */
 export function evaluateRule(
-  policy: AlarmPolicy, previous: RuleState, observation: Observation, newIncidentId: string,
+  input: unknown, previous: RuleState, observation: Observation, newIncidentId: string,
 ): Evaluation {
+  const unavailable = (reason: NonNullable<Evaluation["unavailableReason"]>, errors?: string[]): Evaluation => ({
+    state: { ...previous, condition: "unknown", breachSince: null, breachSamples: 0,
+      recoverySince: null, recoverySamples: 0 },
+    transition: null, ignored: true, unavailableReason: reason, ...(errors ? { errors } : {}),
+  });
+  const validation = validatePolicy(input, observation.at);
+  if (!validation.valid) return unavailable("invalid-policy", validation.errors);
+  const policy = validation.policy;
   if (previous.key !== ruleIdentity(policy)) throw new Error("Rule state scope mismatch.");
+  // Do not infer missing identity/order metadata from an older serialized state.
+  if (typeof previous.policyId !== "string" || !previous.policyId.trim() ||
+      !Number.isSafeInteger(previous.policyRevision) || previous.policyRevision < 1 ||
+      !Array.isArray(previous.retiredPolicyIds) ||
+      !Array.from(previous.retiredPolicyIds).every(id => typeof id === "string" && id.trim()) ||
+      (previous.incident && !Number.isFinite(previous.incident.lastEventAt)))
+    return unavailable("state-unavailable");
+  if (previous.retiredPolicyIds.includes(policy.id)) return unavailable("retired-policy");
+  if (previous.policyId === policy.id && policy.revision < previous.policyRevision)
+    return unavailable("policy-rollback");
   if (!Number.isSafeInteger(observation.sequence) || observation.sequence < 0 ||
       !Number.isFinite(observation.at) || !observation.id)
     throw new Error("Invalid observation metadata.");
+  const incidentEventAt = previous.incident ? Math.max(previous.incident.lastEventAt,
+    previous.incident.activatedAt, previous.incident.acknowledgedAt ?? -Infinity,
+    previous.incident.closedAt ?? -Infinity) : -Infinity;
   if (observation.sequence <= previous.lastSequence ||
-      (previous.lastObservedAt !== null && observation.at < previous.lastObservedAt))
-    return { state: previous, transition: null, ignored: true };
+      (previous.lastObservedAt !== null && observation.at < previous.lastObservedAt) ||
+      observation.at < incidentEventAt)
+    return { state: previous, transition: null, ignored: true, unavailableReason: null };
   const state: RuleState = { ...previous, incident: previous.incident ? { ...previous.incident } : null,
-    lastSequence: observation.sequence, lastObservedAt: observation.at, policyRevision: policy.revision };
+    lastSequence: observation.sequence, lastObservedAt: observation.at,
+    policyId: policy.id, policyRevision: policy.revision,
+    retiredPolicyIds: previous.policyId === policy.id ? [...previous.retiredPolicyIds]
+      : [...previous.retiredPolicyIds, previous.policyId] };
   const gap = previous.lastObservedAt === null || observation.at - previous.lastObservedAt > policy.maxSampleGapMs;
-  const changedPolicy = previous.policyRevision !== policy.revision;
+  const changedPolicy = previous.policyId !== policy.id || previous.policyRevision !== policy.revision;
   if (gap || changedPolicy) {
     state.breachSince = state.recoverySince = null;
     state.breachSamples = state.recoverySamples = 0;
   }
-  state.condition = policyErrors(policy, observation.at).length ? "unknown" : conditionFor(policy, observation);
+  // Acknowledgment starts a new recovery evidence window, not proof of recovery.
+  if (state.incident?.acknowledgedAt !== null && state.incident?.acknowledgedAt !== undefined &&
+      state.recoverySince !== null && state.recoverySince < state.incident.acknowledgedAt) {
+    state.recoverySince = null; state.recoverySamples = 0;
+  }
+  if (state.incident) state.incident.lastEventAt = observation.at;
+  state.condition = conditionFor(policy, observation);
   let transition: Transition | null = null;
   if (state.condition === "breach") {
     state.recoverySince = null; state.recoverySamples = 0;
@@ -53,7 +84,7 @@ export function evaluateRule(
       state.incident = {
         id: newIncidentId, status: "Active", activatedAt: observation.at,
         acknowledgedAt: null, acknowledgedBy: null, closedAt: null,
-        policyId: policy.id, policyRevision: policy.revision, version: 1,
+        policyId: policy.id, policyRevision: policy.revision, version: 1, lastEventAt: observation.at,
       };
       transition = { incidentId: newIncidentId, from: null, to: "Active", at: observation.at,
         actorId: null, reason: "Approved rule trigger criteria met.", observationId: observation.id };
@@ -77,5 +108,5 @@ export function evaluateRule(
     state.breachSince = state.recoverySince = null;
     state.breachSamples = state.recoverySamples = 0;
   }
-  return { state, transition, ignored: false };
+  return { state, transition, ignored: false, unavailableReason: null };
 }

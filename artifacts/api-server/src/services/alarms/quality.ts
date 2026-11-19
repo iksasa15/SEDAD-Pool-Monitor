@@ -1,5 +1,6 @@
 import type { Esp32TelemetryInput } from "@workspace/api-zod";
 import type { AlarmPolicy, Observation, Quality } from "./types";
+import { validatePolicy } from "./policy-validation";
 
 export interface FreshnessPolicy {
   enrolledAt: number;
@@ -12,6 +13,7 @@ export interface FreshnessPolicy {
 export function receiptQuality(
   policy: FreshnessPolicy, lastValidAt: number | null, now: number,
 ): Quality {
+  if (!policy || typeof policy !== "object" || Array.isArray(policy)) return "Unknown";
   if (![policy.enrolledAt, now].every(Number.isFinite) ||
       ![policy.startupGraceMs, policy.staleAfterMs, policy.missingAfterMs]
         .every(n => Number.isSafeInteger(n) && n >= 0) ||
@@ -27,10 +29,14 @@ export function receiptQuality(
 }
 
 export function observationFromTelemetry(
-  policy: AlarmPolicy, packet: Esp32TelemetryInput,
+  input: unknown, packet: Esp32TelemetryInput,
   meta: { id: string; sequence: number; receivedAt: number },
 ): Observation {
   const base = { id: meta.id, sequence: meta.sequence, at: meta.receivedAt };
+  const validation = validatePolicy(input, meta.receivedAt);
+  if (!validation.valid)
+    return { ...base, quality: "Unknown", value: null, unavailableReason: "invalid-policy" };
+  const policy: AlarmPolicy = validation.policy;
   if (packet.deviceId !== policy.deviceId) return { ...base, quality: "Unknown", value: null };
   const diagnostic = policy.metric === "temperature" ? packet.temperature_status
     : policy.metric === "tds" ? packet.tds_status : packet.distance_status;

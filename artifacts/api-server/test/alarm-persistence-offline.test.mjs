@@ -447,6 +447,41 @@ test("transition versions follow every legal v1 edge and reject oversized or mis
   }
 });
 
+// Complete complement of the six valid edges in the 5-source x 4-target v1 graph.
+// null is an initial source, never a lifecycle status or a valid target.
+const invalidV1TransitionEdges = [
+  [null, "Acknowledged"], [null, "Resolved"], [null, "False alarm"],
+  ["Active", "Active"],
+  ["Acknowledged", "Active"], ["Acknowledged", "Acknowledged"],
+  ["Resolved", "Active"], ["Resolved", "Acknowledged"],
+  ["Resolved", "Resolved"], ["Resolved", "False alarm"],
+  ["False alarm", "Active"], ["False alarm", "Acknowledged"],
+  ["False alarm", "Resolved"], ["False alarm", "False alarm"],
+];
+for (const [from, to] of invalidV1TransitionEdges) {
+  test(`v1 transition graph rejects ${from === null ? "initial" : from} -> ${to}`, () => {
+    const input = transition();
+    const human = to === "Acknowledged" || to === "False alarm";
+    Object.assign(input.transition, { from, to, actorId: human ? user.internalUserId : null,
+      observationId: human ? null : "synthetic-observation" });
+    input.actor = human ? clone(user) : null;
+    input.idempotency = human ? transition().idempotency : null;
+    // Satisfy the codec's version rule so rejection cannot be blamed on version.
+    input.resultingVersion = from === null ? 1 : from === "Active" ? 2 : 3;
+    const result = decodeTransition(input, ctx);
+    invalid(result);
+    assert.equal(result.issues[0].path, "$.transition");
+    assert.equal(result.issues[0].kind, "invariant");
+
+    // Same provenance/time/evidence also passes on a legal edge: no malformed
+    // supporting fields may mask a missing graph rejection.
+    const validFrom = to === "Active" ? null : "Active";
+    const control = { ...input, resultingVersion: validFrom === null ? 1 : 2,
+      transition: { ...input.transition, from: validFrom } };
+    assert.equal(decodeTransition(control, ctx).ok, true);
+  });
+}
+
 test("canonical encoded timestamps cannot be changed by Date setters or input mutation", () => {
   const input = new Date("2026-11-19T09:00:00.123Z");
   const result = encodePostgresTimestamp(input);

@@ -1,0 +1,68 @@
+{
+  "purpose": "Source-only evidence, not an applied migration ledger or authorization",
+  "reviewDate": "2026-11-28",
+  "operationalDatabaseInspected": false,
+  "inspectionScriptExecuted": false,
+  "installedDrizzleOrmVersion": "0.45.2",
+  "hashAlgorithm": "SHA-256",
+  "hashInput": "Exact current file bytes; SQL files are valid UTF-8, matching the installed Drizzle reader's UTF-8 hash input",
+  "journal": {
+    "path": "lib/db/drizzle/meta/_journal.json",
+    "sha256": "d9c84d921465dab119bdc73aeb4d0a043766769ecd27c37d3754290f077f093c",
+    "version": "7",
+    "dialect": "postgresql"
+  },
+  "sqlFiles": [
+    {
+      "path": "lib/db/drizzle/0000_records_baseline.sql",
+      "registered": true,
+      "journalIndex": 0,
+      "journalWhenMs": "1792189775868",
+      "journalWhenUtc": "2026-10-16T22:29:35.868Z",
+      "bytes": 2796,
+      "sha256": "f6768653644d64ccd5ff284d1733f1da3b94f2ba87fdd1bb185d72b4a6930ccc"
+    },
+    {
+      "path": "lib/db/drizzle/0001_yummy_doctor_strange.sql",
+      "registered": true,
+      "journalIndex": 1,
+      "journalWhenMs": "1794736641963",
+      "journalWhenUtc": "2026-11-15T09:57:21.963Z",
+      "bytes": 4420,
+      "sha256": "af1edea88bf45068f83594124f13883a24dc8da8b5214964b4bdef2e45407bfe"
+    },
+    {
+      "path": "lib/db/drizzle/0001_pi_device_associations.sql",
+      "registered": false,
+      "journalIndex": null,
+      "journalWhenMs": null,
+      "bytes": 1145,
+      "sha256": "5732e3e303b5fb7ede0a2e7bf84fbcf2f44ed5d5c9ece52df3aa6f495174c8a3"
+    },
+    {
+      "path": "lib/db/drizzle/0002_scoped_access_grants.sql",
+      "registered": false,
+      "journalIndex": null,
+      "journalWhenMs": null,
+      "bytes": 706,
+      "sha256": "4976dff4013ea91dff3b3389e51fa9aafea4060715104e8d0654aa92bad80257"
+    }
+  ],
+  "snapshots": [
+    {
+      "path": "lib/db/drizzle/meta/0000_snapshot.json",
+      "sha256": "3403d77cd63fc7d0606ca0ad825b7e87864e0e657bee2e344f1981ef8b85ddfd",
+      "id": "dd679270-fb2f-4518-9861-23e4ee2ac5b5",
+      "prevId": "00000000-0000-0000-0000-000000000000",
+      "tableCount": 8
+    },
+    {
+      "path": "lib/db/drizzle/meta/0001_snapshot.json",
+      "sha256": "f7fd89f22ba58f9dcd980168aa0ecc9a3200d66930b36db0b6aa09007ebf046a",
+      "id": "99ec6414-df99-4c1b-8859-5856c087c94d",
+      "prevId": "dd679270-fb2f-4518-9861-23e4ee2ac5b5",
+      "tableCount": 13
+    }
+  ],
+  "warning": "Regenerate/review this evidence and the inspection script's embedded source fingerprints if any protected source file changes. Hashes do not prove database execution."
+}

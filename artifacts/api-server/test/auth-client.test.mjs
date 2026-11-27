@@ -37,3 +37,21 @@ test("401 and 403 notify the auth boundary and still reject, never return mock s
     assert.deepEqual(failures, [status]);
   }
 });
+
+test("sensor action 403 stays denied locally; 401 and read denials still invalidate the session", async () => {
+  const failures = [];
+  setAuthFailureHandler(code => failures.push(code));
+  const path = "/api/pool/devices/test-pi/sensor-rules/test-rule/incidents/test-incident/actions";
+  for (const [url, method, status, expected] of [
+    [path, "POST", 403, []],
+    [path, "POST", 401, [401]],
+    [path.replace("/actions", ""), "GET", 403, [401, 403]],
+    ["/api/alerts/test-alert", "PATCH", 403, [401, 403, 403]],
+  ]) {
+    globalThis.fetch = async () => new Response('{"error":"Denied"}', {
+      status, headers: { "content-type": "application/json" },
+    });
+    await assert.rejects(customFetch(url, { method }), error => error.status === status);
+    assert.deepEqual(failures, expected);
+  }
+});

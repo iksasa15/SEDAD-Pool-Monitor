@@ -368,7 +368,12 @@ export async function customFetch<T = unknown>(
   const response = await fetch(input, { ...init, method, headers });
 
   if (!response.ok) {
-    if (response.status === 401 || response.status === 403) {
+    // This new capability can be denied while the user's pool access remains valid.
+    // Keep all existing endpoints' session-failure behavior, and every 401, unchanged.
+    const sensorActionDenial = method === "POST"
+      && /\/api\/pool\/devices\/[^/]+\/sensor-rules\/[^/]+\/incidents\/[^/]+\/actions$/
+        .test(new URL(requestInfo.url, "https://relative.invalid").pathname);
+    if (response.status === 401 || (response.status === 403 && !sensorActionDenial)) {
       _authFailureHandler?.(response.status);
     }
     const errorData = await parseErrorBody(response, method);

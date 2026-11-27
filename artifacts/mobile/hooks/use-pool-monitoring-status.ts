@@ -7,7 +7,13 @@ export function usePoolMonitoringStatus(enabled: boolean) {
   });
   // This release has no activation path. A response cannot enable an unbuilt alarm service.
   const disabled = query.data?.engineState === 'disabled';
+  const info = enabled && !query.isError && query.data?.assessment === 'Unknown'
+    && disabled && query.data.physicalSampleFreshnessVerified === false
+    && query.data.evaluatedAt === null && Array.isArray(query.data.reasons)
+    && query.data.reasons.every(reason => typeof reason === 'string')
+    ? query.data : null;
   return {
+    info,
     assessment: 'Unknown' as const,
     riskScore: '—',
     message: disabled

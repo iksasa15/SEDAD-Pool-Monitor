@@ -24,6 +24,7 @@ import { formatApiReceipt } from '@/utils/formatApiReceipt';
 import { useEsp32Telemetry } from '@/hooks/use-esp32-telemetry';
 import { Esp32TelemetryNotice } from '@/components/Esp32TelemetryNotice';
 import { usePoolMonitoringStatus } from '@/hooks/use-pool-monitoring-status';
+import { SensorIncidentsPanel } from '@/components/SensorIncidentsPanel';
 
 function getTimeGreeting(date = new Date()) {
   const hour = date.getHours();
@@ -105,6 +106,7 @@ export function HomeScreen() {
   if (!poolStatus) {
     return (
       <AppScreen backgroundColor={sedad.white}>
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.dataState}>
           {poolLoading ? (
             <>
@@ -126,6 +128,8 @@ export function HomeScreen() {
             </>
           )}
         </View>
+        <SensorIncidentsPanel monitoringInfo={monitoring.info} testIDPrefix="home-sensor-incidents" />
+        </ScrollView>
       </AppScreen>
     );
   }
@@ -276,6 +280,7 @@ export function HomeScreen() {
             ))}
           </View>
         </View>
+        <SensorIncidentsPanel monitoringInfo={monitoring.info} testIDPrefix="home-sensor-incidents" />
       </ScrollView>
       {poolViewerOpen ? (
         <PoolImageViewer
@@ -303,7 +308,7 @@ const styles = StyleSheet.create({
     gap: spacing[2],
   },
   dataState: {
-    flex: 1,
+    minHeight: 220,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing[3],

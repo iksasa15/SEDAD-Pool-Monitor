@@ -131,10 +131,11 @@ test('dashboard shows API temperature, TDS, Riyadh save time and raw diagnostics
 test('opening the actual camera viewer keeps legacy Safe data Unknown in both scenes', async () => {
   const view = await mount();
   await waitFor(() => expect(view.getByText('ESP32 readings · API')).toBeTruthy());
-  expect(view.getByText('API · UNKNOWN')).toBeTruthy();
-  await fireEvent.press(view.getByLabelText('Open full-screen camera viewer'));
+  // The existing disconnected-camera scene labels its assessment separately from API data.
+  expect(view.getByText('POOL STATUS · UNKNOWN')).toBeTruthy();
+  await fireEvent.press(view.getByLabelText('Open pool view'));
   expect(view.getByTestId('pool-image-viewer')).toBeTruthy();
-  expect(view.getAllByText('API · UNKNOWN')).toHaveLength(2);
+  expect(view.getAllByText('POOL STATUS · UNKNOWN')).toHaveLength(2);
   expect(view.queryByText(/API · SAFE|DEMO · SAFE/)).toBeNull();
   await fireEvent.press(view.getByLabelText('Close full-screen camera viewer'));
   expect(view.queryByTestId('pool-image-viewer')).toBeNull();

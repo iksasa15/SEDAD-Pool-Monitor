@@ -14,6 +14,17 @@ was insufficient to settle all scheduled work.
 Await restored button/cache state separately from the error callback; React
 Query's observer updates can arrive on the next tick.
 
+Do not run asynchronous native `fireEvent` calls concurrently. To test two
+submissions within one render, use one harness event that invokes the operation
+twice synchronously.
+
+**Why:** Overlapping `act` scopes corrupted the renderer state and caused later,
+unrelated tests to render no elements. Native host test nodes also need not
+expose a callable `onPress` prop.
+
+**How to apply:** Await each normal UI event; use a dedicated harness callback
+for same-tick races rather than concurrent event helpers or host-prop calls.
+
 Keep the native Jest preset aligned with the installed React Native version,
 and React Test Renderer exactly aligned with React.
 

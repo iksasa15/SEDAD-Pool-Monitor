@@ -12,6 +12,7 @@ import { useCallback } from 'react';
 import { AppScreen } from '@/components/AppScreen';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { ApiDataNotice } from '@/components/ApiDataNotice';
+import { SensorIncidentsPanel } from '@/components/SensorIncidentsPanel';
 import { useAppData } from '@/context/AppContext';
 import { radius, sedad, spacing } from '@/constants/colors';
 import { formatHistoryTimestamp } from '@/utils/formatHistoryTimestamp';
@@ -176,6 +177,7 @@ export function HistoryScreen() {
             <Text style={styles.emptyDescription}>New activity will appear here.</Text>
           </View>
         )}
+        <SensorIncidentsPanel testIDPrefix="history-sensor-incidents" />
       </ScrollView>
     </AppScreen>
   );

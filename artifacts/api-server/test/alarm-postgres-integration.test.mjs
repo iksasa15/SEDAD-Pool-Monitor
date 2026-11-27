@@ -15,6 +15,7 @@ import { registerSensorIncidentApiTests } from "./sensor-incident-api.test.mjs";
 import "./user-authorization.test.mjs";
 import { prepareAlarmTestSchema, alarmTestRoles } from "./alarm-postgres-test-schema.mjs";
 import { registerAlarmSecurityTests, corruptAlarmReads } from "./alarm-postgres-security.test.mjs";
+import { registerSyntheticSensorFlowTests } from "./synthetic-sensor-flow.test.mjs";
 
 const configPath = process.env.SEDAD_ALARM_TEST_CONFIG;
 if (!configPath) throw new Error("Disposable runner configuration required; no fallback.");
@@ -65,7 +66,7 @@ function draft(c) {
     rowVersion: 1, createdAt: 0, createdActor: snapshot, approvalState: "Draft",
     config: {}, calibrationSnapshot: null, approval: null };
 }
-async function fixture(approved = true) {
+async function fixture(approved = true, syntheticConfig = {}) {
   const c = { environment: "development", poolScope: "sedad-existing-pool",
     deviceId: `synthetic-device-${++serial}`, ruleKey: "synthetic-rule" };
   await pool.query(`INSERT INTO public.pool_devices(id,name,type,status,last_seen)
@@ -75,7 +76,7 @@ async function fixture(approved = true) {
     direction: null, trip: null, recover: null, triggerDurationMs: 0, triggerSamples: 1,
     recoveryDurationMs: 0, recoverySamples: 1, maxSampleGapMs: 10,
     validDiagnostics: ["synthetic-only-valid"], faultDiagnostics: ["synthetic-only-fault"],
-    calibrationProposal: null,
+    calibrationProposal: null, ...syntheticConfig,
   }, approval: { actor: { ...snapshot, roleAtApproval: "synthetic-not-a-permission" },
     approvedAt: 1, reference: "synthetic-test-review", contentDigest: "a".repeat(64) } } : draft(c);
   // Synthetic historical policy seed; NOT an approval path in the adapter.
@@ -921,3 +922,4 @@ test("receipt keys are isolated by full rule context and incident identity", asy
 
 registerSensorIncidentApiTests({ pool: writerPool, repo, fixture, active, activation, options, count, readState });
 registerAlarmSecurityTests({ pool, readerPool, writerPool, repo, fixture, active, options });
+registerSyntheticSensorFlowTests({ pool, writerPool, repo, fixture, bootstrap, readState, options, count });

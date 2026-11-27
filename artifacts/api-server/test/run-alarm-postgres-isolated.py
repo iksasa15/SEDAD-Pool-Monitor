@@ -21,6 +21,16 @@ def terminate(_number, _frame):
 signal.signal(signal.SIGTERM, terminate)
 root = Path(__file__).resolve().parents[3]
 api = root / "artifacts/api-server"
+# Optional outbound synthetic transcript, never a connection/target override.
+transcript = os.environ.get("SEDAD_SYNTHETIC_CONTRACT_FILE")
+if transcript:
+    file = Path(transcript)
+    parent = file.parent
+    if (not str(parent).startswith("/tmp/sedad-synthetic-flow-") or
+        parent.parent != Path("/tmp") or file.name != "contract.json" or
+        parent.resolve() != parent or parent.stat().st_mode & 0o077 or
+        parent.stat().st_uid != os.getuid() or file.exists()):
+        raise SystemExit("Only a fresh private synthetic transcript path is allowed.")
 tools = {name: shutil.which(name) for name in ("initdb", "pg_ctl", "node")}
 if not all(tools.values()):
     raise SystemExit("Missing local PostgreSQL or Node test tool; no fallback is permitted.")
@@ -56,6 +66,8 @@ with tempfile.TemporaryDirectory(prefix="sedad-alarm-repo-") as directory:
         started = True
         child = {**env, "SEDAD_ALARM_TEST_CONFIG": str(config),
                  "SEDAD_ALARM_SOURCE_ROOT": str(root)}
+        if transcript:
+            child["SEDAD_SYNTHETIC_CONTRACT_FILE"] = transcript
         subprocess.run([tools["node"], "--test", "--test-concurrency=1",
                         str(home / "alarm-postgres-integration.test.mjs")],
                        env=child, cwd=directory, check=True, timeout=150)

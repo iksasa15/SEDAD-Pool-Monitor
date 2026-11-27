@@ -12,16 +12,13 @@ import { PostgresAlarmRepository, AlarmPostgresUnavailable } from "../src/reposi
 import { AlarmPersistenceError } from "../src/services/alarms/persistence-types.ts";
 import { AlarmIncidentActionError } from "../src/repositories/alarms/incident-action.ts";
 
-export function registerSensorIncidentApiTests({ pool, repo, fixture, active, activation, options, count, readState }) {
+/** Test-owned verified-session provider; mounts actual middleware/services/router. */
+export async function withSyntheticIncidentApi({ pool, options }, overrides, work) {
   const issuer = "https://synthetic.invalid";
   // Deliberately fake PUBLIC test key for issuer-format validation, not credentials.
   const publicKey = `pk_test_${Buffer.from("synthetic.invalid$").toString("base64")}`;
   const principal = { userId: "synthetic-user", name: "Synthetic", role: "Member",
     poolScope: "sedad-existing-pool" };
-  const base = c => `/api/pool/devices/${encodeURIComponent(c.deviceId)}/sensor-rules/${encodeURIComponent(c.ruleKey)}/incidents`;
-  const body = () => ({ action: "acknowledge", reason: "Synthetic response", idempotencyKey: "api-key",
-    expectedStateVersion: 1, expectedIncidentVersion: 1 });
-  async function withApi(overrides, work) {
     const config = { subject: "synthetic-subject", issuer, principal: { ...principal },
       bind: true, explicitPermission: true, middlewarePermission: true, allowed: true,
       stores: 0, now: 200, ...overrides };
@@ -76,7 +73,15 @@ export function registerSensorIncidentApiTests({ pool, repo, fixture, active, ac
       server.closeAllConnections();
       await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     }
-  }
+}
+export function registerSensorIncidentApiTests({ pool, repo, fixture, active, activation, options, count, readState }) {
+  const issuer = "https://synthetic.invalid";
+  const principal = { userId: "synthetic-user", name: "Synthetic", role: "Member",
+    poolScope: "sedad-existing-pool" };
+  const base = c => `/api/pool/devices/${encodeURIComponent(c.deviceId)}/sensor-rules/${encodeURIComponent(c.ruleKey)}/incidents`;
+  const body = () => ({ action: "acknowledge", reason: "Synthetic response", idempotencyKey: "api-key",
+    expectedStateVersion: 1, expectedIncidentVersion: 1 });
+  const withApi = (overrides, work) => withSyntheticIncidentApi({ pool, options }, overrides, work);
   test("sensor API authorized listing, details, version token and history use scoped synthetic storage", async () => {
     const c = await fixture(), s = await active(c);
     await withApi({}, async request => {

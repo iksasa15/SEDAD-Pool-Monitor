@@ -14,6 +14,15 @@ was insufficient to settle all scheduled work.
 Await restored button/cache state separately from the error callback; React
 Query's observer updates can arrive on the next tick.
 
+Await the installed testing library's `render` result, not just its event helpers.
+
+**Why:** The installed native testing stack returns an asynchronous render result.
+A synchronous mount wrapper can return a Promise rather than a renderer; selector
+failures then conceal that the component and transport have not been inspected.
+
+**How to apply:** Use asynchronous mounting helpers and await them before querying
+the tree. Do not carry synchronous-render assumptions across native test upgrades.
+
 Do not run asynchronous native `fireEvent` calls concurrently. To test two
 submissions within one render, use one harness event that invokes the operation
 twice synchronously.

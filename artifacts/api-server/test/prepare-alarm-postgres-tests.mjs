@@ -53,11 +53,14 @@ const pure = new Set([
   ...["postgres-types.ts", "postgres-row-mappers.ts", "postgres-alarm-repository.ts",
     "postgres-alarm-validation.ts", "incident-action.ts"].map(n => `src/repositories/alarms/${n}`),
   ...["persistence-types.ts", "persistence-codecs.ts", "types.ts", "policy-validation.ts",
-    "foundation.ts", "lifecycle.ts", "sensor-incidents.ts", "sensor-incident-access.ts"].map(n => `src/services/alarms/${n}`),
+    "foundation.ts", "lifecycle.ts", "sensor-incidents.ts", "sensor-incident-access.ts",
+    "evaluator.ts", "quality.ts"].map(n => `src/services/alarms/${n}`),
   "test/alarm-postgres-integration.test.mjs", "test/sensor-incident-api.test.mjs", "test/user-authorization.test.mjs",
   "test/alarm-postgres-test-schema.mjs", "test/alarm-postgres-security.test.mjs",
+  "test/synthetic-sensor-flow.test.mjs",
 ].map(p => resolve(api, p)));
 pure.add(join(root, "lib/db/src/schema/pool-devices.ts"));
+pure.add(join(root, "lib/db/src/schema/pool-alerts.ts"));
 for (const input of Object.keys(result.metafile.inputs)) {
   const path = resolve(api, input);
   if (!path.includes("/node_modules/") && !pure.has(path) &&

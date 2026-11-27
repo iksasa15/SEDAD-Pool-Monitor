@@ -561,3 +561,150 @@ test("write candidates cannot replace the incident during an ordinary update", a
     tx.writeAtomically({ kind: "incident-update", state, incident, transition: null })), "INVALID_STORAGE_DATA");
   assert.equal(await repo.getIncident(c, "synthetic-impostor"), null);
 });
+
+// Exercise actual repository boundaries, not a second implementation of validation.
+for (const identity of ["replacement", "revision"]) {
+  for (const condition of ["breach", "recovered"]) {
+    test(`${identity} discards populated ${condition} evidence before accepting fresh samples`, async () => {
+      const c = await fixture(); let s = await active(c);
+      const incident = clone(s.latestIncident);
+      incident.updatedAt = incident.incident.lastEventAt = 105;
+      s = { ...clone(s), rowVersion: 2, updatedAt: 105, latestIncident: incident,
+        state: { ...s.state, lastSequence: 1, lastObservedAt: 105, condition,
+          breachSince: condition === "breach" ? 100 : null,
+          breachSamples: condition === "breach" ? 2 : 0,
+          recoverySince: condition === "recovered" ? 100 : null,
+          recoverySamples: condition === "recovered" ? 2 : 0 } };
+      await repo.withRuleTransaction(c, expected(1, 1), tx =>
+        tx.writeAtomically({ kind: "incident-update", state: s, incident, transition: null }));
+      const policy = clone(await repo.getPolicy(c, { policyId: "synthetic-policy", revision: 1 }));
+      if (identity === "replacement") policy.policyId = "synthetic-replacement";
+      else policy.revision = 2;
+      // Historical synthetic approval seed only; runtime approval remains denied.
+      const row = encodePolicyRow(policy, c);
+      assert.equal(row.ok, true);
+      await pool.query(`INSERT INTO public.alarm_policies(${POLICY_COLUMNS.join(",")})
+        VALUES(${POLICY_COLUMNS.map((_, i) => `$${i + 1}`).join(",")})`,
+      POLICY_COLUMNS.map(k => row.value[k]));
+      const changed = clone(s);
+      changed.rowVersion++;
+      changed.state.policyId = policy.policyId;
+      changed.state.policyRevision = policy.revision;
+      changed.state.retiredPolicyIds = identity === "replacement" ? ["synthetic-policy"] : [];
+      const write = state => repo.withRuleTransaction(c, expected(2, 1), tx =>
+        tx.writeAtomically({ kind: "incident-update", state,
+          incident: state.latestIncident, transition: null }));
+      await rejects(() => write(changed), "INVALID_STORAGE_DATA");
+      const fresh = clone(changed);
+      fresh.updatedAt = fresh.latestIncident.updatedAt = fresh.latestIncident.incident.lastEventAt = 110;
+      fresh.state.lastSequence++;
+      fresh.state.lastObservedAt = 110;
+      // A new cursor or a reset count alone must not legitimize inherited evidence.
+      await rejects(() => write(fresh), "INVALID_STORAGE_DATA");
+      const oldWindow = clone(fresh);
+      oldWindow.state[condition === "breach" ? "breachSamples" : "recoverySamples"] = 1;
+      await rejects(() => write(oldWindow), "INVALID_STORAGE_DATA");
+      assert.deepEqual(await readState(c), s);
+      assert.equal(await count(c, "sensor_incident_transitions"), 1);
+      fresh.state[condition === "breach" ? "breachSince" : "recoverySince"] = 110;
+      fresh.state[condition === "breach" ? "breachSamples" : "recoverySamples"] = 1;
+      await write(fresh);
+      const loaded = await readState(c);
+      assert.deepEqual(loaded, fresh);
+      assert.equal(loaded.latestIncident.incident.policyId, "synthetic-policy");
+      assert.equal(loaded.latestIncident.incident.policyRevision, 1);
+      assert.equal(loaded.latestIncident.incident.status, "Active");
+      assert.equal(await count(c, "sensor_incident_transitions"), 1);
+    });
+  }
+  test(`${identity} allows an explicit Unknown reset without inventing an observation`, async () => {
+    const c = await fixture(), s = await active(c);
+    const policy = clone(await repo.getPolicy(c, { policyId: "synthetic-policy", revision: 1 }));
+    if (identity === "replacement") policy.policyId = "synthetic-replacement";
+    else policy.revision = 2;
+    const row = encodePolicyRow(policy, c);
+    assert.equal(row.ok, true);
+    await pool.query(`INSERT INTO public.alarm_policies(${POLICY_COLUMNS.join(",")})
+      VALUES(${POLICY_COLUMNS.map((_, i) => `$${i + 1}`).join(",")})`,
+    POLICY_COLUMNS.map(k => row.value[k]));
+    const state = { ...clone(s), rowVersion: 2, state: { ...s.state,
+      policyId: policy.policyId, policyRevision: policy.revision,
+      retiredPolicyIds: identity === "replacement" ? ["synthetic-policy"] : [],
+      condition: "unknown", breachSince: null, breachSamples: 0,
+      recoverySince: null, recoverySamples: 0 } };
+    await repo.withRuleTransaction(c, expected(1, 1), tx =>
+      tx.writeAtomically({ kind: "state-only", state, incident: null, transition: null }));
+    assert.deepEqual(await readState(c), state);
+    assert.deepEqual((await readState(c)).latestIncident, s.latestIncident);
+  });
+}
+
+test("ordinary event advance requires a new cursor and an exactly matching observation time", async () => {
+  const c = await fixture(), s = await active(c);
+  const build = (sequence, observedAt, eventAt) => {
+    const incident = clone(s.latestIncident);
+    incident.updatedAt = incident.incident.lastEventAt = eventAt;
+    const state = { ...clone(s), rowVersion: 2, updatedAt: 120, latestIncident: incident,
+      state: { ...s.state, lastSequence: sequence, lastObservedAt: observedAt } };
+    return { kind: "incident-update", state, incident, transition: null };
+  };
+  for (const change of [
+    build(0, 100, 110), // Invented event, unchanged observation metadata.
+    build(0, 110, 110), // Timestamp alone cannot substitute for a new cursor.
+    build(1, 100, 110), // New cursor cannot substitute for a matching timestamp.
+    build(1, 105, 110), // Do not extend an observation-derived watermark.
+  ]) {
+    await rejects(() => repo.withRuleTransaction(c, expected(1, 1), tx =>
+      tx.writeAtomically(change)), "INVALID_STORAGE_DATA");
+    assert.deepEqual(await readState(c), s);
+  }
+  await repo.withRuleTransaction(c, expected(1, 1), tx =>
+    tx.writeAtomically(build(1, 110, 110)));
+  assert.equal((await readState(c)).latestIncident.incident.lastEventAt, 110);
+  assert.equal(await count(c, "sensor_incident_transitions"), 1);
+});
+
+test("ordinary updates preserve equal-time observations and storage-only timestamp refreshes", async () => {
+  const c = await fixture(), s = await active(c), incident = clone(s.latestIncident);
+  incident.updatedAt = 101;
+  const state = { ...clone(s), rowVersion: 2, updatedAt: 101, latestIncident: incident };
+  await repo.withRuleTransaction(c, expected(1, 1), tx =>
+    tx.writeAtomically({ kind: "incident-update", state, incident, transition: null }));
+  const next = { ...clone(state), rowVersion: 3,
+    state: { ...state.state, lastSequence: 1, breachSamples: 2 } };
+  await repo.withRuleTransaction(c, expected(2, 1), tx =>
+    tx.writeAtomically({ kind: "incident-update", state: next, incident, transition: null }));
+  assert.deepEqual(await readState(c), next);
+  assert.equal(await count(c, "sensor_incident_transitions"), 1);
+});
+
+test("runtime limits reject incomplete or unsafe configurations before acquiring a connection", () => {
+  let connections = 0, getters = 0;
+  const neverConnect = { connect: async () => { connections++; throw new Error("Must not connect"); } };
+  const rejectLimits = value => assert.throws(() =>
+    new PostgresAlarmRepository(neverConnect, { ...options, limits: value }),
+  error => error.code === "INVALID_STORAGE_DATA");
+  for (const value of [undefined, null, false, 1, "500", [], {}, Object.create(limits),
+    { ...limits, extra: 1 }, { ...limits, [Symbol("extra")]: 1 }]) rejectLimits(value);
+  for (const key of Object.keys(limits)) {
+    const missing = { ...limits }; delete missing[key]; rejectLimits(missing);
+    for (const value of [undefined, null, true, "500", 0, -1, 1.5, NaN, Infinity,
+      -Infinity, 2_147_483_648, Number.MAX_SAFE_INTEGER]) rejectLimits({ ...limits, [key]: value });
+    const accessor = { ...limits };
+    Object.defineProperty(accessor, key, { get() { getters++; throw new Error("Do not invoke"); } });
+    rejectLimits(accessor);
+  }
+  const accessorOptions = { now: options.now };
+  Object.defineProperty(accessorOptions, "limits", {
+    get() { getters++; throw new Error("Do not invoke"); },
+  });
+  assert.throws(() => new PostgresAlarmRepository(neverConnect, accessorOptions),
+    error => error.code === "INVALID_STORAGE_DATA");
+  for (const boundary of [1, 2_147_483_647]) {
+    assert.doesNotThrow(() => new PostgresAlarmRepository(neverConnect, {
+      ...options, limits: Object.freeze(Object.fromEntries(Object.keys(limits).map(k => [k, boundary]))),
+    }));
+  }
+  assert.equal(getters, 0);
+  assert.equal(connections, 0);
+});

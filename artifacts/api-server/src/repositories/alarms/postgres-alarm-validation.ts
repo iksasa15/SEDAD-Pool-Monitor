@@ -97,6 +97,17 @@ export function validateWrite(
     if (s.lastSequence === old!.lastSequence && s.lastObservedAt !== old!.lastObservedAt) invalid();
     const cleared = s.condition === "unknown" && s.breachSince === null && s.breachSamples === 0 &&
       s.recoverySince === null && s.recoverySamples === 0;
+    if (s.policyId !== old!.policyId || s.policyRevision !== old!.policyRevision) {
+      // A new identity starts with no evidence. Its first observation may add
+      // exactly one sample, never inherit a prior policy's counters or windows.
+      if (s.lastSequence === old!.lastSequence) {
+        if (!cleared) invalid();
+      } else if (s.lastObservedAt === null ||
+          s.breachSamples !== (s.condition === "breach" ? 1 : 0) ||
+          s.recoverySamples !== (s.condition === "recovered" ? 1 : 0) ||
+          s.breachSince !== (s.condition === "breach" ? s.lastObservedAt : null) ||
+          s.recoverySince !== (s.condition === "recovered" ? s.lastObservedAt : null)) invalid();
+    }
     if (s.lastSequence === old!.lastSequence && !cleared && s.policyId === old!.policyId &&
         s.policyRevision === old!.policyRevision && !same(
           [s.breachSince, s.breachSamples, s.recoverySince, s.recoverySamples, s.condition],
@@ -124,6 +135,9 @@ export function validateWrite(
     if (!previous || !same(
       { ...candidate, updatedAt: previous.updatedAt,
         incident: { ...i, lastEventAt: previous.incident.lastEventAt } }, previous)) invalid();
+    const observed = old !== undefined && s.lastSequence > old.lastSequence;
+    if ((i.lastEventAt > previous.incident.lastEventAt || observed) &&
+        (!observed || s.lastObservedAt !== i.lastEventAt)) invalid();
     return;
   }
   const record = change.transition, t = record.transition;

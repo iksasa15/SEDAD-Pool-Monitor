@@ -75,11 +75,29 @@ export function alarmRuleLockKey(ctx: RuleContext): string {
     "sedad.alarm.rule-lock", 1, c.environment, c.poolScope, c.deviceId, c.ruleKey,
   ])).digest().readBigInt64BE().toString();
 }
+function validateLimits(input: unknown): PostgresAlarmOptions["limits"] {
+  const limits = { lockMs: 0, statementMs: 0, idleMs: 0, operationMs: 0, acquireMs: 0 };
+  if (!input || typeof input !== "object" ||
+      Object.getPrototypeOf(input) !== Object.prototype ||
+      Reflect.ownKeys(input).length !== Object.keys(limits).length) invalid();
+  for (const key of Object.keys(limits) as (keyof typeof limits)[]) {
+    const descriptor = Object.getOwnPropertyDescriptor(input, key);
+    if (!descriptor || !("value" in descriptor)) invalid();
+    integer(descriptor.value, 1);
+    // Both Node timers and PostgreSQL millisecond timeout GUCs use signed int32.
+    // Larger values can otherwise overflow/clamp into effectively immediate timers.
+    if (descriptor.value > 2_147_483_647) invalid();
+    limits[key] = descriptor.value;
+  }
+  return Object.freeze(limits);
+}
 export class PostgresAlarmRepository implements AlarmRepository {
   private readonly options: PostgresAlarmOptions;
   constructor(private readonly pool: AlarmSqlPool, options: PostgresAlarmOptions) {
-    for (const ms of Object.values(options.limits)) integer(ms, 1);
-    this.options = Object.freeze({ ...options, limits: Object.freeze({ ...options.limits }) });
+    const descriptor = options && Object.getOwnPropertyDescriptor(options, "limits");
+    if (!descriptor || !("value" in descriptor)) invalid();
+    const limits = validateLimits(descriptor.value);
+    this.options = Object.freeze({ ...options, limits });
   }
   private async acquire(): Promise<AlarmSqlConnection> {
     let expired = false, timer: ReturnType<typeof setTimeout> | undefined;

@@ -58,7 +58,28 @@ if (process.argv.includes("--capture-zod3-baseline")) {
   test("Zod 4 preserves contract behavior except rejecting a missing required path ID", () => {
     const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
     const actual = contractResults();
-    assert.deepEqual(Object.keys(actual), Object.keys(baseline));
+    // Reviewed additions from the telemetry, sensor-incident and monitoring
+    // operations in OpenAPI. Keep the historical Zod 3 corpus unchanged and
+    // retain an exact export-set check: missing or unreviewed schemas still fail.
+    assert.deepEqual(Object.keys(actual), [
+      ...Object.keys(baseline),
+      "ActOnSensorIncidentBody",
+      "ActOnSensorIncidentParams",
+      "ActOnSensorIncidentResponse",
+      "CreateEsp32TelemetryBody",
+      "CreateEsp32TelemetryResponse",
+      "GetEsp32TelemetryResponse",
+      "GetEsp32TelemetryResponseItem",
+      "GetPoolMonitoringStatusResponse",
+      "GetSensorIncidentHistoryParams",
+      "GetSensorIncidentHistoryQueryParams",
+      "GetSensorIncidentHistoryResponse",
+      "GetSensorIncidentParams",
+      "GetSensorIncidentResponse",
+      "ListSensorIncidentsParams",
+      "ListSensorIncidentsQueryParams",
+      "ListSensorIncidentsResponse",
+    ].sort());
     const unexpected = [];
     for (const [name, cases] of Object.entries(baseline)) {
       cases.forEach((before, index) => {

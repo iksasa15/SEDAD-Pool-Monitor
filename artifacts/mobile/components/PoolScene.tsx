@@ -1,10 +1,17 @@
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Feather } from '@expo/vector-icons';
-import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
-import { radius, sedad, spacing } from '@/constants/colors';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
+import { Feather } from "@expo/vector-icons";
+import Svg, { Path, Rect } from "react-native-svg";
+import { radius, sedad, spacing } from "@/constants/colors";
 
-type PoolStatus = 'Safe' | 'Warning' | 'Danger' | 'Unknown';
-export type PoolSceneDataLabel = 'LIVE' | 'API' | 'DEMO' | 'UNVERIFIED';
+type PoolStatus = "Safe" | "Warning" | "Danger" | "Unknown";
+export type PoolSceneDataLabel = "LIVE" | "API" | "DEMO" | "UNVERIFIED";
 
 type PoolSceneProps = {
   status?: PoolStatus;
@@ -15,14 +22,11 @@ type PoolSceneProps = {
 };
 
 export function PoolScene({
-  status = 'Unknown',
-  dataLabel = 'UNVERIFIED',
+  status = "Unknown",
   onExpand,
   showExpand = true,
   style,
 }: PoolSceneProps) {
-  const alert = status === 'Danger';
-
   const sceneContent = (
     <>
       <Svg
@@ -37,8 +41,22 @@ export function PoolScene({
           strokeOpacity={0.35}
           strokeWidth={1}
         />
-        <Rect x={39} y={35} width={262} height={380} rx={42} fill={sedad.white} />
-        <Rect x={47} y={43} width={246} height={364} rx={34} fill={sedad.water} />
+        <Rect
+          x={39}
+          y={35}
+          width={262}
+          height={380}
+          rx={42}
+          fill={sedad.white}
+        />
+        <Rect
+          x={47}
+          y={43}
+          width={246}
+          height={364}
+          rx={34}
+          fill={sedad.water}
+        />
         <Path
           d="M70 95q50-20 105 0t95 0M60 165q50-20 105 0t110 0M60 240q50-20 105 0t110 0M60 315q50-20 105 0t110 0M75 370q50-20 100 0t90 0"
           stroke={sedad.white}
@@ -51,24 +69,6 @@ export function PoolScene({
           stroke={sedad.muted}
           strokeWidth={3}
         />
-        <G transform="translate(121 174) rotate(-20)">
-          <Ellipse rx={9} ry={21} fill={sedad.blue} />
-          <Circle cy={-25} r={8} fill={sedad.skin} />
-          <Path
-            d="m-8-10-15 12m31-12 15 12M-5 20l-7 22m17-22 7 22"
-            stroke={sedad.skin}
-            strokeWidth={5}
-          />
-        </G>
-        <G transform="translate(222 297) rotate(24)">
-          <Ellipse rx={8} ry={18} fill={sedad.white} />
-          <Circle cy={-23} r={7} fill={sedad.skin} />
-          <Path
-            d="m-7-9-13 13m27-13 13 13M-4 17l-6 18m14-18 6 18"
-            stroke={sedad.skin}
-            strokeWidth={5}
-          />
-        </G>
         <Path
           d="M314 68q-20-25 6-43 24 16 8 45M17 368q-20-25 6-43 24 16 8 45"
           fill={sedad.blue}
@@ -77,10 +77,13 @@ export function PoolScene({
       </Svg>
 
       <View style={styles.top}>
-        <View style={styles.livePill}>
-          <View style={styles.liveDot} />
-          <Text style={styles.liveText}>{dataLabel} · {status.toUpperCase()}</Text>
+        <View style={styles.statusPill}>
+          <View style={styles.statusDot} />
+          <Text style={styles.statusText}>
+            POOL STATUS · {status.toUpperCase()}
+          </Text>
         </View>
+
         {showExpand ? (
           <View pointerEvents="none" style={styles.expand}>
             <Feather name="maximize" size={16} color={sedad.ink} />
@@ -88,15 +91,17 @@ export function PoolScene({
         ) : null}
       </View>
 
-      <View style={[styles.detection, styles.firstDetection, alert && styles.alertDetection]}>
-        <Text style={[styles.detectionLabel, alert && styles.alertDetectionLabel]}>
-          {alert ? 'Check swimmer' : 'Swimmer 01'}
+      <View style={styles.unavailable}>
+        <View style={styles.unavailableIcon}>
+          <Feather name="video-off" size={25} color={sedad.muted} />
+        </View>
+        <Text style={styles.unavailableTitle}>Camera Feed Unavailable</Text>
+        <Text style={styles.unavailableDescription}>
+          Live camera monitoring is not connected yet.
         </Text>
       </View>
-      <View style={[styles.detection, styles.secondDetection]}>
-        <Text style={styles.detectionLabel}>Swimmer 02</Text>
-      </View>
-      <Text style={styles.cameraLabel}>GARDEN CAMERA</Text>
+
+      <Text style={styles.cameraLabel}>ILLUSTRATIVE POOL VIEW</Text>
     </>
   );
 
@@ -105,8 +110,8 @@ export function PoolScene({
   return onExpand ? (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Open full-screen camera viewer"
-      accessibilityHint="Opens camera controls with pinch-to-zoom."
+      accessibilityLabel="Open pool view"
+      accessibilityHint="Opens the expanded pool view."
       onPress={onExpand}
       testID="camera-expand"
       style={sceneStyle}
@@ -115,7 +120,7 @@ export function PoolScene({
     </Pressable>
   ) : (
     <View
-      accessibilityLabel="Mock garden camera view showing the family pool"
+      accessibilityLabel="Illustrative pool view. Camera feed is unavailable."
       style={sceneStyle}
     >
       {sceneContent}
@@ -126,39 +131,39 @@ export function PoolScene({
 const styles = StyleSheet.create({
   scene: {
     height: 270,
-    overflow: 'hidden',
+    overflow: "hidden",
     borderRadius: radius.card,
     backgroundColor: sedad.tile,
-    position: 'relative',
+    position: "relative",
   },
   top: {
-    position: 'absolute',
+    position: "absolute",
     top: spacing[3],
     left: spacing[3],
     right: spacing[3],
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
-  livePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  statusPill: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing[1],
     backgroundColor: sedad.white,
     paddingVertical: 5,
     paddingHorizontal: spacing[2],
     borderRadius: 20,
   },
-  liveDot: {
+  statusDot: {
     height: 6,
     width: 6,
     borderRadius: 3,
-    backgroundColor: sedad.safe,
+    backgroundColor: sedad.muted,
   },
-  liveText: {
+  statusText: {
     color: sedad.ink,
     fontSize: 9,
-    fontWeight: '600',
+    fontWeight: "600",
     letterSpacing: 0.4,
   },
   expand: {
@@ -166,57 +171,46 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 10,
     backgroundColor: sedad.white,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
-  detection: {
-    position: 'absolute',
-    width: '21%',
-    height: '20%',
-    borderWidth: 1,
-    borderColor: sedad.safe,
-    borderRadius: 5,
+  unavailable: {
+    position: "absolute",
+    top: "35%",
+    left: 15,
+    right: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: sedad.white,
+    padding: spacing[3],
+    borderRadius: radius.card,
   },
-  firstDetection: {
-    left: '26%',
-    top: '30%',
+  unavailableIcon: {
+    marginBottom: spacing[2],
   },
-  secondDetection: {
-    left: '57%',
-    top: '58%',
+  unavailableTitle: {
+    color: sedad.ink,
+    fontSize: 13,
+    fontWeight: "700",
+    textAlign: "center",
   },
-  detectionLabel: {
-    position: 'absolute',
-    top: -16,
-    left: -1,
-    overflow: 'hidden',
-    color: sedad.white,
-    backgroundColor: sedad.safe,
-    fontSize: 7,
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-    borderRadius: 3,
-  },
-  alertDetection: {
-    borderColor: sedad.danger,
-  },
-  alertDetectionLabel: {
-    backgroundColor: sedad.danger,
+  unavailableDescription: {
+    color: sedad.muted,
+    fontSize: 10,
+    textAlign: "center",
+    marginTop: spacing[1],
   },
   cameraLabel: {
-    position: 'absolute',
+    position: "absolute",
     bottom: spacing[3],
     left: spacing[3],
     color: sedad.ink,
     backgroundColor: sedad.white,
     borderRadius: 6,
-    overflow: 'hidden',
+    overflow: "hidden",
     paddingHorizontal: spacing[2],
     paddingVertical: 5,
     fontSize: 8,
     letterSpacing: 1,
-  },
-  pressed: {
-    opacity: 0.75,
   },
 });

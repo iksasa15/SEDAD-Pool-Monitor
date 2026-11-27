@@ -47,9 +47,9 @@ const result = await build({
 const pure = new Set([
   "src/repositories/alarm-repository.ts",
   ...["postgres-types.ts", "postgres-row-mappers.ts", "postgres-alarm-repository.ts",
-    "postgres-alarm-validation.ts"].map(n => `src/repositories/alarms/${n}`),
+    "postgres-alarm-validation.ts", "incident-action.ts"].map(n => `src/repositories/alarms/${n}`),
   ...["persistence-types.ts", "persistence-codecs.ts", "types.ts", "policy-validation.ts",
-    "foundation.ts"].map(n => `src/services/alarms/${n}`),
+    "foundation.ts", "lifecycle.ts"].map(n => `src/services/alarms/${n}`),
   "test/alarm-postgres-integration.test.mjs",
 ].map(p => resolve(api, p)));
 for (const input of Object.keys(result.metafile.inputs)) {

@@ -2,7 +2,7 @@
  * Unregistered storage adapter. Inject a pool; no driver import, environment,
  * singleton, telemetry subscription, policy activation or database fallback.
  */
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type {
   AlarmRepository, AlarmRepositoryDependencies, AlarmRuleTransaction,
   AlarmPolicyTransaction, AtomicRuleWrite, PageRequest, PolicyApprovalCommand,
@@ -27,6 +27,10 @@ import {
   scope, text, integer, expectations, decoded, invalid, conflict, same,
   checkExpected, normalizeWrite, validateWrite, validateHistory,
 } from "./postgres-alarm-validation";
+import {
+  AlarmIncidentActionError, actionRequest, actionActor, actionFingerprint, actionWrite,
+} from "./incident-action";
+import type { IncidentActionAuthorizer, IncidentActionReceipt, IncidentActionRequest } from "./incident-action";
 
 export interface AlarmSqlResult { rows: Record<string, unknown>[]; rowCount: number | null }
 export interface AlarmSqlConnection {
@@ -38,6 +42,8 @@ export interface PostgresAlarmOptions extends Partial<AlarmRepositoryDependencie
   readonly now: () => number;
   /** Trusted request-bound verification seam. Absent => all actor writes denied. */
   readonly verifyActor?: (actor: VerifiedActorProvenance, context: RuleContext) => Promise<boolean>;
+  /** Trusted current-request authorization. Absent => incident actions/replays denied. */
+  readonly authorizeIncidentAction?: IncidentActionAuthorizer;
   readonly limits: {
     readonly lockMs: number; readonly statementMs: number;
     readonly idleMs: number; readonly operationMs: number; readonly acquireMs: number;
@@ -261,6 +267,7 @@ export class PostgresAlarmRepository implements AlarmRepository {
     c: RuleContext, build: (db: AlarmSqlConnection, guard: <R>(fn: () => Promise<R>) => Promise<R>) =>
       Promise<{ handle: H; finish: () => Promise<void> }>,
     work: (handle: H) => Promise<T>,
+    onError: (error: unknown) => Error = sanitized,
   ): Promise<T> {
     const db = await this.acquire();
     let active = true, poison: unknown, failed = false, commitSent = false, destroy = false;
@@ -306,7 +313,7 @@ export class PostgresAlarmRepository implements AlarmRepository {
       await Promise.allSettled([...pending]);
       try { await db.query("ROLLBACK"); } catch { destroy = true; }
       if (commitSent) { destroy = true; throw new AlarmPostgresUnavailable("COMMIT_OUTCOME_UNKNOWN"); }
-      throw sanitized(error);
+      throw onError(error);
     } finally {
       active = false; clearTimeout(timer); db.release(destroy);
     }
@@ -345,7 +352,7 @@ export class PostgresAlarmRepository implements AlarmRepository {
               const h = change.transition;
               if (h.idempotency && await this.action(db, c, h.transition.incidentId, h.idempotency.key)) {
                 // Generic transactions never bypass stale version checks or return
-                // a replay receipt; the separate action facade is not implemented.
+                // a replay receipt; executeIncidentAction is the separate boundary.
                 conflict(expected);
               }
               const previousHistory = prior?.latestIncident?.incident.id === h.transition.incidentId ?
@@ -377,6 +384,68 @@ export class PostgresAlarmRepository implements AlarmRepository {
           await this.history(db, c, actual.latestIncident.incident.id));
       } };
     }, work);
+  }
+  /**
+   * Separate authorized action operation. Generic transaction/version semantics
+   * above remain unchanged. Receipt lookup precedes ALL current-state reads.
+   */
+  async executeIncidentAction(
+    context: RuleContext, input: IncidentActionRequest,
+  ): Promise<IncidentActionReceipt> {
+    const c = scope(context), request = actionRequest(input);
+    if (!this.options.authorizeIncidentAction) throw new AlarmIncidentActionError("ACTION_DENIED");
+    let verified: VerifiedActorProvenance | null;
+    try { verified = await this.options.authorizeIncidentAction(c, request); }
+    catch { throw new AlarmIncidentActionError("ACTION_AUTH_UNAVAILABLE"); }
+    const actor = actionActor(verified, c), fingerprint = actionFingerprint(c, request, actor);
+    return this.transaction<IncidentActionReceipt, () => Promise<IncidentActionReceipt>>(c, async (db, guard) => ({
+      handle: () => guard(async (): Promise<IncidentActionReceipt> => {
+        const saved = await this.action(db, c, request.incidentId, request.idempotencyKey);
+        if (saved) {
+          if (saved.idempotency?.requestFingerprint !== fingerprint)
+            throw new AlarmIncidentActionError("IDEMPOTENCY_CONFLICT");
+          // Fail closed against a contradictory stored receipt, not only its hash.
+          const target = request.action === "acknowledge" ? "Acknowledged" : "False alarm";
+          if (saved.transition.to !== target || saved.transition.reason !== request.reason ||
+              saved.resultingVersion !== request.expected.incidentVersion + 1 ||
+              !same(saved.actor, { environment: actor.environment, issuer: actor.issuer,
+                subject: actor.subject, internalUserId: actor.internalUserId })) invalid();
+          return saved;
+        }
+        const prior = await this.state(db, c);
+        if (prior?.latestIncident) validateHistory(prior.latestIncident,
+          await this.history(db, c, prior.latestIncident.incident.id));
+        checkExpected(prior, request.expected);
+        if (!prior || prior.latestIncidentId !== request.incidentId || !prior.latestIncident)
+          throw new AlarmPersistenceError("NOT_FOUND");
+        const at = decoded(decodePostgresTimestamp(this.options.now()));
+        const change = normalizeWrite(actionWrite(c, request, actor, prior, at, randomUUID(), fingerprint), c);
+        if (change.kind !== "incident-transition") invalid();
+        validateWrite(prior, change);
+        const selected = await this.policy(db, c,
+          { policyId: change.state.state.policyId, revision: change.state.state.policyRevision }, true);
+        if (!selected || selected.approvalState !== "Approved") invalid();
+        validateHistory(change.incident, [
+          ...await this.history(db, c, request.incidentId), change.transition,
+        ]);
+        await this.update(db, "incidents", decoded(encodeIncidentRow(change.incident, c)),
+          prior.latestIncident, request.expected);
+        // The append-only transition row, including its key/fingerprint, is the
+        // receipt. This insert and both CAS updates share this transaction/lock.
+        await this.insert(db, "transitions", decoded(encodeTransitionRow(change.transition, c)));
+        await this.update(db, "states", decoded(encodeRuleStateRow(change.state, c)),
+          prior, request.expected);
+        const actual = await this.state(db, c);
+        if (!same(actual, change.state)) conflict(request.expected);
+        validateHistory(actual!.latestIncident!,
+          await this.history(db, c, request.incidentId));
+        const receipt = await this.action(db, c, request.incidentId, request.idempotencyKey);
+        if (!same(receipt, change.transition)) invalid();
+        return receipt!;
+      }),
+      finish: async () => {},
+    }), execute => execute(), error =>
+      error instanceof AlarmIncidentActionError ? error : sanitized(error));
   }
   withPolicyTransaction<T>(
     context: RuleContext, work: (tx: AlarmPolicyTransaction) => Promise<T>,

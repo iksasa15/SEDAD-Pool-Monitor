@@ -708,3 +708,202 @@ test("runtime limits reject incomplete or unsafe configurations before acquiring
   assert.equal(getters, 0);
   assert.equal(connections, 0);
 });
+
+function actionCommand(s, key = "synthetic-replay-key", type = "acknowledge") {
+  return { incidentId: s.latestIncidentId, action: type, reason: "Synthetic authorized response",
+    idempotencyKey: key, expected: expected(s.rowVersion, s.latestIncident.incident.version) };
+}
+function actionStore(extra = {}, driver = pool) {
+  return new PostgresAlarmRepository(driver, { ...options, now: () => 200,
+    authorizeIncidentAction: async () => actor, ...extra });
+}
+test("action authorization precedes lock and receipt lookup; replay performs no data writes", async () => {
+  const c = await fixture(), s = await active(c), events = [];
+  const traced = { connect: async () => {
+    events.push("connect");
+    const client = await pool.connect();
+    return { release: flag => client.release(flag), query: async (sql, args) => {
+      events.push(sql); return client.query(sql, args);
+    } };
+  } };
+  let authorizations = 0, clocks = 0;
+  const store = actionStore({
+    authorizeIncidentAction: async (scope, request) => {
+      events.push("authorize"); authorizations++;
+      assert.deepEqual(scope, c);
+      assert.ok(Object.isFrozen(request.expected.state));
+      return actor;
+    },
+    now: () => { clocks++; return 200; },
+  }, traced);
+  const command = actionCommand(s), receipt = await store.executeIncidentAction(c, command);
+  assert.equal(events[0], "authorize");
+  const lock = events.findIndex(e => e.includes("pg_advisory_xact_lock"));
+  const lookup = events.findIndex(e => e.includes("idempotency_key=$6"));
+  const state = events.findIndex(e => e.includes("FOR UPDATE OF s"));
+  assert.ok(lock >= 0 && lookup > lock && state > lookup);
+  assert.equal(receipt.transition.to, "Acknowledged");
+  assert.equal(receipt.actor.subject, actor.subject);
+  assert.ok(Object.isFrozen(receipt.transition));
+  events.length = 0;
+  assert.deepEqual(await store.executeIncidentAction(c, command), receipt);
+  assert.equal(authorizations, 2); assert.equal(clocks, 1);
+  assert.equal(events[0], "authorize");
+  assert.equal(events.some(e => /\b(?:INSERT INTO|UPDATE public|DELETE FROM)\b/.test(e)), false);
+  assert.equal(events.some(e => e.includes("FOR UPDATE OF s")), false);
+  assert.equal(await count(c, "sensor_incident_transitions"), 2);
+});
+test("concurrent identical actions return one committed receipt and one transition", async () => {
+  const c = await fixture(), s = await active(c), command = actionCommand(s), store = actionStore();
+  const receipts = await Promise.all(Array.from({ length: 8 }, () => store.executeIncidentAction(c, command)));
+  for (const receipt of receipts) assert.deepEqual(receipt, receipts[0]);
+  assert.equal(await count(c, "sensor_incident_transitions"), 2);
+  const loaded = await readState(c);
+  assert.equal(loaded.rowVersion, 2);
+  assert.equal(loaded.latestIncident.incident.version, 2);
+});
+test("canonical fingerprints ignore property order, but bind action, exact reason and expected versions", async () => {
+  const c = await fixture(), s = await active(c), command = actionCommand(s), store = actionStore();
+  const receipt = await store.executeIncidentAction(c, command);
+  const reordered = { expected: { incidentVersion: 1, state: { rowVersion: 1, kind: "existing" } },
+    reason: command.reason, action: command.action, incidentId: command.incidentId,
+    idempotencyKey: command.idempotencyKey };
+  assert.deepEqual(await store.executeIncidentAction(c, reordered), receipt);
+  for (const changed of [
+    { ...command, action: "false-alarm" },
+    { ...command, reason: "Different synthetic response" },
+    { ...command, expected: expected(2, 1) },
+    { ...command, expected: expected(1, 2) },
+  ]) await rejects(() => store.executeIncidentAction(c, changed), "IDEMPOTENCY_CONFLICT");
+  assert.equal(await count(c, "sensor_incident_transitions"), 2);
+});
+test("fingerprints bind every trusted actor identity field and role, never a client actor", async () => {
+  const c = await fixture(), s = await active(c), command = actionCommand(s);
+  await actionStore().executeIncidentAction(c, command);
+  for (const changed of [
+    { issuer: "https://other-synthetic.invalid" }, { subject: "other-synthetic-subject" },
+    { internalUserId: "other-synthetic-user" }, { role: "other-synthetic-role" },
+  ]) {
+    const store = actionStore({ authorizeIncidentAction: async () => ({ ...actor, ...changed }) });
+    await rejects(() => store.executeIncidentAction(c, command), "IDEMPOTENCY_CONFLICT");
+  }
+  const store = actionStore();
+  for (const spoof of [{ actor }, { actorId: "forged" }, { subject: "forged" },
+    { at: 500 }, { transitionId: "forged" }, { requestFingerprint: "a".repeat(64) }])
+    await rejects(() => store.executeIncidentAction(c, { ...command, ...spoof }), "INVALID_STORAGE_DATA");
+  assert.equal(await count(c, "sensor_incident_transitions"), 2);
+});
+test("receipt replay survives closure and a different latest incident without returning new state", async () => {
+  const c = await fixture(), s = await active(c), store = actionStore();
+  const command = actionCommand(s), receipt = await store.executeIncidentAction(c, command);
+  const acknowledged = await readState(c), close = action(c, acknowledged, "False alarm", 210, "later-close");
+  await repo.withRuleTransaction(c, expected(2, 2), tx => tx.writeAtomically(close));
+  const next = activation(c, close.state, 220, "later-incident");
+  await repo.withRuleTransaction(c, expected(3, 3), tx => tx.writeAtomically(next));
+  assert.deepEqual(await store.executeIncidentAction(c, command), receipt);
+  assert.notEqual((await readState(c)).latestIncidentId, receipt.transition.incidentId);
+  assert.equal(receipt.transition.to, "Acknowledged");
+  assert.equal(receipt.resultingVersion, 2);
+  assert.equal(await count(c, "sensor_incident_transitions"), 4);
+});
+test("revoked access, missing authorizer and failed identity verification never open a connection", async () => {
+  const c = await fixture(), s = await active(c), command = actionCommand(s);
+  let allowed = true, connections = 0;
+  const driver = { connect: async () => { connections++; return pool.connect(); } };
+  const store = actionStore({ authorizeIncidentAction: async () => allowed ? actor : null }, driver);
+  await store.executeIncidentAction(c, command);
+  allowed = false; connections = 0;
+  await rejects(() => store.executeIncidentAction(c, command), "ACTION_DENIED");
+  for (const authorization of [undefined, async () => false, async () => true,
+    async () => ({ ...actor, environment: "production" }),
+    async () => ({ ...actor, issuer: "https://user:fake@synthetic.invalid" })]) {
+    await rejects(() => actionStore({ authorizeIncidentAction: authorization }, driver)
+      .executeIncidentAction(c, command), "ACTION_DENIED");
+  }
+  await rejects(() => actionStore({ authorizeIncidentAction: async () => {
+    throw new Error("Synthetic identity-provider detail must not escape");
+  } }, driver).executeIncidentAction(c, command), "ACTION_AUTH_UNAVAILABLE");
+  assert.equal(connections, 0);
+  assert.equal(await count(c, "sensor_incident_transitions"), 2);
+});
+test("lost COMMIT response can be retried with the exact request and returns its original receipt", async () => {
+  const c = await fixture(), s = await active(c), command = actionCommand(s);
+  let commits = 0, clocks = 0;
+  const driver = { connect: async () => {
+    const client = await pool.connect();
+    return { release: flag => client.release(flag), query: async (sql, args) => {
+      const result = await client.query(sql, args);
+      if (sql === "COMMIT" && ++commits === 1) throw new Error("Synthetic lost COMMIT reply");
+      return result;
+    } };
+  } };
+  const store = actionStore({ now: () => { clocks++; return 200; } }, driver);
+  await rejects(() => store.executeIncidentAction(c, command), "COMMIT_OUTCOME_UNKNOWN");
+  assert.equal(commits, 1); assert.equal(clocks, 1);
+  const committed = (await repo.listTransitions(c, s.latestIncidentId, { limit: 10, cursor: null }))
+    .records.find(record => record.idempotency?.key === command.idempotencyKey);
+  assert.ok(committed);
+  assert.equal(committed.transition.to, "Acknowledged");
+  assert.deepEqual(await store.executeIncidentAction(c, command), committed);
+  assert.equal(clocks, 1);
+  assert.equal(await count(c, "sensor_incident_transitions"), 2);
+});
+test("receipt, incident and state roll back together; an uncommitted key may safely retry", async () => {
+  const c = await fixture(), s = await active(c), command = actionCommand(s);
+  const driver = { connect: async () => {
+    const client = await pool.connect();
+    return { release: flag => client.release(flag), query: async (sql, args) => {
+      const result = await client.query(sql, args);
+      if (sql.startsWith("INSERT INTO public.sensor_incident_transitions"))
+        throw { code: "23514" }; // Fail after the receipt insert, before state update.
+      return result;
+    } };
+  } };
+  await rejects(() => actionStore({}, driver).executeIncidentAction(c, command), "INVALID_STORAGE_DATA");
+  assert.deepEqual(await readState(c), s);
+  assert.equal(await count(c, "sensor_incident_transitions"), 1);
+  assert.equal(await repo.withRuleTransaction(c, expected(1, 1),
+    tx => tx.findActionTransition(command.incidentId, command.idempotencyKey)), null);
+  await actionStore().executeIncidentAction(c, command);
+  assert.equal(await count(c, "sensor_incident_transitions"), 2);
+});
+test("uncommitted keys retain strict expected-version and lifecycle checks", async () => {
+  const c = await fixture(), s = await active(c), command = actionCommand(s), store = actionStore();
+  await rejects(() => store.executeIncidentAction(c, { ...command, expected: expected(0, 1) }), "VERSION_CONFLICT");
+  await rejects(() => store.executeIncidentAction(c, { ...command, expected: expected(1, 2) }), "VERSION_CONFLICT");
+  await store.executeIncidentAction(c, command);
+  const acknowledged = await readState(c);
+  await rejects(() => store.executeIncidentAction(c, actionCommand(acknowledged, "different-ack-key")), "ACTION_CONFLICT");
+  await actionStore({ now: () => 210 }).executeIncidentAction(c,
+    actionCommand(acknowledged, "false-alarm-key", "false-alarm"));
+  const closed = await readState(c);
+  await rejects(() => actionStore({ now: () => 220 }).executeIncidentAction(c,
+    actionCommand(closed, "closed-key", "false-alarm")), "ACTION_CONFLICT");
+  assert.equal(await count(c, "sensor_incident_transitions"), 3);
+});
+test("concurrent changed fingerprints cannot both claim a scoped key", async () => {
+  const c = await fixture(), s = await active(c), command = actionCommand(s), store = actionStore();
+  const results = await Promise.allSettled([
+    store.executeIncidentAction(c, command),
+    store.executeIncidentAction(c, { ...command, action: "false-alarm" }),
+  ]);
+  assert.equal(results.filter(r => r.status === "fulfilled").length, 1);
+  assert.equal(results.find(r => r.status === "rejected").reason.code, "IDEMPOTENCY_CONFLICT");
+  assert.equal(await count(c, "sensor_incident_transitions"), 2);
+});
+test("receipt keys are isolated by full rule context and incident identity", async () => {
+  const c = await fixture(), s = await active(c), command = actionCommand(s), store = actionStore();
+  const receipt = await store.executeIncidentAction(c, command);
+  for (const context of [{ ...c, ruleKey: "different-rule" },
+    { ...c, deviceId: "different-device" }, { ...c, environment: "production" }]) {
+    const scoped = actionStore({ authorizeIncidentAction: async () =>
+      ({ ...actor, environment: context.environment }) });
+    await rejects(() => scoped.executeIncidentAction(context, command), "VERSION_CONFLICT");
+  }
+  const acknowledged = await readState(c);
+  await rejects(() => store.executeIncidentAction(c, {
+    ...actionCommand(acknowledged), incidentId: "different-incident",
+  }), "NOT_FOUND");
+  assert.deepEqual(await store.executeIncidentAction(c, command), receipt);
+  assert.equal(await count(c, "sensor_incident_transitions"), 2);
+});

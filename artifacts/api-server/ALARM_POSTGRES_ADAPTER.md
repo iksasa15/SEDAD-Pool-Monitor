@@ -9,9 +9,10 @@ device association, manual alert or application UI is changed.
 
 The adapter accepts an injected pool with the structural node-postgres interface.
 It constructs no connection, imports no driver, reads no environment and never
-falls back to an operational connection URL. Callers are responsible for obtaining
-an authorized RuleContext and for enforcing request authorization. A decoded JSONB
-actor is a historical snapshot, not verified authority.
+falls back to an operational connection URL. Generic callers are responsible for
+obtaining an authorized RuleContext and enforcing request authorization. The new
+incident-action operation additionally requires its own current-request authorizer
+on every invocation. A decoded JSONB actor is history, not verified authority.
 
 ## Implementation
 
@@ -75,10 +76,40 @@ The generic write rejects an already committed scoped key, whether its fingerpri
 matches or differs. Primary/unique constraints are additional backstops. Stale
 expected versions still fail BEFORE the generic callback, unchanged from Phase 1.
 
-The SEPARATE authorized user-action operation that checks a key/fingerprint BEFORE
-stale-version rejection and returns a committed receipt is NOT implemented here.
-It cannot be emulated by bypassing the generic repository's version checks.
-No API endpoint is added, and generic retries are not advertised as receipt replay.
+`executeIncidentAction` is a SEPARATE operation. Its trusted injected
+`authorizeIncidentAction` must resolve the current verified identity and authorize
+the scoped incident/action on every invocation, including replays. Absent, denied,
+malformed or failed authorization cannot acquire a connection. No role is assigned
+permissions here. Request JSON cannot supply actor, time or transition identity.
+The authorizer checks access and action permissions, not current lifecycle or
+expected versions; otherwise it could incorrectly deny an authorized historical
+receipt after the incident changes.
+
+After authorization it acquires the same rule advisory lock, looks up the committed
+key in `(environment,pool_scope,device_id,rule_key,incident_id,idempotency_key)`,
+and compares a versioned canonical SHA-256 fingerprint BEFORE reading current
+state or checking expected versions. The hash binds scope, incident, key, action,
+exact reason, both expected versions and the trusted actor's environment, issuer,
+subject, internal user ID and role. Property order does not affect it. A role/
+identity change or different expected versions deliberately conflicts.
+
+The immutable append-only `StoredTransition` is the complete v1 receipt, including
+its original ID, actor, time, result version and key/fingerprint. It is inserted in
+the same transaction as incident/state CAS updates; no fifth table or schema change
+is needed. Replays return that original receipt, not a current incident snapshot.
+They never call the clock, regenerate IDs or perform data writes. Conflicting
+fingerprints reject. A matching receipt survives later lifecycle/state changes.
+This does not authorize replay after access is revoked.
+
+Without a matching receipt, existing versions and lifecycle rules apply. Distinct
+keys cannot create acknowledgment self-transitions. COMMIT uncertainty is still
+reported without automatic retry: the caller may retry the EXACT request/key,
+which rechecks authorization and returns a receipt if the commit succeeded.
+This relies on the existing append-only/unique protections and trusted writers,
+not on protection against a database/schema administrator.
+
+No API/mobile integration, operational instance, activation or identity wiring is
+added. Generic transactions retain their original expected-version-first behavior.
 
 ## Actor/approval boundary
 

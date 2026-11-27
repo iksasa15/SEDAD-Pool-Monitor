@@ -1,8 +1,18 @@
 {
-  "purpose": "Source-only evidence, not an applied migration ledger or authorization",
+  "purpose": "Source fingerprints and disposable synthetic validation, not an applied operational ledger or authorization",
   "reviewDate": "2026-11-28",
   "operationalDatabaseInspected": false,
-  "inspectionScriptExecuted": false,
+  "inspectionScriptExecuted": true,
+  "inspectionExecutionScope": "Runner-owned disposable socket-only PostgreSQL with synthetic end states only",
+  "syntheticValidation": {
+    "postgresVersion": "16.10",
+    "finalScenarioCount": 37,
+    "completedInspections": 52,
+    "preflightRefusals": 8,
+    "forcedLockTimeouts": 2,
+    "inspectorSha256": "40e724af1093e89db1db665bb12621d7e7a8764a361ce3bc8794c1228adcff00",
+    "report": "VALIDATION.md"
+  },
   "installedDrizzleOrmVersion": "0.45.2",
   "hashAlgorithm": "SHA-256",
   "hashInput": "Exact current file bytes; SQL files are valid UTF-8, matching the installed Drizzle reader's UTF-8 hash input",

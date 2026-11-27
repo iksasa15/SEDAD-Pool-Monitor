@@ -1,4 +1,5 @@
--- UNEXECUTED REVIEW DRAFT. READ-ONLY INSPECTION, NOT A MIGRATION OR REPAIR.
+-- Validated ONLY with synthetic disposable PostgreSQL. NOT operationally authorized.
+-- READ-ONLY INSPECTION, NOT A MIGRATION OR REPAIR.
 -- Requires separately authorized target/role and psql -X. No connection, password,
 -- environment-file loading, shell, export, application-row or write commands.
 -- Required psql variables: inspection_authorized=true, expected_database,
@@ -10,25 +11,27 @@
 -- No assumption that Publish uses the installed ORM migrator's default ledger.
 \set ON_ERROR_STOP on
 \pset pager off
+-- PostgreSQL 16 \quit accepts no exit code. Refusals may return zero: callers
+-- MUST require the final completion marker and final ROLLBACK, not exit status alone.
 \if :{?inspection_authorized}
 \else
   \echo 'STOP: separate inspection authorization must be acknowledged.'
-  \quit 3
+  \quit
 \endif
 \if :inspection_authorized
 \else
   \echo 'STOP: inspection authorization was not acknowledged.'
-  \quit 3
+  \quit
 \endif
 \if :{?expected_database}
 \else
   \echo 'STOP: an explicitly approved database name is required.'
-  \quit 3
+  \quit
 \endif
 \if :{?target_environment}
 \else
   \echo 'STOP: the approved environment label is required.'
-  \quit 3
+  \quit
 \endif
 \if :{?history_schema}
 \else
@@ -56,12 +59,16 @@ SELECT current_setting('transaction_read_only') = 'on'
 \else
   ROLLBACK;
   \echo 'STOP: database/environment/history-selection guard failed.'
-  \quit 3
+  \quit
 \endif
 
 SELECT current_database() AS database_name, current_user AS inspection_role,
   current_setting('server_version') AS server_version,
   current_setting('transaction_read_only') AS transaction_read_only,
+  current_setting('transaction_isolation') AS transaction_isolation,
+  current_setting('statement_timeout') AS statement_timeout,
+  current_setting('lock_timeout') AS lock_timeout,
+  current_setting('idle_in_transaction_session_timeout') AS idle_transaction_timeout,
   :'target_environment' AS operator_supplied_environment_label;
 
 -- A missing default-name candidate does NOT prove that no custom ledger exists.
@@ -138,6 +145,15 @@ SELECT %3$L AS migration_relation,count(*)::text AS applied_record_count,
   min(created_at)::text AS minimum_journal_watermark_ms,
   max(created_at)::text AS maximum_journal_watermark_ms
 FROM ONLY %1$I.%2$I;
+WITH expected(tag,expected_ms,sha256) AS (
+  VALUES
+  ('0000_records_baseline',1792189775868::bigint,'f6768653644d64ccd5ff284d1733f1da3b94f2ba87fdd1bb185d72b4a6930ccc'),
+  ('0001_yummy_doctor_strange',1794736641963::bigint,'af1edea88bf45068f83594124f13883a24dc8da8b5214964b4bdef2e45407bfe')
+)
+SELECT tag AS registered_source_tag,expected_ms::text AS expected_journal_watermark_ms,
+  (SELECT count(*)::text FROM ONLY %1$I.%2$I h
+    WHERE h.hash=e.sha256 AND h.created_at=e.expected_ms) AS exact_pair_record_count
+FROM expected e ORDER BY expected_ms;
 $inspection$,n.nspname,c.relname,n.nspname||'.'||c.relname)
 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
 WHERE n.nspname=:'history_schema' AND c.relname=:'history_table'

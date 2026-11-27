@@ -1,6 +1,7 @@
 # SEDAD source-only migration-history reconciliation package
 
-**Prepared 2026-11-28. No database inspected. SQL script UNEXECUTED.**
+**Prepared 2026-11-28. Validated only against synthetic disposable PostgreSQL.
+No operational database inspected.**
 This is evidence and a proposed procedure, not permission to connect, migrate,
 edit a ledger, install alarm storage or activate monitoring. No reconciliation is
 automated. Source findings cannot establish what happened in an operational DB.
@@ -11,6 +12,10 @@ automated. Source findings cannot establish what happened in an operational DB.
   lineage for the reviewed source. Watermarks are strings to preserve precision.
 - `inspect-migration-history.psql.sql`: guarded, read-only psql inspection draft.
 - This guide: overlap inventory, historical-state decisions and test isolation.
+- `inspection_fixtures.py`: synthetic end-state builder from snapshot metadata,
+  never a migration-file reader/executor.
+- `validate-inspection-isolated.py`: no-argument private PostgreSQL validator.
+- `VALIDATION.md`: final 37-scenario results, limits and safety evidence.
 
 All paths in the following source references are workspace-relative. No existing
 migration, journal, snapshot, Drizzle schema, operational configuration or test
@@ -165,7 +170,12 @@ errors**. No underlying validation log or failing operational SQL was available.
    columns, schema USAGE/table SELECT and no RLS. Views, foreign/partitioned
    tables, RLS-protected tables and incompatible shapes are reported/skipped.
    Do not elevate to superuser or bypass RLS to make the script pass.
-7. Require complete output and `ELIGIBLE_FOR_SELECTED_READ`, not just exit status.
+7. Require complete output, final `ROLLBACK`, the final
+   `Read-only inspection finished. No reconciliation, migration or storage activation was performed.`
+   marker, and `ELIGIBLE_FOR_SELECTED_READ`, not just exit status.
+   PostgreSQL 16 `\quit` has no exit-code argument: a preflight refusal can return
+   zero but never emits the completion marker. The validator treats it as refused,
+   not as a completed inspection.
    Check the explicit record count; an eligible empty ledger is different from
    a skipped/inaccessible/unselected ledger. Permission errors/timeouts mean
    incomplete evidence, not missing objects or an unmigrated database.
@@ -185,7 +195,22 @@ The script uses a read-only repeatable-read transaction, fixed catalog search
 path, bounded statement/lock/idle timeouts, qualified catalogs, safely quoted
 dynamic SELECTs and a final ROLLBACK. It has no DDL/DML, temp objects, DO blocks,
 functions, exports, connection commands or application-table SELECTs.
-It has been reviewed as source only, not executed or database-syntax-tested.
+It was executed and syntax-tested on PostgreSQL 16.10 in private disposable
+clusters only. Runtime isolation/timeouts, final ROLLBACK and unchanged logical
+database state were checked. Forced query errors exit under ON_ERROR_STOP and
+roll back automatically on connection closure, rather than reaching the explicit
+final ROLLBACK/marker. See `VALIDATION.md`; other server/client versions remain
+unverified. The validator is the only executable entry point authorized by this
+validation phase:
+
+```sh
+python3 -B artifacts/api-server/reconciliation/validate-inspection-isolated.py
+```
+
+It accepts no target arguments, ignores inherited database configuration, creates
+and removes its own private cluster, and does not read/execute migration SQL.
+Synthetic ledger rows are created only during fixture initialization. Every
+inspection leaves those rows unchanged. Never substitute an operational target.
 
 ### Minimum inspection privileges
 
@@ -280,9 +305,8 @@ transaction boundaries, operational schema/data drift, metadata access and the
 original Publish error/SQLSTATE. The source-only overlap is confirmed; an actual
 database failure cause is not.
 
-Safest next step: separately approve validation of the new inspection script
-against synthetic history/schema states in a disposable cluster before it is
-ever used operationally. Independently approve a fixture-only device-scoping
+Synthetic inspection validation is complete; it is not operational authorization.
+Independently approve a fixture-only device-scoping
 runner refactor to unblock the twelve behavioral regressions without migrations.
 Then separately authorize catalog/history inspection per named environment before
 any operational reconciliation design. Do not combine these approvals with migration

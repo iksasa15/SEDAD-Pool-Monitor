@@ -1,138 +1,131 @@
-# Phase 2: provisional offline persistence increment
+# Phase 2: isolated alarm persistence
 
-## Status and authority
+## Current status and authority
 
-Source preparation only. The SQL fixture is PROVISIONAL and UNEXECUTED.
-Neither its presence nor a passing future offline test approves the SQL design,
-database use, policy approval, migration registration or monitoring activation.
-No adapter, connection, transaction, write operation or user-action service exists
-in this increment. Phase 1 remains unchanged; monitoring stays disabled / Unknown.
+The PostgreSQL adapter, row mappers, action receipt replay, trusted incident
+service/API and mobile client integration exist. The adapter is **not registered
+with an operational pool**. The default incident service still returns
+`ALARM_STORAGE_NOT_CONFIGURED`; action permissions default to deny. Monitoring
+remains Disabled / Unknown. Policy approval always fails closed.
 
-## Files and discovery boundary
+The SQL fixtures are **provisional disposable-test definitions**, not approved
+operational migrations. The private PostgreSQL runner executes them inside its
+own temporary cluster. Older claims that the SQL is unexecuted, the adapter does
+not exist, or receipt replay is deferred no longer describe current code.
 
-The seven-file increment consists of this document, the standalone
-`test/fixtures/alarm-persistence-v1.sql`, `postgres-types.ts` and
-`postgres-row-mappers.ts` under `src/repositories/alarms/`, and three test/runner
-files under `test/` named `alarm-postgres-mappers-offline.test.mjs`,
-`alarm-postgres-boundaries-offline.test.mjs` and `run-alarm-postgres-offline.mjs`.
+## Discovery and execution boundaries
 
-Operational Drizzle configuration selects `lib/db/src/schema/index.ts`.
-No new file is exported there, placed under that schema tree, or placed in the
-operational migration directory. Future Drizzle alarm declarations must remain
-under the API's private repository tree until separately approved.
-The fixture is not imported, executed, or scanned by the new runner.
+Operational Drizzle discovery selects `lib/db/src/schema/index.ts`. Alarm fixtures,
+helpers, repository and tests remain outside that discovery path and are not in
+the migration journal. No operational schema, grants, history, device association
+or manual alert is changed by this increment.
 
-WARNING: `scripts/post-merge.sh` contains a database push command. Do not execute
-that script or initiate a merge workflow for this increment. No package,
-configuration, journal, snapshot, operational schema or existing file is changed.
+`scripts/post-merge.sh` contains a database push. Do not use it to test or install
+this increment. Do not register the provisional fixture in the migration journal.
 
-## Exact provisional mapping contract
+The isolated runner rejects target arguments and inherits no DB, PG, service,
+credential, TLS or preload configuration. It creates a private temporary HOME,
+data directory and Unix socket; TCP is disabled. Configuration is internally
+generated, exact-key checked, and has no hosted/external target fallback. All
+committed synthetic data disappears with the owned cluster. SIGKILL/host loss
+can still require cleanup of that owned temporary cluster.
 
-- K = environment + fixed pool scope + device ID + rule key. Every read/write
-  mapper requires an explicit expected RuleContext and delegates scope checking
-  to the Phase 1 codec. The mapper does not authorize that context.
-- Dedicated SELECT projections must include exactly their named columns.
-  Missing columns, accessors, symbols, extras and unknown shapes are errors.
-  No missing row becomes a new state. SQL absence must be handled separately by
-  a future repository, never inferred from a failed mapper.
-- All `_ms` columns are BIGINT epoch milliseconds. Reads accept canonical integer
-  strings, bigint or safe integer numbers; no Date/ISO guessing for BIGINT rows.
-  Writes validate the complete DTO first and emit canonical decimal strings.
-  DTO timestamp input forms are precisely those accepted by the Phase 1 codec.
-  No driver timestamp parser can discard microseconds on this storage path.
-- SMALLINT schema_version stays numeric; it is not coerced from text.
-- Draft decoding and historical approval decoding are separate functions.
-  Neither checks current eligibility, grants approval, recomputes a digest,
-  creates a verified actor, or enables evaluation.
-- JSONB must arrive as parsed JSON, not stringified JSON or a fallback `{}`.
-  Draft omitted properties stay omitted. SQL NULL approval/calibration columns
-  stay NULL; contradictory or partially populated approval fields are rejected.
-  Writes return detached/frozen JSON values suitable for future parameterization,
-  not SQL literals or serialized query text.
-- Stored actors are snapshots only. No mapper exports VerifiedActorProvenance.
-- Retired policy IDs retain order. The rule key is derived using Phase 1's
-  JSON array identity, not stored or accepted from an untrusted separate column.
-- State hydration requires an explicit incident row or null; missing, extra,
-  wrong-context or mismatched incident joins fail. Read consistency and correct
-  JOIN predicates remain future repository responsibilities.
-- PostgreSQL UTF8 cannot preserve NUL or unpaired UTF-16 surrogates. Mappers
-  explicitly reject them in both directions, including nested JSON strings/keys.
-  They do not silently replace characters or introduce identifier length caps.
-- Failures are explicit DecodeResult errors; arbitrary input/exception text is
-  never included. Decoding does not repair or normalize malformed data.
+## Four-table storage contract
 
-## Provisional SQL limitations and decisions still open
+- `alarm_policies`: Draft and historical Approved policy revisions.
+- `alarm_rule_states`: durable ordering, policy identity, retired IDs and counters.
+- `sensor_incidents`: lifecycle snapshot and optimistic versions.
+- `sensor_incident_transitions`: append-only history and immutable action receipts.
 
-The fixture is a review draft for exactly four tables, not an approved or tested
-migration. It deliberately does not pretend to implement every codec invariant:
+K is environment + fixed pool scope + device ID + rule key. Device FKs establish
+existence, not device type or pool authorization. The application obtains scope
+from verified access; no pool table or device ownership is invented.
 
-1. JSONB object checks do not validate full policy/calibration/actor semantics.
-   Issuer validity, exact nested keys and historical approval semantics require
-   codecs; additional SQL helpers need separate review.
-2. Text/array validation, ECMAScript whitespace, UTF-16 reason lengths, retired-ID
-   uniqueness and JSON scalar restrictions are not yet fully mirrored by SQL.
-3. Resource/identifier limits, pagination limits, runtime role/privileges and
-   Draft deletion policy remain undecided. No role grants are invented.
-4. Bootstrap row version/increment rules, lock identity/order, timeout bounds,
-   clock-regression behavior and commit-uncertainty handling need approval.
-5. Digest shape does not bind approval to content. Canonical digest generation,
-   verification and approval authority are NOT implemented; approval stays denied.
-6. Cross-record lineage, complete transition history, observation ordering,
-   compare-and-swap, trigger coverage and atomicity require future transactions
-   and isolated database tests. CHECK/FK/index presence is not proof of these.
-7. Approved-policy update and transition mutation protections are proposed in SQL.
-   DELETE policy for policies and runtime restrictions on incidents/state, and
-   administrative bypass limitations, still require review.
-8. Existing pool_devices has no environment/pool columns. The device FK proves
-   existence only, not authorization, device type or pool assignment. The fixed
-   pool scope remains explicit; no pool table or device ownership is invented.
-9. Existing source migration-history overlap remains unresolved. No migration
-   number is selected and no applied migration history is assumed.
-10. Actual PostgreSQL/driver behavior, FK/collation compatibility and all SQL
-    syntax/constraints/triggers remain UNTESTED. No schema parity claim is made.
+Explicit row projections and Phase 1 codecs reject malformed storage; failed
+decoding never initializes fresh state. BIGINT milliseconds/versions are written
+as decimal strings and decoded without unsafe precision loss. JSONB is validated
+as data, never authority. SQL NULL stays distinct from JSON null/omitted fields.
+No thresholds, calibration settings or diagnostic meanings are defaulted.
 
-Changing provisional column names/types later requires coordinated changes to
-these new mappers/fixtures, not changes to the Phase 1 persistence contracts.
+## Database hardening in the disposable fixtures
 
-## Deferred separate idempotent action flow (not implemented)
+`alarm-persistence-validation.sql` supplies invoker-security validation helpers:
+identifier trimming/control characters, UTF-16 reason length, JSON key/type checks,
+finite/safe numeric values, actor snapshot scope, credential-free HTTPS-origin
+shape, diagnostic uniqueness, calibration binding and retired-ID arrays.
 
-Generic repository transactions retain expected-version checks BEFORE callbacks.
-The future separate action operation must use the same private transaction
-executor, not invoke/nest the generic method:
+Draft configuration may remain partial but every present field must be valid.
+Historical Approved configuration must be complete. Calibration snapshots must
+match their proposal, device, recorded actor, reference and approval timestamp.
+SQL actor-origin validation is structural; full WHATWG URL canonicalization
+remains a Phase 1 codec responsibility. SQL does not establish verified identity
+or cryptographically bind an approval digest to content.
 
-1. Verify current caller authorization, begin, acquire K lock, load/decode records.
-2. Compute the canonical request fingerprint from scoped action, reason, trusted
-   actor identity and original expected versions, excluding secrets/new times.
-3. Look up (K, incident ID, idempotency key) BEFORE rejecting stale expectations.
-4. Same key/fingerprint: return immutable committed transition receipt, no write.
-   Same key/different fingerprint: conflict. Replay still requires authorization.
-5. No match: enforce expected versions, then lifecycle applicability and atomicity.
-6. Do not invent acknowledgment self-transitions or replay generic callback values.
+All policy identities, **including Drafts**, are retained: DELETE and TRUNCATE
+are rejected. There is no Draft-cleanup capability or delete/recreate reset path.
+Approved rows reject UPDATE. Draft-to-Approved UPDATE is rejected for every role.
+Only the non-login fixture owner can INSERT synthetic historical Approved records;
+this is test setup, not an application approval operation.
 
-Canonicalization, receipt types, actor construction, persistence-window handling
-and new-key repeated-action semantics require approval before implementation.
+Transitions reject UPDATE, DELETE and TRUNCATE. Privilege revocation is backed by
+triggers; tests temporarily overgrant destructive privileges to verify the guards
+independently, then revoke those grants. Object owners/administrators can change
+DDL and are explicitly outside the runtime threat boundary.
 
-## Offline runner (prepared, not executed in this increment)
+## Isolated roles
 
-Future explicit command:
-`node artifacts/api-server/test/run-alarm-postgres-offline.mjs`
+- `sedad_alarm_migration_owner`: non-login, owns fixture tables/functions/triggers.
+- `sedad_alarm_runtime_reader`: direct restricted login, SELECT on four tables.
+- `sedad_alarm_runtime_writer`: direct restricted login, SELECT/INSERT on four
+  tables, UPDATE on state/incidents, and UPDATE(row_version) on policies solely
+  to permit locking reads (`FOR SHARE`). Approved updates are still rejected.
 
-It bundles only allowlisted pure sources/new synthetic tests, blocks unexpected
-dependencies, uses sanitized child environments and temporary HOME/output, and
-runs an isolated no-emit typecheck without workspace project references. Tests
-read selected source files for boundary assertions; they do not run those files.
-SQL is inspected as text only. No database driver or connection is permitted.
-This is a capability-limited test graph, NOT an OS sandbox. No test results are
-claimed until separate authorization to execute the runner.
+Neither runtime role owns objects, inherits the owner, creates schemas/tables/
+temporary tables, alters functions/triggers, creates roles, changes replication
+mode, or has policy/history DELETE/TRUNCATE privileges. Functions are SECURITY
+INVOKER, with fixed search paths, not privileged write/approval entry points.
+Future owner-created functions do not grant PUBLIC execution by default.
+No operational roles are created. These fixture-only role names/grants are not
+an approved deployment privilege policy.
 
-## Future disposable PostgreSQL runner (not created)
+The full existing `pool_devices` definition is imported as pure metadata from
+`lib/db/src/schema/pool-devices.ts`. The test emitter preserves all columns,
+types, NOT NULL/default/primary-key properties and fails if unsupported metadata
+is introduced. It does not import the DB client or run operational migrations.
 
-Use an allowlisted environment, never copy inherited DB/PG/service/TLS variables,
-Clerk/device credentials, dotenv state or preload options. Temporary HOME and
-`psql -X` prevent ambient user files. Create a private unique data/socket directory,
-disable TCP, construct socket-only connection parameters internally, and refuse
-all supplied URLs/hosts/targets. Validate generated role/database/socket identity.
-Only synthetic fixtures and an injected test client are allowed. Cleanup stops
-only the owned cluster and removes only its temporary root; hard termination may
-leave a private directory that is never treated as success. Execution needs
-separate approval; operational DATABASE_URL is never a fallback.
+## Transactions and replay
+
+The repository uses one connection, scoped advisory locks, bounded timeouts,
+CAS writes and rollback/handle invalidation. Policy changes clear old evidence;
+observation ordering and complete lifecycle history are validated transactionally.
+CHECK/FK/index presence alone does not prove these cross-record rules.
+
+Generic transactions check expected versions first. The separate action operation
+authorizes the current caller, locks K, looks up the scoped key and compares its
+canonical fingerprint **before** current-version checks. Matching retries return
+the original committed transition without writing, even after later changes.
+Conflicting reuse fails; revoked access never authorizes replay. Receipt, incident
+and state commit together. Unknown COMMIT outcomes are not automatically retried.
+
+## Verification and remaining blockers
+
+Use only the dedicated private PostgreSQL runner for database tests:
+`python3 artifacts/api-server/test/run-alarm-postgres-isolated.py`.
+The dedicated mapper, persistence and foundation runners remain offline.
+
+Repository/API regressions use the restricted writer. The separate fixture-owner
+pool is used only for synthetic seed data and explicit fault/bypass experiments.
+Reader tests exercise repository reads and verify write denial. Malformed-driver
+fault injection preserves codec/service fail-closed tests now that SQL rejects
+those corrupt records before storage.
+
+Operational migration history still overlaps between registered generated SQL
+and standalone patches. No applied history is assumed or migration number chosen.
+Resolve that separately under explicit read-only authorization before proposing
+an additive operational migration and matching Drizzle schema strategy.
+
+Still unapproved/unimplemented: permitting approval and canonical digest binding,
+operational roles/installation/wiring, live evaluation, workers/watchdogs,
+notifications and hardware integration. Restart tests are reconnections, not a
+full server-crash durability experiment. Passing isolated tests does not activate
+storage or make the system physically safe.

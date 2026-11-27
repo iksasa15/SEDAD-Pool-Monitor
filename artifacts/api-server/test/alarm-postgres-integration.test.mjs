@@ -13,6 +13,8 @@ import { POLICY_COLUMNS } from "../src/repositories/alarms/postgres-types.ts";
 import { disabledMonitoringStatus } from "../src/services/alarms/foundation.ts";
 import { registerSensorIncidentApiTests } from "./sensor-incident-api.test.mjs";
 import "./user-authorization.test.mjs";
+import { prepareAlarmTestSchema, alarmTestRoles } from "./alarm-postgres-test-schema.mjs";
+import { registerAlarmSecurityTests, corruptAlarmReads } from "./alarm-postgres-security.test.mjs";
 
 const configPath = process.env.SEDAD_ALARM_TEST_CONFIG;
 if (!configPath) throw new Error("Disposable runner configuration required; no fallback.");
@@ -29,22 +31,22 @@ assert.equal((await stat(home)).mode & 0o077, 0);
 assert.deepEqual(Object.keys(config).sort(),
   ["database", "host", "marker", "port", "root", "user"].sort());
 assert.equal(typeof config.user, "string");
-const pool = new pg.Pool({ host: socket, port: config.port, database: config.database,
+const bootstrapPool = new pg.Pool({ host: socket, port: config.port, database: config.database,
   user: config.user, max: 16, connectionTimeoutMillis: 2000, idleTimeoutMillis: 1000 });
-pool.on("error", () => {}); // Unexpected idle socket failures still fail subsequent operations.
-after(() => pool.end());
-const identity = await pool.query("SELECT current_database() AS name,inet_server_addr() AS address");
+bootstrapPool.on("error", () => {});
+after(() => bootstrapPool.end());
+const identity = await bootstrapPool.query("SELECT current_database() AS name,inet_server_addr() AS address");
 assert.equal(identity.rows[0].name, "postgres");
 assert.equal(identity.rows[0].address, null);
 const source = process.env.SEDAD_ALARM_SOURCE_ROOT;
 if (!source) throw new Error("Source root required.");
-// Prerequisite has only the real FK target shape, not unrelated operational schemas.
-await pool.query("CREATE TABLE public.pool_devices(id TEXT PRIMARY KEY)");
-await pool.query(await readFile(resolve(source, "artifacts/api-server/test/fixtures/alarm-persistence-v1.sql"), "utf8"));
+const { owner: pool, reader: readerPool, writer: writerPool } =
+  await prepareAlarmTestSchema(bootstrapPool, pg, config, source);
+after(async () => { await Promise.all([pool.end(), readerPool.end(), writerPool.end()]); });
 
 const limits = { lockMs: 500, statementMs: 2000, idleMs: 3000, operationMs: 2500, acquireMs: 2000 };
 const options = { now: () => 50, limits };
-const repo = new PostgresAlarmRepository(pool, options);
+const repo = new PostgresAlarmRepository(writerPool, options);
 let serial = 0;
 const actor = Object.freeze({ environment: "development", issuer: "https://synthetic.invalid",
   subject: "synthetic-subject", internalUserId: "synthetic-user", role: "synthetic-untrusted-role" });
@@ -66,7 +68,8 @@ function draft(c) {
 async function fixture(approved = true) {
   const c = { environment: "development", poolScope: "sedad-existing-pool",
     deviceId: `synthetic-device-${++serial}`, ruleKey: "synthetic-rule" };
-  await pool.query("INSERT INTO public.pool_devices(id) VALUES($1)", [c.deviceId]);
+  await pool.query(`INSERT INTO public.pool_devices(id,name,type,status,last_seen)
+    VALUES($1,'Synthetic Pi','Raspberry Pi','Offline',to_timestamp(0))`, [c.deviceId]);
   const p = approved ? { ...draft(c), approvalState: "Approved", config: {
     metric: "temperature", kind: "stale", severity: "Warning", unit: "°C",
     direction: null, trip: null, recover: null, triggerDurationMs: 0, triggerSamples: 1,
@@ -290,14 +293,20 @@ test("corrupt policy JSON is invalid storage, not absence", async () => {
   await pool.query(`UPDATE public.alarm_policies SET configuration='{}' WHERE ${where}`, sameScope(c))
     .then(() => assert.fail("Approved update must be protected"), e => assert.equal(e.code, "23514"));
   const d = await fixture(false);
-  await pool.query(`UPDATE public.alarm_policies SET configuration='{\"trip\":\"bad\"}' WHERE ${where}`, sameScope(d));
-  await rejects(() => repo.getPolicy(d, { policyId: "synthetic-policy", revision: 1 }), "INVALID_STORAGE_DATA");
+  await assert.rejects(pool.query(`UPDATE public.alarm_policies SET configuration='{\"trip\":\"bad\"}' WHERE ${where}`,
+    sameScope(d)), error => error.code === "23514");
+  const corrupted = new PostgresAlarmRepository(corruptAlarmReads(writerPool, rows =>
+    rows.map(row => "configuration" in row ? { ...row, configuration: { trip: "bad" } } : row)), options);
+  await rejects(() => corrupted.getPolicy(d, { policyId: "synthetic-policy", revision: 1 }), "INVALID_STORAGE_DATA");
 });
 test("corrupt retired-ID state fails before callback without becoming missing", async () => {
   const c = await fixture(); await bootstrap(c);
-  await pool.query(`UPDATE public.alarm_rule_states SET retired_policy_ids=ARRAY['synthetic-policy'] WHERE ${where}`, sameScope(c));
+  await assert.rejects(pool.query(`UPDATE public.alarm_rule_states SET retired_policy_ids=ARRAY['synthetic-policy'] WHERE ${where}`,
+    sameScope(c)), error => error.code === "23514");
+  const corrupted = new PostgresAlarmRepository(corruptAlarmReads(writerPool, rows =>
+    rows.map(row => "s_retired_policy_ids" in row ? { ...row, s_retired_policy_ids: ["synthetic-policy"] } : row)), options);
   let entered = false;
-  await rejects(() => repo.withRuleTransaction(c, expected(0), async () => { entered = true; }), "INVALID_STORAGE_DATA");
+  await rejects(() => corrupted.withRuleTransaction(c, expected(0), async () => { entered = true; }), "INVALID_STORAGE_DATA");
   assert.equal(entered, false);
 });
 test("history not matching the incident snapshot is invalid storage", async () => {
@@ -361,7 +370,7 @@ test("policy rollback/replacement without exact retired lineage is rejected", as
 test("draft creation uses an explicit trusted verifier and server provenance/time", async () => {
   const c = await fixture(false), p = draft(c); p.policyId = "synthetic-new-draft";
   await rejects(() => repo.withPolicyTransaction(c, tx => tx.insertDraft(p, actor)), "APPROVAL_DENIED");
-  const trusted = new PostgresAlarmRepository(pool, { ...options,
+  const trusted = new PostgresAlarmRepository(writerPool, { ...options,
     verifyActor: async candidate => candidate === actor });
   await trusted.withPolicyTransaction(c, tx => tx.insertDraft(p, actor));
   const stored = await repo.getPolicy(c, { policyId: p.policyId, revision: 1 });
@@ -370,7 +379,7 @@ test("draft creation uses an explicit trusted verifier and server provenance/tim
 });
 test("approval stays denied even with role claims or malformed positive authorizer", async () => {
   const c = await fixture(false); let consulted = false;
-  const store = new PostgresAlarmRepository(pool, { ...options, verifyActor: async () => true,
+  const store = new PostgresAlarmRepository(writerPool, { ...options, verifyActor: async () => true,
     approvalAuthorizer: async () => { consulted = true; return { allowed: true }; } });
   await rejects(() => store.withPolicyTransaction(c, tx => tx.approveDraft(
     { policyId: "synthetic-policy", revision: 1 }, { actor, expectedRowVersion: 1,
@@ -380,7 +389,7 @@ test("approval stays denied even with role claims or malformed positive authoriz
 });
 test("BIGINT maximum survives actual driver strings", async () => {
   const c = await fixture(false), d = draft(c); d.policyId = "synthetic-max"; d.revision = Number.MAX_SAFE_INTEGER;
-  const store = new PostgresAlarmRepository(pool, { ...options, verifyActor: async () => true });
+  const store = new PostgresAlarmRepository(writerPool, { ...options, verifyActor: async () => true });
   await store.withPolicyTransaction(c, tx => tx.insertDraft(d, actor));
   assert.equal((await repo.getPolicy(c, d)).revision, Number.MAX_SAFE_INTEGER);
 });
@@ -398,7 +407,7 @@ test("incident pagination is scoped, deterministic and preserves every record", 
 test("new repository instance restores exact stored counters and lifecycle state", async () => {
   const c = await fixture(), s = await active(c), ack = action(c, s);
   await repo.withRuleTransaction(c, expected(1, 1), tx => tx.writeAtomically(ack));
-  const freshPool = new pg.Pool({ host: socket, port: 5432, database: "postgres", user: config.user, max: 1 });
+  const freshPool = new pg.Pool({ host: socket, port: 5432, database: "postgres", user: alarmTestRoles.writer, max: 1 });
   try {
     const restarted = new PostgresAlarmRepository(freshPool, options);
     const restored = await restarted.withRuleTransaction(c, expected(2, 2), async tx => (await tx.loadState()).state);
@@ -408,7 +417,7 @@ test("new repository instance restores exact stored counters and lifecycle state
 test("commit transport ambiguity is reported explicitly, never retried", async () => {
   const c = await fixture(); let commits = 0;
   const wrapped = { connect: async () => {
-    const client = await pool.connect();
+    const client = await writerPool.connect();
     return { release: flag => client.release(flag), query: async (sql, args) => {
       const result = await client.query(sql, args);
       if (sql === "COMMIT") { commits++; throw new Error("synthetic lost reply"); }
@@ -422,7 +431,7 @@ test("commit transport ambiguity is reported explicitly, never retried", async (
 test("callback deadline rolls back and late handle use is closed", async () => {
   const c = await fixture(); let handle, unblock;
   const barrier = new Promise(r => { unblock = r; });
-  const store = new PostgresAlarmRepository(pool, { ...options, limits: { ...limits, operationMs: 25 } });
+  const store = new PostgresAlarmRepository(writerPool, { ...options, limits: { ...limits, operationMs: 25 } });
   await rejects(() => store.withRuleTransaction(c, expected(null), async tx => { handle = tx; await barrier; }), "STORAGE_UNAVAILABLE");
   unblock(); await rejects(() => handle.loadState(), "TRANSACTION_CLOSED");
 });
@@ -484,7 +493,7 @@ test("duplicate observation cursor cannot accumulate persistence samples", async
 
 test("valid retired-ID replacement persists; returning to retired ID is rejected", async () => {
   const c = await fixture(false), s = await bootstrap(c);
-  const store = new PostgresAlarmRepository(pool, { ...options, verifyActor: async () => true });
+  const store = new PostgresAlarmRepository(writerPool, { ...options, verifyActor: async () => true });
   const replacement = { ...draft(c), policyId: "synthetic-replacement" };
   await store.withPolicyTransaction(c, tx => tx.insertDraft(replacement, actor));
   const state = { ...clone(s), rowVersion: 1, state: { ...s.state,
@@ -502,7 +511,7 @@ test("valid retired-ID replacement persists; returning to retired ID is rejected
 
 test("same-policy revision rollback is rejected without rewriting saved state", async () => {
   const c = await fixture(false), s = await bootstrap(c);
-  const store = new PostgresAlarmRepository(pool, { ...options, verifyActor: async () => true });
+  const store = new PostgresAlarmRepository(writerPool, { ...options, verifyActor: async () => true });
   await store.withPolicyTransaction(c, tx => tx.insertDraft({ ...draft(c), revision: 2 }, actor));
   const next = { ...clone(s), rowVersion: 1, state: { ...s.state, policyRevision: 2 } };
   await repo.withRuleTransaction(c, expected(0), tx => tx.writeAtomically({
@@ -715,7 +724,7 @@ function actionCommand(s, key = "synthetic-replay-key", type = "acknowledge") {
   return { incidentId: s.latestIncidentId, action: type, reason: "Synthetic authorized response",
     idempotencyKey: key, expected: expected(s.rowVersion, s.latestIncident.incident.version) };
 }
-function actionStore(extra = {}, driver = pool) {
+function actionStore(extra = {}, driver = writerPool) {
   return new PostgresAlarmRepository(driver, { ...options, now: () => 200,
     authorizeIncidentAction: async () => actor, ...extra });
 }
@@ -723,7 +732,7 @@ test("action authorization precedes lock and receipt lookup; replay performs no 
   const c = await fixture(), s = await active(c), events = [];
   const traced = { connect: async () => {
     events.push("connect");
-    const client = await pool.connect();
+    const client = await writerPool.connect();
     return { release: flag => client.release(flag), query: async (sql, args) => {
       events.push(sql); return client.query(sql, args);
     } };
@@ -811,7 +820,7 @@ test("receipt replay survives closure and a different latest incident without re
 test("revoked access, missing authorizer and failed identity verification never open a connection", async () => {
   const c = await fixture(), s = await active(c), command = actionCommand(s);
   let allowed = true, connections = 0;
-  const driver = { connect: async () => { connections++; return pool.connect(); } };
+  const driver = { connect: async () => { connections++; return writerPool.connect(); } };
   const store = actionStore({ authorizeIncidentAction: async () => allowed ? actor : null }, driver);
   await store.executeIncidentAction(c, command);
   allowed = false; connections = 0;
@@ -832,7 +841,7 @@ test("lost COMMIT response can be retried with the exact request and returns its
   const c = await fixture(), s = await active(c), command = actionCommand(s);
   let commits = 0, clocks = 0;
   const driver = { connect: async () => {
-    const client = await pool.connect();
+    const client = await writerPool.connect();
     return { release: flag => client.release(flag), query: async (sql, args) => {
       const result = await client.query(sql, args);
       if (sql === "COMMIT" && ++commits === 1) throw new Error("Synthetic lost COMMIT reply");
@@ -853,7 +862,7 @@ test("lost COMMIT response can be retried with the exact request and returns its
 test("receipt, incident and state roll back together; an uncommitted key may safely retry", async () => {
   const c = await fixture(), s = await active(c), command = actionCommand(s);
   const driver = { connect: async () => {
-    const client = await pool.connect();
+    const client = await writerPool.connect();
     return { release: flag => client.release(flag), query: async (sql, args) => {
       const result = await client.query(sql, args);
       if (sql.startsWith("INSERT INTO public.sensor_incident_transitions"))
@@ -910,4 +919,5 @@ test("receipt keys are isolated by full rule context and incident identity", asy
   assert.equal(await count(c, "sensor_incident_transitions"), 2);
 });
 
-registerSensorIncidentApiTests({ pool, repo, fixture, active, activation, options, count, readState });
+registerSensorIncidentApiTests({ pool: writerPool, repo, fixture, active, activation, options, count, readState });
+registerAlarmSecurityTests({ pool, readerPool, writerPool, repo, fixture, active, options });

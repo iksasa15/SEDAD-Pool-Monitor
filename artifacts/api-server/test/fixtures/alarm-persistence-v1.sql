@@ -1,11 +1,10 @@
--- PROVISIONAL DESIGN ONLY. UNEXECUTED. NOT AN APPROVED MIGRATION.
--- No runner imports or executes this file. Do not add it to the Drizzle journal.
--- Exactly four alarm tables; public.pool_devices must already exist in a future
--- disposable fixture. No operational schema/data changes are authorized.
--- See ALARM_PERSISTENCE_PHASE2.md for intentionally unresolved SQL/codecs gaps.
--- JSONB CHECKs below are shape checks, NOT full policy/actor/calibration validation.
--- All identifiers/text resource limits, runtime grants, Draft deletion, SQL text
--- helpers and transactional cross-record protections require separate approval.
+-- PROVISIONAL DISPOSABLE TEST FIXTURE. NOT AN APPROVED OPERATIONAL MIGRATION.
+-- Executed only by the private PostgreSQL test harness, never operational tools.
+-- Requires the validation helpers and source-derived pool_devices prerequisite.
+-- Exactly four alarm tables. No monitoring, approval or operational storage.
+-- Stored actors are snapshots, NOT verified authority. Cross-row history,
+-- ordering, authorization and approval digest binding remain adapter boundaries.
+-- Policy IDs, including Drafts, are retained: DELETE and TRUNCATE are denied.
 
 CREATE TABLE public.alarm_policies (
   schema_version SMALLINT NOT NULL CHECK (schema_version = 1),
@@ -26,6 +25,14 @@ CREATE TABLE public.alarm_policies (
   approval_reference TEXT,
   approval_content_digest TEXT COLLATE "C",
   PRIMARY KEY (environment,pool_scope,device_id,rule_key,policy_id,revision),
+  CHECK (public.sedad_alarm_v1_text(device_id) AND public.sedad_alarm_v1_text(rule_key)
+    AND public.sedad_alarm_v1_text(policy_id)),
+  CHECK (public.sedad_alarm_v1_actor(created_actor,environment)),
+  CHECK (public.sedad_alarm_v1_configuration(configuration,device_id,approval_state = 'Approved')),
+  CHECK (approval_actor IS NULL OR public.sedad_alarm_v1_actor(approval_actor,environment,true)),
+  CHECK (approval_reference IS NULL OR public.sedad_alarm_v1_text(approval_reference)),
+  CHECK (approval_state = 'Draft' OR public.sedad_alarm_v1_calibration(calibration_snapshot,configuration,device_id,environment,
+    approval_actor,approved_at_ms,approval_reference)),
   CHECK (COALESCE(
     (approval_state = 'Draft' AND calibration_snapshot IS NULL AND approval_actor IS NULL
       AND approved_at_ms IS NULL AND approval_reference IS NULL AND approval_content_digest IS NULL)
@@ -58,6 +65,11 @@ CREATE TABLE public.sensor_incidents (
   created_at_ms BIGINT NOT NULL CHECK (created_at_ms BETWEEN -62135596800000 AND 253402300799999),
   updated_at_ms BIGINT NOT NULL CHECK (updated_at_ms BETWEEN -62135596800000 AND 253402300799999),
   PRIMARY KEY (environment,pool_scope,device_id,rule_key,incident_id),
+  CHECK (public.sedad_alarm_v1_text(device_id) AND public.sedad_alarm_v1_text(rule_key)
+    AND public.sedad_alarm_v1_text(incident_id) AND public.sedad_alarm_v1_text(policy_id)),
+  CHECK (acknowledged_by IS NULL OR public.sedad_alarm_v1_text(acknowledged_by)),
+  CHECK (acknowledged_actor IS NULL OR (public.sedad_alarm_v1_actor(acknowledged_actor,environment)
+    AND acknowledged_actor->>'internalUserId' = acknowledged_by)),
   FOREIGN KEY (environment,pool_scope,device_id,rule_key,policy_id,policy_revision)
     REFERENCES public.alarm_policies(environment,pool_scope,device_id,rule_key,policy_id,revision)
     ON UPDATE NO ACTION ON DELETE NO ACTION,
@@ -102,6 +114,10 @@ CREATE TABLE public.alarm_rule_states (
   condition TEXT COLLATE "C" NOT NULL CHECK (condition IN ('breach','recovered','hold','unknown')),
   latest_incident_id TEXT COLLATE "C",
   PRIMARY KEY (environment,pool_scope,device_id,rule_key),
+  CHECK (public.sedad_alarm_v1_text(device_id) AND public.sedad_alarm_v1_text(rule_key)
+    AND public.sedad_alarm_v1_text(policy_id)),
+  CHECK (latest_incident_id IS NULL OR public.sedad_alarm_v1_text(latest_incident_id)),
+  CONSTRAINT alarm_states_retired_valid CHECK (public.sedad_alarm_v1_retired(retired_policy_ids,policy_id)),
   FOREIGN KEY (environment,pool_scope,device_id,rule_key,policy_id,policy_revision)
     REFERENCES public.alarm_policies(environment,pool_scope,device_id,rule_key,policy_id,revision)
     ON UPDATE NO ACTION ON DELETE NO ACTION,
@@ -117,8 +133,7 @@ CREATE TABLE public.alarm_rule_states (
     OR (condition = 'recovered' AND recovery_samples > 0 AND breach_samples = 0)
     OR (condition IN ('hold','unknown') AND breach_samples = 0 AND recovery_samples = 0)),
   CHECK (last_observed_at_ms IS NULL OR updated_at_ms >= last_observed_at_ms)
-  -- Retired-array validation and latest-incident cross-row ordering/lineage
-  -- are deliberately NOT claimed to be enforced here.
+  -- Cross-row ordering/lineage still requires the validated repository.
 );
 
 CREATE TABLE public.sensor_incident_transitions (
@@ -141,6 +156,14 @@ CREATE TABLE public.sensor_incident_transitions (
   idempotency_key TEXT COLLATE "C",
   request_fingerprint TEXT COLLATE "C",
   PRIMARY KEY (environment,pool_scope,device_id,rule_key,transition_id),
+  CHECK (public.sedad_alarm_v1_text(device_id) AND public.sedad_alarm_v1_text(rule_key)
+    AND public.sedad_alarm_v1_text(transition_id) AND public.sedad_alarm_v1_text(incident_id)),
+  CHECK (public.sedad_alarm_v1_reason(reason)),
+  CHECK (actor_id IS NULL OR public.sedad_alarm_v1_text(actor_id)),
+  CHECK (observation_id IS NULL OR public.sedad_alarm_v1_text(observation_id)),
+  CHECK (idempotency_key IS NULL OR public.sedad_alarm_v1_text(idempotency_key)),
+  CHECK (actor_snapshot IS NULL OR (public.sedad_alarm_v1_actor(actor_snapshot,environment)
+    AND actor_snapshot->>'internalUserId' = actor_id)),
   FOREIGN KEY (environment,pool_scope,device_id,rule_key,incident_id)
     REFERENCES public.sensor_incidents(environment,pool_scope,device_id,rule_key,incident_id)
     ON UPDATE NO ACTION ON DELETE NO ACTION,
@@ -163,9 +186,9 @@ CREATE UNIQUE INDEX sensor_incident_transitions_action_idx
   ON public.sensor_incident_transitions(environment,pool_scope,device_id,rule_key,incident_id,idempotency_key)
   WHERE idempotency_key IS NOT NULL;
 
--- Proposed protections only; SQL syntax/behavior has NOT been tested.
+-- Invoker-security guards. Runtime roles have no ownership/trigger privileges.
 CREATE FUNCTION public.sedad_alarm_v1_reject_transition_mutation() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog AS $$
 BEGIN
   RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'Alarm transition history is append-only.';
 END;
@@ -178,9 +201,9 @@ CREATE TRIGGER alarm_transitions_no_truncate BEFORE TRUNCATE
   EXECUTE FUNCTION public.sedad_alarm_v1_reject_transition_mutation();
 
 CREATE FUNCTION public.sedad_alarm_v1_protect_policy_update() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql SET search_path = pg_catalog AS $$
 BEGIN
-  IF OLD.approval_state = 'Approved' OR
+  IF OLD.approval_state = 'Approved' OR NEW.approval_state <> 'Draft' OR
     ROW(NEW.schema_version,NEW.environment,NEW.pool_scope,NEW.device_id,NEW.rule_key,
         NEW.policy_id,NEW.revision,NEW.created_at_ms,NEW.created_actor)
     IS DISTINCT FROM
@@ -193,5 +216,26 @@ END;
 $$;
 CREATE TRIGGER alarm_policies_protect_update BEFORE UPDATE ON public.alarm_policies
   FOR EACH ROW EXECUTE FUNCTION public.sedad_alarm_v1_protect_policy_update();
--- Policy DELETE/TRUNCATE protection and non-owner runtime grants are UNRESOLVED.
--- No approval permissions, roles, grants, activation defaults or seed rows added.
+
+CREATE FUNCTION public.sedad_alarm_v1_protect_policy_insert() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+BEGIN
+  -- Only the non-login fixture owner can seed historical Approved test records.
+  -- No role, including the owner, can promote a Draft through UPDATE.
+  IF NEW.approval_state <> 'Draft' AND current_user <> 'sedad_alarm_migration_owner' THEN
+    RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'Policy approval is disabled.';
+  END IF;
+  RETURN NEW;
+END; $$;
+CREATE TRIGGER alarm_policies_protect_insert BEFORE INSERT ON public.alarm_policies
+  FOR EACH ROW EXECUTE FUNCTION public.sedad_alarm_v1_protect_policy_insert();
+
+CREATE FUNCTION public.sedad_alarm_v1_retain_policy() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+BEGIN
+  RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'Policy identities, including Drafts, must be retained.';
+END; $$;
+CREATE TRIGGER alarm_policies_no_delete BEFORE DELETE ON public.alarm_policies
+  FOR EACH ROW EXECUTE FUNCTION public.sedad_alarm_v1_retain_policy();
+CREATE TRIGGER alarm_policies_no_truncate BEFORE TRUNCATE ON public.alarm_policies
+  FOR EACH STATEMENT EXECUTE FUNCTION public.sedad_alarm_v1_retain_policy();

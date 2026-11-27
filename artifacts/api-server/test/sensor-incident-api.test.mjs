@@ -34,6 +34,8 @@ export function registerSensorIncidentApiTests({ pool, repo, fixture, active, ac
           const client = await pool.connect();
           return { release: flag => client.release(flag), query: async (sql, values) => {
             const result = await client.query(sql, values);
+            if (config.corruptState && sql.includes("LEFT JOIN public.sensor_incidents"))
+              result.rows = result.rows.map(row => ({ ...row, s_retired_policy_ids: ["synthetic-policy"] }));
             if (sql === "COMMIT" && config.loseCommitReply) {
               config.loseCommitReply = false; throw new Error("Synthetic lost reply");
             }
@@ -214,9 +216,9 @@ export function registerSensorIncidentApiTests({ pool, repo, fixture, active, ac
         assert.equal(result.status, 503);
         assert.equal(JSON.stringify(result).includes("credential detail"), false);
       });
-    await pool.query(`UPDATE public.alarm_rule_states SET retired_policy_ids=ARRAY['synthetic-policy']::text[]
-      WHERE device_id=$1`, [c.deviceId]);
-    await withApi({}, async request => {
+    // The database now rejects this shape; corrupt only a synthetic transport
+    // result to retain independent fail-closed service/codec regression coverage.
+    await withApi({ corruptState: true }, async request => {
       const result = await request(base(c));
       assert.equal(result.status, 503); assert.equal(result.body.code, "INVALID_STORAGE_DATA");
     });

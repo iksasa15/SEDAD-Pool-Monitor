@@ -18,9 +18,14 @@ const fresh = [
   "artifacts/api-server/test/alarm-postgres-mappers-offline.test.mjs",
   "artifacts/api-server/test/alarm-postgres-boundaries-offline.test.mjs",
   "artifacts/api-server/test/run-alarm-postgres-offline.mjs",
+  "artifacts/api-server/test/alarm-postgres-security.test.mjs",
+  "artifacts/api-server/test/alarm-postgres-test-schema.mjs",
+  "artifacts/api-server/test/fixtures/alarm-persistence-validation.sql",
+  "artifacts/api-server/test/fixtures/alarm-test-roles.sql",
+  "artifacts/api-server/test/fixtures/alarm-test-grants.sql",
 ];
 
-test("all seven new files are outside operational schema/migration discovery", async () => {
+test("all persistence fixtures and helpers are outside operational schema/migration discovery", async () => {
   for (const path of fresh) {
     assert.equal(relative(resolve(root, "lib/db"), resolve(root, path)).startsWith(".."), true);
     assert.ok((await read(path)).length > 0);
@@ -46,9 +51,10 @@ test("pure modules have no I/O, database imports, runtime registration or evalua
   assert.doesNotMatch(mapper, /VerifiedActorProvenance|initialRuleState/);
 });
 
-test("fixture is explicitly provisional, unexecuted and contains exactly four table declarations", async () => {
+test("fixture is explicitly disposable/provisional and contains exactly four table declarations", async () => {
   const sql = await read("artifacts/api-server/test/fixtures/alarm-persistence-v1.sql");
-  assert.match(sql, /PROVISIONAL DESIGN ONLY\. UNEXECUTED/);
+  assert.match(sql, /PROVISIONAL DISPOSABLE TEST FIXTURE/);
+  assert.match(sql, /NOT AN APPROVED OPERATIONAL MIGRATION/);
   const tables = [...sql.matchAll(/CREATE TABLE public\.([a-z_]+)\s*\(/g)].map(m => m[1]).sort();
   assert.deepEqual(tables, ["alarm_policies", "alarm_rule_states",
     "sensor_incident_transitions", "sensor_incidents"]);

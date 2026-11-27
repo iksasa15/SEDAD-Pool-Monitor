@@ -108,8 +108,9 @@ which rechecks authorization and returns a receipt if the commit succeeded.
 This relies on the existing append-only/unique protections and trusted writers,
 not on protection against a database/schema administrator.
 
-No API/mobile integration, operational instance, activation or identity wiring is
-added. Generic transactions retain their original expected-version-first behavior.
+Incident services/API and mobile integration now exist separately. No operational
+adapter instance is registered and action permissions remain denied by default.
+Generic transactions retain their original expected-version-first behavior.
 
 ## Actor/approval boundary
 
@@ -117,7 +118,8 @@ Draft insertion requires a trusted injected request-bound `verifyActor` returnin
 literal true. Its absence denies insertion; a caller cannot gain trust from a
 role name or stored actor snapshot. Creation provenance is copied from that
 verified actor, and creation time comes from injected `now`, not the DTO's claims.
-The application has no adapter instance or identity-verifier wiring.
+The application has no operational adapter instance. The incident-service boundary
+derives identity from verified access; tests inject synthetic verified contexts.
 
 `approveDraft` consults the injected authorizer only after actor verification, but
 always denies. The preserved Phase 1 ApprovalCapability type contains ONLY
@@ -143,11 +145,38 @@ inside this new cluster; no existing/shared cluster is used. Test configuration 
 generated internally, exact-key validated, and has no URL/password or external
 target option. Missing configuration fails without fallback.
 
-The prerequisite fixture is a minimal `pool_devices(id TEXT PRIMARY KEY)` for FK
-compatibility, not a claim of complete operational-schema parity. The existing
-four-table provisional fixture is applied ONLY to this new cluster. The SQL file
-itself remains provisional; this does not resolve its documented design gaps or
-operational migration-history overlap.
+The prerequisite is emitted from the complete source-defined `pool_devices`
+Drizzle metadata, preserving columns, types, nullability, defaults and primary key.
+Unsupported future constraints fail preparation rather than being silently omitted.
+The four-table provisional fixture and its validation helpers are applied ONLY to
+this new cluster. This does not establish parity with any operational database or
+resolve operational migration-history overlap.
+
+The non-login `sedad_alarm_migration_owner` owns fixture objects. Direct restricted
+reader/writer logins have no ownership or owner membership. Repository/API writes
+run through the writer, including reconnect and lost-COMMIT tests. The separate
+owner pool is for synthetic seeding and deliberate fault/bypass experiments only.
+The reader exercises the same repository read path with SELECT-only table rights.
+
+The writer has SELECT/INSERT on alarm tables, UPDATE on state/incidents and
+UPDATE(row_version) on policies because PostgreSQL FOR SHARE requires an UPDATE
+privilege. It cannot update configuration/approval fields. Policy INSERT guards
+reject Approved records from runtime roles; every Draft promotion is denied.
+Only the fixture owner can seed historical Approved records. No permitting
+application approval path or operational role has been added.
+
+Draft and Approved policy identities are retained: DELETE/TRUNCATE are denied.
+Approved UPDATE and history UPDATE/DELETE/TRUNCATE are protected by triggers.
+Dedicated tests prove guards still hold when destructive rights are accidentally
+granted, then restore the restricted grants. Runtime schema/trigger/function
+alteration, owner-role assumption and replication-mode bypass are denied.
+
+SQL helpers enforce critical identifier/text, reason UTF-16 length, actor/JSON
+structure, finite numbers, diagnostic arrays, calibration binding and retired-ID
+rules. Helpers use invoker security and fixed search paths, not privileged writes.
+Full WHATWG URL canonicalization, current authorization, approval digest binding,
+cross-record history/ordering and cooperating-writer serialization are not replaced
+by SQL checks. Administrators with DDL/ownership remain outside these protections.
 
 Synthetic test writes COMMIT to prove cross-connection persistence, locking and
 rollback behavior. They are removed by stopping/deleting the entire owned cluster,
@@ -162,13 +191,18 @@ test graph. No workspace build, tsbuildinfo or generated operational schema occu
 
 ## Still outside the demonstrated scope
 
-Positive policy approval and its canonical content binding; authenticated action
-receipt replay; application/service integration; telemetry workers/watchdogs;
+Positive policy approval and its canonical content binding; operational storage
+registration and operational privilege approval; telemetry workers/watchdogs;
 notification delivery; hardware/AI; deployment and operational migrations.
+Authenticated receipt replay and service/API integration ARE implemented and
+covered using synthetic verified contexts and restricted database logins.
 Reconnect tests exercise a new pool/repository, not a PostgreSQL server crash.
 The lost-COMMIT test injects a lost reply AFTER a real local COMMIT; it is not
 a physical network-partition or process-kill experiment.
 
-The provisional SQL still lacks some full codec-equivalent JSON/text/array
-constraints, finalized role grants, policy DELETE/TRUNCATE protections and an
-operational migration baseline. Storage tests do not make it production-ready.
+The SQL and role grants remain disposable fixtures, not an approved operational
+migration/role policy. Migration-history reconciliation and a schema-management
+strategy are still required before operational promotion. Full codec equivalence,
+administrator-proof security and crash-durability claims are not made. Storage
+tests do not enable monitoring, remove ALARM_STORAGE_NOT_CONFIGURED, or make the
+application production-ready.

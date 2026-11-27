@@ -12,6 +12,7 @@ import { SensorDeviceScopeError } from "./repositories/sensor-device-scope";
 import { allowedOrigins, productionBoundary } from "./config/public-origin";
 import { requestLimit } from "./middleware/request-limits";
 import { verifiedGrantIdentity } from "./services/grant-identity";
+import { bindSensorIncidentAccess } from "./services/alarms/sensor-incident-access";
 
 const app: Express = express();
 app.disable("etag");
@@ -100,7 +101,10 @@ app.use(
       findPrincipal: async (subject, req) => {
         const identity = verifiedGrantIdentity(subject, getAuth(req).sessionClaims?.iss,
           process.env.CLERK_PUBLISHABLE_KEY, production);
-        return identity ? findPrincipal(identity) : null;
+        if (!identity) return null;
+        const principal = await findPrincipal(identity);
+        if (principal) res.locals.sensorIncidentAccess = bindSensorIncidentAccess(identity, principal);
+        return principal;
       },
     })(req, res, next);
   },

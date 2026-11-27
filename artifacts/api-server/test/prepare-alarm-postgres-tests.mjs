@@ -16,6 +16,9 @@ const require = createRequire(import.meta.url);
 const env = { HOME: directory, NODE_ENV: "test" };
 const files = ["postgres-alarm-repository.ts", "postgres-alarm-validation.ts"]
   .map(name => join(api, "src/repositories/alarms", name));
+files.push(join(api, "src/routes/sensor-incidents.ts"),
+  join(api, "src/services/alarms/sensor-incidents.ts"),
+  join(api, "src/services/alarms/sensor-incident-access.ts"));
 const config = join(directory, "typecheck.json");
 const contract = join(directory, "injected-pool-contract.ts");
 await writeFile(contract, `
@@ -46,15 +49,17 @@ const result = await build({
 });
 const pure = new Set([
   "src/repositories/alarm-repository.ts",
+  "src/routes/sensor-incidents.ts", "src/middleware/user-authorization.ts", "src/services/grant-identity.ts",
   ...["postgres-types.ts", "postgres-row-mappers.ts", "postgres-alarm-repository.ts",
     "postgres-alarm-validation.ts", "incident-action.ts"].map(n => `src/repositories/alarms/${n}`),
   ...["persistence-types.ts", "persistence-codecs.ts", "types.ts", "policy-validation.ts",
-    "foundation.ts", "lifecycle.ts"].map(n => `src/services/alarms/${n}`),
-  "test/alarm-postgres-integration.test.mjs",
+    "foundation.ts", "lifecycle.ts", "sensor-incidents.ts", "sensor-incident-access.ts"].map(n => `src/services/alarms/${n}`),
+  "test/alarm-postgres-integration.test.mjs", "test/sensor-incident-api.test.mjs", "test/user-authorization.test.mjs",
 ].map(p => resolve(api, p)));
 for (const input of Object.keys(result.metafile.inputs)) {
   const path = resolve(api, input);
-  if (!path.includes("/node_modules/") && !pure.has(path))
+  if (!path.includes("/node_modules/") && !pure.has(path) &&
+      !path.startsWith(join(root, "lib/api-zod/src/")))
     throw new Error("Unexpected application dependency in isolated test graph.");
 }
 for (const file of result.outputFiles) await writeFile(file.path, file.contents);

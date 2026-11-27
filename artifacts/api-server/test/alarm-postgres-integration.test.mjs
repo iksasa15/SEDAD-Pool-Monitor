@@ -11,6 +11,8 @@ import {
 import { encodePolicyRow } from "../src/repositories/alarms/postgres-row-mappers.ts";
 import { POLICY_COLUMNS } from "../src/repositories/alarms/postgres-types.ts";
 import { disabledMonitoringStatus } from "../src/services/alarms/foundation.ts";
+import { registerSensorIncidentApiTests } from "./sensor-incident-api.test.mjs";
+import "./user-authorization.test.mjs";
 
 const configPath = process.env.SEDAD_ALARM_TEST_CONFIG;
 if (!configPath) throw new Error("Disposable runner configuration required; no fallback.");
@@ -907,3 +909,5 @@ test("receipt keys are isolated by full rule context and incident identity", asy
   assert.deepEqual(await store.executeIncidentAction(c, command), receipt);
   assert.equal(await count(c, "sensor_incident_transitions"), 2);
 });
+
+registerSensorIncidentApiTests({ pool, repo, fixture, active, activation, options, count, readState });

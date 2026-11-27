@@ -32,7 +32,9 @@ import type {
   FamilyMember,
   FamilyMemberInput,
   FamilyMemberUpdate,
+  GetSensorIncidentHistoryParams,
   HealthStatus,
+  ListSensorIncidentsParams,
   NotificationPreferences,
   NotificationPreferencesUpdate,
   PoolDevice,
@@ -44,6 +46,17 @@ import type {
   PoolStatus,
   SafetyNetActionInput,
   SafetyNetActivity,
+  SensorBadRequestResponse,
+  SensorConflictResponse,
+  SensorForbiddenResponse,
+  SensorIncidentActionInput,
+  SensorIncidentActionReceipt,
+  SensorIncidentDetails,
+  SensorIncidentHistoryPage,
+  SensorIncidentPage,
+  SensorNotFoundResponse,
+  SensorUnauthenticatedResponse,
+  SensorUnavailableResponse,
   TestAlertInput,
   User,
   UserUpdate
@@ -75,6 +88,380 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getListSensorIncidentsUrl = (deviceId: string,
+    ruleKey: string,
+    params?: ListSensorIncidentsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/pool/devices/${deviceId}/sensor-rules/${ruleKey}/incidents?${stringifiedParams}` : `/api/pool/devices/${deviceId}/sensor-rules/${ruleKey}/incidents`
+}
+
+/**
+ * @summary List scoped sensor incidents, separate from manual alerts
+ */
+export const listSensorIncidents = async (deviceId: string,
+    ruleKey: string,
+    params?: ListSensorIncidentsParams, options?: Parameters<typeof customFetch>[1]): Promise<SensorIncidentPage> => {
+
+  return customFetch<SensorIncidentPage>(getListSensorIncidentsUrl(deviceId,ruleKey,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSensorIncidentsQueryKey = (deviceId: string,
+    ruleKey: string,
+    params?: ListSensorIncidentsParams,) => {
+    return [
+    `/api/pool/devices/${deviceId}/sensor-rules/${ruleKey}/incidents`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSensorIncidentsQueryOptions = <TData = Awaited<ReturnType<typeof listSensorIncidents>>, TError = ErrorType<SensorBadRequestResponse | SensorUnauthenticatedResponse | SensorForbiddenResponse | SensorNotFoundResponse | SensorUnavailableResponse>>(deviceId: string,
+    ruleKey: string,
+    params?: ListSensorIncidentsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSensorIncidents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSensorIncidentsQueryKey(deviceId,ruleKey,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSensorIncidents>>> = ({ signal }) => listSensorIncidents(deviceId,ruleKey,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: deviceId !== null && deviceId !== undefined && ruleKey !== null && ruleKey !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSensorIncidents>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSensorIncidentsQueryResult = NonNullable<Awaited<ReturnType<typeof listSensorIncidents>>>
+export type ListSensorIncidentsQueryError = ErrorType<SensorBadRequestResponse | SensorUnauthenticatedResponse | SensorForbiddenResponse | SensorNotFoundResponse | SensorUnavailableResponse>
+
+
+/**
+ * @summary List scoped sensor incidents, separate from manual alerts
+ */
+
+export function useListSensorIncidents<TData = Awaited<ReturnType<typeof listSensorIncidents>>, TError = ErrorType<SensorBadRequestResponse | SensorUnauthenticatedResponse | SensorForbiddenResponse | SensorNotFoundResponse | SensorUnavailableResponse>>(
+ deviceId: string,
+    ruleKey: string,
+    params?: ListSensorIncidentsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSensorIncidents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSensorIncidentsQueryOptions(deviceId,ruleKey,params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetSensorIncidentUrl = (deviceId: string,
+    ruleKey: string,
+    incidentId: string,) => {
+
+
+
+
+  return `/api/pool/devices/${deviceId}/sensor-rules/${ruleKey}/incidents/${incidentId}`
+}
+
+/**
+ * @summary Get a scoped sensor incident and optimistic state version
+ */
+export const getSensorIncident = async (deviceId: string,
+    ruleKey: string,
+    incidentId: string, options?: Parameters<typeof customFetch>[1]): Promise<SensorIncidentDetails> => {
+
+  return customFetch<SensorIncidentDetails>(getGetSensorIncidentUrl(deviceId,ruleKey,incidentId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSensorIncidentQueryKey = (deviceId: string,
+    ruleKey: string,
+    incidentId: string,) => {
+    return [
+    `/api/pool/devices/${deviceId}/sensor-rules/${ruleKey}/incidents/${incidentId}`
+    ] as const;
+    }
+
+
+export const getGetSensorIncidentQueryOptions = <TData = Awaited<ReturnType<typeof getSensorIncident>>, TError = ErrorType<SensorBadRequestResponse | SensorUnauthenticatedResponse | SensorForbiddenResponse | SensorNotFoundResponse | SensorUnavailableResponse>>(deviceId: string,
+    ruleKey: string,
+    incidentId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSensorIncident>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSensorIncidentQueryKey(deviceId,ruleKey,incidentId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSensorIncident>>> = ({ signal }) => getSensorIncident(deviceId,ruleKey,incidentId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: deviceId !== null && deviceId !== undefined && ruleKey !== null && ruleKey !== undefined && incidentId !== null && incidentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSensorIncident>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSensorIncidentQueryResult = NonNullable<Awaited<ReturnType<typeof getSensorIncident>>>
+export type GetSensorIncidentQueryError = ErrorType<SensorBadRequestResponse | SensorUnauthenticatedResponse | SensorForbiddenResponse | SensorNotFoundResponse | SensorUnavailableResponse>
+
+
+/**
+ * @summary Get a scoped sensor incident and optimistic state version
+ */
+
+export function useGetSensorIncident<TData = Awaited<ReturnType<typeof getSensorIncident>>, TError = ErrorType<SensorBadRequestResponse | SensorUnauthenticatedResponse | SensorForbiddenResponse | SensorNotFoundResponse | SensorUnavailableResponse>>(
+ deviceId: string,
+    ruleKey: string,
+    incidentId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSensorIncident>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSensorIncidentQueryOptions(deviceId,ruleKey,incidentId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetSensorIncidentHistoryUrl = (deviceId: string,
+    ruleKey: string,
+    incidentId: string,
+    params?: GetSensorIncidentHistoryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/pool/devices/${deviceId}/sensor-rules/${ruleKey}/incidents/${incidentId}/history?${stringifiedParams}` : `/api/pool/devices/${deviceId}/sensor-rules/${ruleKey}/incidents/${incidentId}/history`
+}
+
+/**
+ * @summary Get append-only sensor incident history
+ */
+export const getSensorIncidentHistory = async (deviceId: string,
+    ruleKey: string,
+    incidentId: string,
+    params?: GetSensorIncidentHistoryParams, options?: Parameters<typeof customFetch>[1]): Promise<SensorIncidentHistoryPage> => {
+
+  return customFetch<SensorIncidentHistoryPage>(getGetSensorIncidentHistoryUrl(deviceId,ruleKey,incidentId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSensorIncidentHistoryQueryKey = (deviceId: string,
+    ruleKey: string,
+    incidentId: string,
+    params?: GetSensorIncidentHistoryParams,) => {
+    return [
+    `/api/pool/devices/${deviceId}/sensor-rules/${ruleKey}/incidents/${incidentId}/history`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetSensorIncidentHistoryQueryOptions = <TData = Awaited<ReturnType<typeof getSensorIncidentHistory>>, TError = ErrorType<SensorBadRequestResponse | SensorUnauthenticatedResponse | SensorForbiddenResponse | SensorNotFoundResponse | SensorUnavailableResponse>>(deviceId: string,
+    ruleKey: string,
+    incidentId: string,
+    params?: GetSensorIncidentHistoryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSensorIncidentHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSensorIncidentHistoryQueryKey(deviceId,ruleKey,incidentId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSensorIncidentHistory>>> = ({ signal }) => getSensorIncidentHistory(deviceId,ruleKey,incidentId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: deviceId !== null && deviceId !== undefined && ruleKey !== null && ruleKey !== undefined && incidentId !== null && incidentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSensorIncidentHistory>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSensorIncidentHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getSensorIncidentHistory>>>
+export type GetSensorIncidentHistoryQueryError = ErrorType<SensorBadRequestResponse | SensorUnauthenticatedResponse | SensorForbiddenResponse | SensorNotFoundResponse | SensorUnavailableResponse>
+
+
+/**
+ * @summary Get append-only sensor incident history
+ */
+
+export function useGetSensorIncidentHistory<TData = Awaited<ReturnType<typeof getSensorIncidentHistory>>, TError = ErrorType<SensorBadRequestResponse | SensorUnauthenticatedResponse | SensorForbiddenResponse | SensorNotFoundResponse | SensorUnavailableResponse>>(
+ deviceId: string,
+    ruleKey: string,
+    incidentId: string,
+    params?: GetSensorIncidentHistoryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSensorIncidentHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSensorIncidentHistoryQueryOptions(deviceId,ruleKey,incidentId,params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getActOnSensorIncidentUrl = (deviceId: string,
+    ruleKey: string,
+    incidentId: string,) => {
+
+
+
+
+  return `/api/pool/devices/${deviceId}/sensor-rules/${ruleKey}/incidents/${incidentId}/actions`
+}
+
+/**
+ * Denied by default. Requires a trusted sensor-action authorizer, not merely an Owner/Admin role or manual-alert permission. Identical retries return the original committed receipt.
+ * @summary Apply or replay an explicitly authorized sensor incident action
+ */
+export const actOnSensorIncident = async (deviceId: string,
+    ruleKey: string,
+    incidentId: string,
+    sensorIncidentActionInput: SensorIncidentActionInput, options?: Parameters<typeof customFetch>[1]): Promise<SensorIncidentActionReceipt> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SensorIncidentActionReceipt>(getActOnSensorIncidentUrl(deviceId,ruleKey,incidentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(sensorIncidentActionInput)
+  }
+);}
+
+
+
+
+
+export const getActOnSensorIncidentMutationKey = () => ['actOnSensorIncident'] as const;
+
+export const getActOnSensorIncidentMutationOptions = <TError = ErrorType<SensorBadRequestResponse | SensorUnauthenticatedResponse | SensorForbiddenResponse | SensorNotFoundResponse | SensorConflictResponse | SensorUnavailableResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof actOnSensorIncident>>, TError,ActOnSensorIncidentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof actOnSensorIncident>>, TError,ActOnSensorIncidentMutationVariables, TContext> => {
+
+const mutationKey = getActOnSensorIncidentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof actOnSensorIncident>>, ActOnSensorIncidentMutationVariables> = (props) => {
+          const {deviceId,ruleKey,incidentId,data} = props ?? {};
+
+          return  actOnSensorIncident(deviceId,ruleKey,incidentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ActOnSensorIncidentMutationResult = NonNullable<Awaited<ReturnType<typeof actOnSensorIncident>>>
+    export type ActOnSensorIncidentMutationBody = BodyType<SensorIncidentActionInput>
+    export type ActOnSensorIncidentMutationError = ErrorType<SensorBadRequestResponse | SensorUnauthenticatedResponse | SensorForbiddenResponse | SensorNotFoundResponse | SensorConflictResponse | SensorUnavailableResponse>
+    export type ActOnSensorIncidentMutationVariables = {deviceId: string;ruleKey: string;incidentId: string;data: BodyType<SensorIncidentActionInput>}
+
+    /**
+ * @summary Apply or replay an explicitly authorized sensor incident action
+ */
+export const useActOnSensorIncident = <TError = ErrorType<SensorBadRequestResponse | SensorUnauthenticatedResponse | SensorForbiddenResponse | SensorNotFoundResponse | SensorConflictResponse | SensorUnavailableResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof actOnSensorIncident>>, TError,ActOnSensorIncidentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof actOnSensorIncident>>,
+        TError,
+        ActOnSensorIncidentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getActOnSensorIncidentMutationOptions(options));
+    }
 
 export const getGetPoolMonitoringStatusUrl = () => {
 

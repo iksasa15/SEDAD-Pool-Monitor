@@ -6,6 +6,7 @@ import householdRouter from "./household";
 import poolRecordsRouter from "./pool-records";
 import deviceConnectionsRouter from "./device-connections";
 import sensorAlarmsRouter from "./sensor-alarms";
+import sensorIncidentsRouter from "./sensor-incidents";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(householdRouter);
 router.use(poolRecordsRouter);
 router.use(deviceConnectionsRouter);
 router.use(sensorAlarmsRouter);
+router.use(sensorIncidentsRouter);
 
 export default router;

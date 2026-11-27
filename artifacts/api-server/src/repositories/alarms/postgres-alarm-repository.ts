@@ -152,7 +152,7 @@ export class PostgresAlarmRepository implements AlarmRepository {
       WHERE ${where} AND incident_id=$5`, [...values(c), id]);
     return result.rows.length ? decoded(decodeIncidentRow(result.rows[0], c)) : null;
   }
-  private async state(db: AlarmSqlConnection, c: RuleContext) {
+  private async state(db: AlarmSqlConnection, c: RuleContext, lock = true) {
     // Explicit projections preserve BIGINT strings; row_to_json/to_jsonb would
     // allow JSON.parse to round integers before the mapper can reject them.
     const select = [
@@ -162,7 +162,7 @@ export class PostgresAlarmRepository implements AlarmRepository {
     const result = await db.query(`SELECT ${select} FROM public.alarm_rule_states s
       LEFT JOIN public.sensor_incidents i ON ${K.map(k => `i.${k}=s.${k}`).join(" AND ")}
       AND i.incident_id=s.latest_incident_id
-      WHERE ${K.map((k, n) => `s.${k}=$${n + 1}`).join(" AND ")} FOR UPDATE OF s`, values(c));
+      WHERE ${K.map((k, n) => `s.${k}=$${n + 1}`).join(" AND ")}${lock ? " FOR UPDATE OF s" : ""}`, values(c));
     if (!result.rows.length) return null;
     const raw = result.rows[0];
     const state = Object.fromEntries(STATE_COLUMNS.map(k => [k, raw[`s_${k}`]]));
@@ -190,6 +190,16 @@ export class PostgresAlarmRepository implements AlarmRepository {
   getIncident(context: RuleContext, id: string) {
     const c = scope(context); text(id);
     return this.read(db => this.incident(db, c, id));
+  }
+  /** Scoped read-only snapshot for service membership checks and action versions. */
+  getRuleState(context: RuleContext) {
+    const c = scope(context);
+    return this.read(async db => {
+      const state = await this.state(db, c, false);
+      if (state?.latestIncident) validateHistory(state.latestIncident,
+        await this.history(db, c, state.latestIncident.incident.id));
+      return state;
+    });
   }
   private async list<T>(
     c: RuleContext, page: PageRequest, table: "incidents" | "transitions",

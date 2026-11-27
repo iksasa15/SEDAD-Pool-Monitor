@@ -7,6 +7,7 @@ export type AppPrincipal = {
   poolScope: string;
 };
 export const LEGACY_POOL_SCOPE = "sedad-existing-pool";
+export const sensorIncidentActionPath = /^\/pool\/devices\/[^/]+\/sensor-rules\/[^/]+\/incidents\/[^/]+\/actions$/;
 
 // Explicit route allowlist: new APIs are denied until their policy is reviewed.
 export function isUserAllowed(
@@ -37,6 +38,7 @@ export function isUserAllowed(
   const reads = [
     /^\/pool\/(?:status|connections|devices|sensor-readings|esp32-telemetry|safety-net-activity|monitoring-status)$/,
     /^\/pool\/(?:devices|sensor-readings)\/[^/]+$/,
+    /^\/pool\/devices\/[^/]+\/sensor-rules\/[^/]+\/incidents(?:\/[^/]+(?:\/history)?)?$/,
     /^\/alerts(?:\/[^/]+)?$/,
     /^\/(?:family-members|emergency-contacts)(?:\/[^/]+)?$/,
   ];
@@ -59,9 +61,11 @@ export function isUserAllowed(
 type Dependencies = {
   subject: (req: Parameters<RequestHandler>[0]) => string | null;
   findPrincipal: (subject: string, req: Parameters<RequestHandler>[0]) => Promise<AppPrincipal | null>;
+  /** Trusted explicit sensor-action capability; absent denies, regardless of role. */
+  authorizeSensorIncidentAction?: (principal: AppPrincipal, req: Parameters<RequestHandler>[0]) => Promise<boolean>;
 };
 
-export function userAuthorization({ subject, findPrincipal }: Dependencies): RequestHandler {
+export function userAuthorization({ subject, findPrincipal, authorizeSensorIncidentAction }: Dependencies): RequestHandler {
   return async (req, res, next) => {
     // These are the only API exemptions. The Pi route still runs its own
     // fail-closed device middleware; a user session is not a device credential.
@@ -77,7 +81,12 @@ export function userAuthorization({ subject, findPrincipal }: Dependencies): Req
         return;
       }
       const principal = await findPrincipal(id, req);
-      if (!principal || !isUserAllowed(principal, req.method, req.path, req.body)) {
+      const explicitSensorAction = principal && principal.poolScope === LEGACY_POOL_SCOPE &&
+        ["Owner", "Admin", "Member"].includes(principal.role) &&
+        req.method === "POST" && sensorIncidentActionPath.test(req.path) &&
+        authorizeSensorIncidentAction &&
+        await authorizeSensorIncidentAction(principal, req) === true;
+      if (!principal || (!explicitSensorAction && !isUserAllowed(principal, req.method, req.path, req.body))) {
         res.status(403).json({
           error: "This account is not approved for this pool or action.",
           code: "ACCESS_DENIED",

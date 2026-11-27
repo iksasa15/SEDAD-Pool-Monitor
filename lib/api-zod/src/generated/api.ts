@@ -9,6 +9,206 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary List scoped sensor incidents, separate from manual alerts
+ */
+export const listSensorIncidentsPathDeviceIdMax = 256;
+
+export const listSensorIncidentsPathRuleKeyMax = 256;
+
+
+
+export const ListSensorIncidentsParams = zod.object({
+  "deviceId": zod.coerce.string().min(1).max(listSensorIncidentsPathDeviceIdMax),
+  "ruleKey": zod.coerce.string().min(1).max(listSensorIncidentsPathRuleKeyMax)
+})
+
+export const listSensorIncidentsQueryLimitDefault = 25;
+export const listSensorIncidentsQueryLimitMax = 100;
+
+export const listSensorIncidentsQueryCursorMax = 256;
+
+
+
+export const ListSensorIncidentsQueryParams = zod.object({
+  "limit": zod.coerce.number().int().min(1).max(listSensorIncidentsQueryLimitMax).default(listSensorIncidentsQueryLimitDefault),
+  "cursor": zod.coerce.string().min(1).max(listSensorIncidentsQueryCursorMax).optional()
+})
+
+export const listSensorIncidentsResponseRecordsItemVersionMax = 9007199254740991;
+
+export const listSensorIncidentsResponseRecordsItemPolicyRevisionMax = 9007199254740991;
+
+
+
+export const ListSensorIncidentsResponse = zod.object({
+  "records": zod.array(zod.object({
+  "source": zod.enum(['sensor-incident']),
+  "id": zod.string(),
+  "deviceId": zod.string(),
+  "ruleKey": zod.string(),
+  "status": zod.enum(['Active', 'Acknowledged', 'Resolved', 'False alarm']),
+  "version": zod.int().min(1).max(listSensorIncidentsResponseRecordsItemVersionMax),
+  "policyId": zod.string(),
+  "policyRevision": zod.int().min(1).max(listSensorIncidentsResponseRecordsItemPolicyRevisionMax),
+  "activatedAtMs": zod.int().describe('UTC epoch milliseconds'),
+  "acknowledgedAtMs": zod.int().nullable(),
+  "closedAtMs": zod.int().nullable(),
+  "lastEventAtMs": zod.int()
+})),
+  "nextCursor": zod.string().nullable()
+})
+
+
+/**
+ * @summary Get a scoped sensor incident and optimistic state version
+ */
+export const getSensorIncidentPathDeviceIdMax = 256;
+
+export const getSensorIncidentPathRuleKeyMax = 256;
+
+export const getSensorIncidentPathIncidentIdMax = 256;
+
+
+
+export const GetSensorIncidentParams = zod.object({
+  "deviceId": zod.coerce.string().min(1).max(getSensorIncidentPathDeviceIdMax),
+  "ruleKey": zod.coerce.string().min(1).max(getSensorIncidentPathRuleKeyMax),
+  "incidentId": zod.coerce.string().min(1).max(getSensorIncidentPathIncidentIdMax)
+})
+
+export const getSensorIncidentResponseIncidentVersionMax = 9007199254740991;
+
+export const getSensorIncidentResponseIncidentPolicyRevisionMax = 9007199254740991;
+
+export const getSensorIncidentResponseStateVersionMin = 0;
+export const getSensorIncidentResponseStateVersionMax = 9007199254740991;
+
+
+
+export const GetSensorIncidentResponse = zod.object({
+  "incident": zod.object({
+  "source": zod.enum(['sensor-incident']),
+  "id": zod.string(),
+  "deviceId": zod.string(),
+  "ruleKey": zod.string(),
+  "status": zod.enum(['Active', 'Acknowledged', 'Resolved', 'False alarm']),
+  "version": zod.int().min(1).max(getSensorIncidentResponseIncidentVersionMax),
+  "policyId": zod.string(),
+  "policyRevision": zod.int().min(1).max(getSensorIncidentResponseIncidentPolicyRevisionMax),
+  "activatedAtMs": zod.int().describe('UTC epoch milliseconds'),
+  "acknowledgedAtMs": zod.int().nullable(),
+  "closedAtMs": zod.int().nullable(),
+  "lastEventAtMs": zod.int()
+}),
+  "stateVersion": zod.int().min(getSensorIncidentResponseStateVersionMin).max(getSensorIncidentResponseStateVersionMax).nullable().describe('Current rule state version; null for a historical incident that is not latest')
+})
+
+
+/**
+ * @summary Get append-only sensor incident history
+ */
+export const getSensorIncidentHistoryPathDeviceIdMax = 256;
+
+export const getSensorIncidentHistoryPathRuleKeyMax = 256;
+
+export const getSensorIncidentHistoryPathIncidentIdMax = 256;
+
+
+
+export const GetSensorIncidentHistoryParams = zod.object({
+  "deviceId": zod.coerce.string().min(1).max(getSensorIncidentHistoryPathDeviceIdMax),
+  "ruleKey": zod.coerce.string().min(1).max(getSensorIncidentHistoryPathRuleKeyMax),
+  "incidentId": zod.coerce.string().min(1).max(getSensorIncidentHistoryPathIncidentIdMax)
+})
+
+export const getSensorIncidentHistoryQueryLimitDefault = 25;
+export const getSensorIncidentHistoryQueryLimitMax = 100;
+
+export const getSensorIncidentHistoryQueryCursorMax = 256;
+
+
+
+export const GetSensorIncidentHistoryQueryParams = zod.object({
+  "limit": zod.coerce.number().int().min(1).max(getSensorIncidentHistoryQueryLimitMax).default(getSensorIncidentHistoryQueryLimitDefault),
+  "cursor": zod.coerce.string().min(1).max(getSensorIncidentHistoryQueryCursorMax).optional()
+})
+
+export const getSensorIncidentHistoryResponseRecordsItemIncidentVersionMax = 9007199254740991;
+
+
+
+export const GetSensorIncidentHistoryResponse = zod.object({
+  "records": zod.array(zod.object({
+  "source": zod.enum(['sensor-incident']),
+  "id": zod.string(),
+  "incidentId": zod.string(),
+  "fromStatus": zod.union([zod.literal(null),zod.literal('Active'),zod.literal('Acknowledged')]).nullable(),
+  "status": zod.enum(['Active', 'Acknowledged', 'Resolved', 'False alarm']),
+  "incidentVersion": zod.int().min(1).max(getSensorIncidentHistoryResponseRecordsItemIncidentVersionMax),
+  "atMs": zod.int(),
+  "reason": zod.string()
+})),
+  "nextCursor": zod.string().nullable()
+})
+
+
+/**
+ * Denied by default. Requires a trusted sensor-action authorizer, not merely an Owner/Admin role or manual-alert permission. Identical retries return the original committed receipt.
+ * @summary Apply or replay an explicitly authorized sensor incident action
+ */
+export const actOnSensorIncidentPathDeviceIdMax = 256;
+
+export const actOnSensorIncidentPathRuleKeyMax = 256;
+
+export const actOnSensorIncidentPathIncidentIdMax = 256;
+
+
+
+export const ActOnSensorIncidentParams = zod.object({
+  "deviceId": zod.coerce.string().min(1).max(actOnSensorIncidentPathDeviceIdMax),
+  "ruleKey": zod.coerce.string().min(1).max(actOnSensorIncidentPathRuleKeyMax),
+  "incidentId": zod.coerce.string().min(1).max(actOnSensorIncidentPathIncidentIdMax)
+})
+
+export const actOnSensorIncidentBodyReasonMax = 1000;
+
+export const actOnSensorIncidentBodyIdempotencyKeyMax = 256;
+
+export const actOnSensorIncidentBodyExpectedStateVersionMin = 0;
+export const actOnSensorIncidentBodyExpectedStateVersionMax = 9007199254740991;
+
+export const actOnSensorIncidentBodyExpectedIncidentVersionMax = 9007199254740991;
+
+
+
+export const ActOnSensorIncidentBody = zod.object({
+  "action": zod.enum(['acknowledge', 'false-alarm']),
+  "reason": zod.string().min(1).max(actOnSensorIncidentBodyReasonMax),
+  "idempotencyKey": zod.string().min(1).max(actOnSensorIncidentBodyIdempotencyKeyMax),
+  "expectedStateVersion": zod.int().min(actOnSensorIncidentBodyExpectedStateVersionMin).max(actOnSensorIncidentBodyExpectedStateVersionMax),
+  "expectedIncidentVersion": zod.int().min(1).max(actOnSensorIncidentBodyExpectedIncidentVersionMax)
+})
+
+export const actOnSensorIncidentResponseReceiptIncidentVersionMax = 9007199254740991;
+
+
+
+export const ActOnSensorIncidentResponse = zod.object({
+  "receipt": zod.object({
+  "source": zod.enum(['sensor-incident']),
+  "id": zod.string(),
+  "incidentId": zod.string(),
+  "fromStatus": zod.union([zod.literal(null),zod.literal('Active'),zod.literal('Acknowledged')]).nullable(),
+  "status": zod.enum(['Active', 'Acknowledged', 'Resolved', 'False alarm']),
+  "incidentVersion": zod.int().min(1).max(actOnSensorIncidentResponseReceiptIncidentVersionMax),
+  "atMs": zod.int(),
+  "reason": zod.string()
+}),
+  "idempotencyKey": zod.string()
+})
+
+
+/**
  * Foundation release is always disabled and Unknown. Does not evaluate pool safety or query alarm tables.
  * @summary Get authoritative sensor monitoring readiness
  */

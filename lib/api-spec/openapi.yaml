@@ -22,6 +22,98 @@ tags:
   - name: pool-records
     description: Pool device and sensor reading records
 paths:
+  /pool/devices/{deviceId}/sensor-rules/{ruleKey}/incidents:
+    parameters:
+      - $ref: "#/components/parameters/SensorDeviceId"
+      - $ref: "#/components/parameters/SensorRuleKey"
+    get:
+      operationId: listSensorIncidents
+      tags: [pool]
+      summary: List scoped sensor incidents, separate from manual alerts
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: cursor, in: query, schema: { type: string, minLength: 1, maxLength: 256 } }
+      responses:
+        "200":
+          description: Sensor incident page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SensorIncidentPage" }
+        "400": { $ref: "#/components/responses/SensorBadRequest" }
+        "401": { $ref: "#/components/responses/SensorUnauthenticated" }
+        "403": { $ref: "#/components/responses/SensorForbidden" }
+        "404": { $ref: "#/components/responses/SensorNotFound" }
+        "503": { $ref: "#/components/responses/SensorUnavailable" }
+  /pool/devices/{deviceId}/sensor-rules/{ruleKey}/incidents/{incidentId}:
+    parameters:
+      - $ref: "#/components/parameters/SensorDeviceId"
+      - $ref: "#/components/parameters/SensorRuleKey"
+      - $ref: "#/components/parameters/SensorIncidentId"
+    get:
+      operationId: getSensorIncident
+      tags: [pool]
+      summary: Get a scoped sensor incident and optimistic state version
+      responses:
+        "200":
+          description: Sensor incident details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SensorIncidentDetails" }
+        "400": { $ref: "#/components/responses/SensorBadRequest" }
+        "401": { $ref: "#/components/responses/SensorUnauthenticated" }
+        "403": { $ref: "#/components/responses/SensorForbidden" }
+        "404": { $ref: "#/components/responses/SensorNotFound" }
+        "503": { $ref: "#/components/responses/SensorUnavailable" }
+  /pool/devices/{deviceId}/sensor-rules/{ruleKey}/incidents/{incidentId}/history:
+    parameters:
+      - $ref: "#/components/parameters/SensorDeviceId"
+      - $ref: "#/components/parameters/SensorRuleKey"
+      - $ref: "#/components/parameters/SensorIncidentId"
+    get:
+      operationId: getSensorIncidentHistory
+      tags: [pool]
+      summary: Get append-only sensor incident history
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: cursor, in: query, schema: { type: string, minLength: 1, maxLength: 256 } }
+      responses:
+        "200":
+          description: Sensor incident transition page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SensorIncidentHistoryPage" }
+        "400": { $ref: "#/components/responses/SensorBadRequest" }
+        "401": { $ref: "#/components/responses/SensorUnauthenticated" }
+        "403": { $ref: "#/components/responses/SensorForbidden" }
+        "404": { $ref: "#/components/responses/SensorNotFound" }
+        "503": { $ref: "#/components/responses/SensorUnavailable" }
+  /pool/devices/{deviceId}/sensor-rules/{ruleKey}/incidents/{incidentId}/actions:
+    parameters:
+      - $ref: "#/components/parameters/SensorDeviceId"
+      - $ref: "#/components/parameters/SensorRuleKey"
+      - $ref: "#/components/parameters/SensorIncidentId"
+    post:
+      operationId: actOnSensorIncident
+      tags: [pool]
+      summary: Apply or replay an explicitly authorized sensor incident action
+      description: Denied by default. Requires a trusted sensor-action authorizer, not merely an Owner/Admin role or manual-alert permission. Identical retries return the original committed receipt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SensorIncidentActionInput" }
+      responses:
+        "200":
+          description: Original committed sensor action receipt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SensorIncidentActionReceipt" }
+        "400": { $ref: "#/components/responses/SensorBadRequest" }
+        "401": { $ref: "#/components/responses/SensorUnauthenticated" }
+        "403": { $ref: "#/components/responses/SensorForbidden" }
+        "404": { $ref: "#/components/responses/SensorNotFound" }
+        "409": { $ref: "#/components/responses/SensorConflict" }
+        "503": { $ref: "#/components/responses/SensorUnavailable" }
   /pool/monitoring-status:
     get:
       operationId: getPoolMonitoringStatus
@@ -704,6 +796,53 @@ paths:
         "404":
           description: Pool sensor reading not found
 components:
+  parameters:
+    SensorDeviceId:
+      name: deviceId
+      in: path
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 256 }
+    SensorRuleKey:
+      name: ruleKey
+      in: path
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 256 }
+    SensorIncidentId:
+      name: incidentId
+      in: path
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 256 }
+  responses:
+    SensorBadRequest:
+      description: Invalid request or forbidden client-owned identity/scope fields
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/SensorIncidentError" }
+    SensorUnauthenticated:
+      description: Current verified session is unavailable
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/SensorIncidentError" }
+    SensorForbidden:
+      description: Pool access or explicit sensor-action permission denied
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/SensorIncidentError" }
+    SensorNotFound:
+      description: No record in the authenticated pool/device/rule scope
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/SensorIncidentError" }
+    SensorConflict:
+      description: Lifecycle, expected-version or idempotency fingerprint conflict
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/SensorIncidentError" }
+    SensorUnavailable:
+      description: Storage/authorization unavailable or commit outcome unknown; never automatically retry with a new key
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/SensorIncidentError" }
   securitySchemes:
     UserSession:
       type: http
@@ -721,6 +860,89 @@ components:
       name: X-SEDAD-Device-Token
       description: Server-side device secret. Never embed in the mobile app. Authorization is reserved for Replit external access tokens on private URLs.
   schemas:
+    SensorIncidentError:
+      type: object
+      additionalProperties: false
+      required: [error, code]
+      properties:
+        error: { type: string }
+        code: { type: string }
+    SensorIncident:
+      type: object
+      additionalProperties: false
+      required: [source, id, deviceId, ruleKey, status, version, policyId, policyRevision, activatedAtMs, acknowledgedAtMs, closedAtMs, lastEventAtMs]
+      properties:
+        source: { type: string, enum: [sensor-incident] }
+        id: { type: string }
+        deviceId: { type: string }
+        ruleKey: { type: string }
+        status: { type: string, enum: [Active, Acknowledged, Resolved, "False alarm"] }
+        version: { type: integer, minimum: 1, maximum: 9007199254740991 }
+        policyId: { type: string }
+        policyRevision: { type: integer, minimum: 1, maximum: 9007199254740991 }
+        activatedAtMs: { type: integer, description: UTC epoch milliseconds }
+        acknowledgedAtMs: { type: [integer, "null"] }
+        closedAtMs: { type: [integer, "null"] }
+        lastEventAtMs: { type: integer }
+    SensorIncidentDetails:
+      type: object
+      additionalProperties: false
+      required: [incident, stateVersion]
+      properties:
+        incident: { $ref: "#/components/schemas/SensorIncident" }
+        stateVersion:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 9007199254740991
+          description: Current rule state version; null for a historical incident that is not latest
+    SensorIncidentPage:
+      type: object
+      additionalProperties: false
+      required: [records, nextCursor]
+      properties:
+        records:
+          type: array
+          items: { $ref: "#/components/schemas/SensorIncident" }
+        nextCursor: { type: [string, "null"] }
+    SensorIncidentTransition:
+      type: object
+      additionalProperties: false
+      required: [id, incidentId, fromStatus, status, incidentVersion, atMs, reason, source]
+      properties:
+        source: { type: string, enum: [sensor-incident] }
+        id: { type: string }
+        incidentId: { type: string }
+        fromStatus: { type: [string, "null"], enum: [null, Active, Acknowledged] }
+        status: { type: string, enum: [Active, Acknowledged, Resolved, "False alarm"] }
+        incidentVersion: { type: integer, minimum: 1, maximum: 9007199254740991 }
+        atMs: { type: integer }
+        reason: { type: string }
+    SensorIncidentHistoryPage:
+      type: object
+      additionalProperties: false
+      required: [records, nextCursor]
+      properties:
+        records:
+          type: array
+          items: { $ref: "#/components/schemas/SensorIncidentTransition" }
+        nextCursor: { type: [string, "null"] }
+    SensorIncidentActionInput:
+      type: object
+      additionalProperties: false
+      required: [action, reason, idempotencyKey, expectedStateVersion, expectedIncidentVersion]
+      properties:
+        action: { type: string, enum: [acknowledge, false-alarm] }
+        reason: { type: string, minLength: 1, maxLength: 1000 }
+        idempotencyKey: { type: string, minLength: 1, maxLength: 256 }
+        expectedStateVersion: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        expectedIncidentVersion: { type: integer, minimum: 1, maximum: 9007199254740991 }
+    SensorIncidentActionReceipt:
+      type: object
+      additionalProperties: false
+      required: [receipt, idempotencyKey]
+      properties:
+        receipt: { $ref: "#/components/schemas/SensorIncidentTransition" }
+        idempotencyKey: { type: string }
     PoolMonitoringStatus:
       type: object
       description: Disabled foundation status, never a claim of water or drowning safety.

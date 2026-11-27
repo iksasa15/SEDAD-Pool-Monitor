@@ -5,6 +5,158 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface SensorIncidentError {
+  error: string;
+  code: string;
+}
+
+export type SensorIncidentSource = typeof SensorIncidentSource[keyof typeof SensorIncidentSource];
+
+
+export const SensorIncidentSource = {
+  'sensor-incident': 'sensor-incident',
+} as const;
+
+export type SensorIncidentStatus = typeof SensorIncidentStatus[keyof typeof SensorIncidentStatus];
+
+
+export const SensorIncidentStatus = {
+  Active: 'Active',
+  Acknowledged: 'Acknowledged',
+  Resolved: 'Resolved',
+  False_alarm: 'False alarm',
+} as const;
+
+export interface SensorIncident {
+  source: SensorIncidentSource;
+  id: string;
+  deviceId: string;
+  ruleKey: string;
+  status: SensorIncidentStatus;
+  /**
+     * @minimum 1
+     * @maximum 9007199254740991
+     */
+  version: number;
+  policyId: string;
+  /**
+     * @minimum 1
+     * @maximum 9007199254740991
+     */
+  policyRevision: number;
+  /** UTC epoch milliseconds */
+  activatedAtMs: number;
+  /** @nullable */
+  acknowledgedAtMs: number | null;
+  /** @nullable */
+  closedAtMs: number | null;
+  lastEventAtMs: number;
+}
+
+export interface SensorIncidentDetails {
+  incident: SensorIncident;
+  /**
+     * Current rule state version; null for a historical incident that is not latest
+     * @minimum 0
+     * @maximum 9007199254740991
+     * @nullable
+     */
+  stateVersion: number | null;
+}
+
+export interface SensorIncidentPage {
+  records: SensorIncident[];
+  /** @nullable */
+  nextCursor: string | null;
+}
+
+export type SensorIncidentTransitionSource = typeof SensorIncidentTransitionSource[keyof typeof SensorIncidentTransitionSource];
+
+
+export const SensorIncidentTransitionSource = {
+  'sensor-incident': 'sensor-incident',
+} as const;
+
+/**
+ * @nullable
+ */
+export type SensorIncidentTransitionFromStatus = typeof SensorIncidentTransitionFromStatus[keyof typeof SensorIncidentTransitionFromStatus] | null;
+
+
+export const SensorIncidentTransitionFromStatus = {
+  Active: 'Active',
+  Acknowledged: 'Acknowledged',
+} as const;
+
+export type SensorIncidentTransitionStatus = typeof SensorIncidentTransitionStatus[keyof typeof SensorIncidentTransitionStatus];
+
+
+export const SensorIncidentTransitionStatus = {
+  Active: 'Active',
+  Acknowledged: 'Acknowledged',
+  Resolved: 'Resolved',
+  False_alarm: 'False alarm',
+} as const;
+
+export interface SensorIncidentTransition {
+  source: SensorIncidentTransitionSource;
+  id: string;
+  incidentId: string;
+  /** @nullable */
+  fromStatus: SensorIncidentTransitionFromStatus;
+  status: SensorIncidentTransitionStatus;
+  /**
+     * @minimum 1
+     * @maximum 9007199254740991
+     */
+  incidentVersion: number;
+  atMs: number;
+  reason: string;
+}
+
+export interface SensorIncidentHistoryPage {
+  records: SensorIncidentTransition[];
+  /** @nullable */
+  nextCursor: string | null;
+}
+
+export type SensorIncidentActionInputAction = typeof SensorIncidentActionInputAction[keyof typeof SensorIncidentActionInputAction];
+
+
+export const SensorIncidentActionInputAction = {
+  acknowledge: 'acknowledge',
+  'false-alarm': 'false-alarm',
+} as const;
+
+export interface SensorIncidentActionInput {
+  action: SensorIncidentActionInputAction;
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     */
+  reason: string;
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  idempotencyKey: string;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  expectedStateVersion: number;
+  /**
+     * @minimum 1
+     * @maximum 9007199254740991
+     */
+  expectedIncidentVersion: number;
+}
+
+export interface SensorIncidentActionReceipt {
+  receipt: SensorIncidentTransition;
+  idempotencyKey: string;
+}
+
 export type PoolMonitoringStatusAssessment = typeof PoolMonitoringStatusAssessment[keyof typeof PoolMonitoringStatusAssessment];
 
 
@@ -584,4 +736,60 @@ export interface Esp32TelemetryInput {
   tds_status: string;
   distance_status: string;
 }
+
+/**
+ * Invalid request or forbidden client-owned identity/scope fields
+ */
+export type SensorBadRequestResponse = SensorIncidentError;
+
+/**
+ * Current verified session is unavailable
+ */
+export type SensorUnauthenticatedResponse = SensorIncidentError;
+
+/**
+ * Pool access or explicit sensor-action permission denied
+ */
+export type SensorForbiddenResponse = SensorIncidentError;
+
+/**
+ * No record in the authenticated pool/device/rule scope
+ */
+export type SensorNotFoundResponse = SensorIncidentError;
+
+/**
+ * Lifecycle, expected-version or idempotency fingerprint conflict
+ */
+export type SensorConflictResponse = SensorIncidentError;
+
+/**
+ * Storage/authorization unavailable or commit outcome unknown; never automatically retry with a new key
+ */
+export type SensorUnavailableResponse = SensorIncidentError;
+
+export type ListSensorIncidentsParams = {
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+/**
+ * @minLength 1
+ * @maxLength 256
+ */
+cursor?: string;
+};
+
+export type GetSensorIncidentHistoryParams = {
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+/**
+ * @minLength 1
+ * @maxLength 256
+ */
+cursor?: string;
+};
 

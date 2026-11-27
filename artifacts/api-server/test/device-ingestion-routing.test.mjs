@@ -14,6 +14,13 @@ const fixtureKey = "__sedadDeviceRoutingFixture";
 async function loadApp(production, state) {
   globalThis[fixtureKey] = state;
   const stubs = {
+    // Transitive services now import DB-backed modules too. Keep this existing
+    // routing-only suite independent of any connection URL or live database.
+    "@workspace/db": `
+      export * from ${JSON.stringify(new URL("../../../lib/db/src/schema/index.ts", import.meta.url).pathname)};
+      const denied = new Proxy({}, { get() { throw new Error("Unexpected database access in routing-only test"); } });
+      export const db = denied, pool = denied;
+    `,
     "./lib/logger": `
       import pino from "pino";
       export const logger = pino({ level: "silent" });
@@ -55,7 +62,7 @@ async function loadApp(production, state) {
   };
   const result = await build({
     entryPoints: [new URL("../src/app.ts", import.meta.url).pathname],
-    bundle: true, write: false, platform: "node", format: "cjs",
+    bundle: true, write: false, platform: "node", format: "cjs", metafile: true,
     logLevel: "silent",
     plugins: [{
       name: "isolated-auth-and-persistence",
@@ -70,6 +77,8 @@ async function loadApp(production, state) {
       },
     }],
   });
+  assert.ok(!Object.keys(result.metafile.inputs).some(path => /lib\/db\/src\/index\.ts$/.test(path)),
+    "Routing-only tests must not initialize the real DB singleton.");
   const env = {
     NODE_ENV: production ? "production" : "development",
     SEDAD_DEVICE_ID: deviceId, SEDAD_DEVICE_TOKEN: token, LOG_LEVEL: "silent",

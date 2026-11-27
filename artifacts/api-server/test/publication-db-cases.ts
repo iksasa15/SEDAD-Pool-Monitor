@@ -11,11 +11,8 @@ export function registerPublicationTests() {
     const issuer = "https://clerk.fixture.example.org";
     const key = (kind: string) => `pk_${kind}_${Buffer.from("clerk.fixture.example.org$").toString("base64")}`;
     try {
-      // Historical baseline lacks this legacy auth table; synthetic test DB only.
-      await pool.query(`CREATE TABLE IF NOT EXISTS user_access_grants(
-        clerk_subject text PRIMARY KEY, user_id text UNIQUE REFERENCES users(id),
-        pool_scope text NOT NULL, revoked_at timestamptz);
-        INSERT INTO users(id,name,email,role) VALUES('grant-fixture-owner','Fixture','fixture@example.test','Owner');
+      // The private fixture preserves the historical legacy bridge shape.
+      await pool.query(`INSERT INTO users(id,name,email,role) VALUES('grant-fixture-owner','Fixture','fixture@example.test','Owner');
         INSERT INTO user_access_grants(clerk_subject,user_id,pool_scope)
           VALUES('user_fixture','grant-fixture-owner','sedad-existing-pool')`);
       process.env.NODE_ENV = "test";
@@ -49,12 +46,11 @@ export function registerPublicationTests() {
   test("production reads never seed mock records or alerts even without seed markers", async () => {
     const mode = process.env.NODE_ENV;
     try {
-      // Bring the historical baseline fixture up to the current alert shape.
-      // This file is registered only by the guarded throwaway PostgreSQL runner.
-      await pool.query("ALTER TABLE pool_alerts ADD COLUMN IF NOT EXISTS safety_net_status text");
+      // The source-defined fixture already includes nullable safety_net_status.
       await pool.query("DELETE FROM app_seed_markers");
       process.env.NODE_ENV = "production";
       const query = `SELECT (SELECT count(*) FROM family_members) AS members,
+        (SELECT count(*) FROM emergency_contacts) AS contacts,
         (SELECT count(*) FROM users) AS users, (SELECT count(*) FROM pool_devices) AS devices,
         (SELECT count(*) FROM pool_sensor_readings) AS readings, (SELECT count(*) FROM pool_alerts) AS alerts,
         (SELECT count(*) FROM app_seed_markers) AS markers`;

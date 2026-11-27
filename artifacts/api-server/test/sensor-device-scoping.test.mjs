@@ -1,15 +1,29 @@
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
-import app from "../src/app.ts";
-import { registerPublicationTests } from "./publication-db-cases.ts";
-import { pool } from "@workspace/db";
-import { DatabaseRecordsRepository } from "../src/repositories/database-records-repository.ts";
+import { assertCleanEnvironment, readTarget, restrictConnections } from "./device-scoping-target.mjs";
 
-// Only the companion runner's isolated Unix-socket PostgreSQL is permitted.
-const testUrl = new URL(process.env.DATABASE_URL || "http://invalid");
-assert.equal(testUrl.pathname, "/sedad_sensor_scoping_test");
-assert.ok(testUrl.searchParams.get("host")?.startsWith("/tmp/sedad-scope-"));
-assert.equal(process.env.SEDAD_SCOPING_ISOLATED, "yes");
+// No app, DB singleton or publication module may initialize before this guard.
+assertCleanEnvironment(process.env);
+const target = await readTarget(process.env.SEDAD_SCOPING_TEST_CONFIG);
+const transport = restrictConnections(target.host);
+const { default: pg } = await import("pg");
+const bootstrap = new pg.Pool({ host: target.host, port: target.port, database: target.database,
+  user: target.user, ssl: false, connectionTimeoutMillis: 2000, idleTimeoutMillis: 1000 });
+try {
+  const identity = (await bootstrap.query(`SELECT current_database() AS name,
+    inet_server_addr() AS address,current_setting('listen_addresses') AS listeners`)).rows[0];
+  assert.deepEqual(identity, { name: target.database, address: null, listeners: "" });
+  const { installAndVerifyFixture } = await import("./device-scoping-fixture.mjs");
+  await installAndVerifyFixture(bootstrap);
+} finally { await bootstrap.end(); }
+const url = new URL(`postgresql://localhost:5432/${target.database}`);
+url.username = target.user;
+url.searchParams.set("host", target.host);
+process.env.DATABASE_URL = url.href; // Generated only from the validated owned target.
+const { default: app } = await import("../src/app.ts");
+const { pool } = await import("@workspace/db");
+const { DatabaseRecordsRepository } = await import("../src/repositories/database-records-repository.ts");
+const { registerPublicationTests } = await import("./publication-db-cases.ts");
 const token = "synthetic-device-scoping-test-token-only";
 const repo = new DatabaseRecordsRepository();
 let server;
@@ -19,10 +33,12 @@ before(async () => {
   server = app.listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
   base = `http://127.0.0.1:${server.address().port}/api/pool/sensor-readings`;
+  transport.setHttpPort(server.address().port);
 });
 after(async () => {
   if (server) await new Promise(resolve => server.close(resolve));
   await pool.end();
+  transport.restore();
 });
 beforeEach(async () => {
   process.env.SEDAD_DEVICE_ID = "pi-a";

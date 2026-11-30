@@ -88,6 +88,7 @@ CREATE TABLE motor_control_states (
  counter bigint NOT NULL CHECK(counter BETWEEN 0 AND 9007199254740991),
  last_tick bigint NOT NULL CHECK(last_tick BETWEEN 0 AND 9007199254740991),
  runtime_epoch text NOT NULL CHECK(sedad_motor_id(runtime_epoch)),
+ executor_incarnation text NOT NULL CHECK(executor_incarnation COLLATE "C" ~ '^[0-9a-f]{64}$'),
  storage_fenced boolean NOT NULL DEFAULT true,
  controller_journal jsonb CHECK(controller_journal IS NULL OR
    sedad_motor_keys(controller_journal,ARRAY['initialBootId','initialTick','limits','steps'])

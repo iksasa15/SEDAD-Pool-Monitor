@@ -41,8 +41,9 @@ def cleanup_directory(home, pg_ctl, env, attempted, started):
 
 
 def main():
-    if len(sys.argv) != 1:
-        raise SystemExit("No arguments or external database targets accepted.")
+    if sys.argv[1:] not in ([], ["--focus-incarnation"]):
+        raise SystemExit("Only the fixed --focus-incarnation test selector is accepted; no external targets.")
+    selection = ["--test-name-pattern=incarnation"] if sys.argv[1:] else []
 
     def interrupted(_n, _f):
         raise SystemExit("Interrupted; checking the owned test cluster before cleanup.")
@@ -81,7 +82,7 @@ def main():
                         "-o", f"-h '' -k {socket} -p 5432 -c unix_socket_permissions=0700",
                         "-w", "start"], cwd=home, env=env, stdout=subprocess.DEVNULL, check=True, timeout=30)
         started = True
-        subprocess.run([tools["node"], "--test", "--test-concurrency=1", str(home / "motor-tests.mjs")],
+        subprocess.run([tools["node"], "--test", "--test-concurrency=1", *selection, str(home / "motor-tests.mjs")],
                        cwd=home, env={**env, "SEDAD_MOTOR_TEST_TARGET": str(config)},
                        check=True, timeout=180)
     finally:

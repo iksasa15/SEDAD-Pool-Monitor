@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { exactObject, isId, requireSafe, SimulationError } from "../../services/motors/simulation/model";
 import { canonical, scopeKey, type DeviceState, type DeviceTransaction, type MotorRepository, type Target } from "../../services/motors/simulated-backend/types";
 import { RepositoryFailure } from "../../services/motors/simulated-backend/memory-repository";
@@ -16,6 +16,7 @@ const corruptCodes = new Set(["CORRUPT_MOTOR_STORAGE", "JOURNAL_ORDER_INVALID",
 export class PostgresMotorRepository implements MotorRepository {
   private readonly options: MotorPostgresOptions;
   private lease: MotorSqlClient | null = null;
+  private incarnation: string | null = null;
   private dead = false;
   private starting = false;
   private startupDone: Promise<void> = Promise.resolve();
@@ -110,6 +111,9 @@ export class PostgresMotorRepository implements MotorRepository {
     this.startupDone = new Promise(resolve => { finished = resolve; });
     let c: MotorSqlClient | undefined;
     try {
+      // Fresh for every startup attempt, never accepted from caller options.
+      // runtimeEpoch is a reusable label, not an executor ownership capability.
+      const incarnation = randomBytes(32).toString("hex");
       c = await this.connection();
       requireSafe(!this.dead, "EXECUTOR_NOT_AVAILABLE");
       c.on?.("error", () => { this.stop(); c?.release(true); });
@@ -129,10 +133,11 @@ export class PostgresMotorRepository implements MotorRepository {
       // System startup fence, NOT command replay. Never reconstruct execution
       // eligibility merely because journal rows survived an earlier process.
       await c.query(`UPDATE motor_control_states
-        SET storage_fenced=true, runtime_epoch=$3, row_version=row_version+1
+        SET storage_fenced=true, runtime_epoch=$3, executor_incarnation=$4, row_version=row_version+1
         WHERE environment=$1 AND pool_scope=$2`,
-      [this.options.scope.environment, this.options.scope.poolScope, this.options.runtimeEpoch]);
+      [this.options.scope.environment, this.options.scope.poolScope, this.options.runtimeEpoch, incarnation]);
       requireSafe(!this.dead, "EXECUTOR_NOT_AVAILABLE");
+      this.incarnation = incarnation;
       this.lease = c;
     } catch (error) {
       c?.release(true);
@@ -209,7 +214,8 @@ export class PostgresMotorRepository implements MotorRepository {
     requireSafe(head.rows.length <= 1, "CORRUPT_MOTOR_STORAGE");
     const h = head.rows[0];
     if (h) {
-      requireSafe(h.runtime_epoch === this.options.runtimeEpoch && typeof h.storage_fenced === "boolean",
+      requireSafe(this.incarnation !== null && h.runtime_epoch === this.options.runtimeEpoch &&
+        h.executor_incarnation === this.incarnation && typeof h.storage_fenced === "boolean",
         "EXECUTOR_NOT_AVAILABLE");
       state.counter = safeBigint(h.counter); state.lastTick = safeBigint(h.last_tick);
       state.controller = h.controller_journal;
@@ -263,9 +269,9 @@ export class PostgresMotorRepository implements MotorRepository {
     requireSafe([...state.sessions.values()].every(s => s.piDeviceId === pi), "ASSOCIATION_CHANGED");
     const k = this.keys(t);
     if (version === 0) await c.query(`INSERT INTO motor_control_states
-      (environment,pool_scope,safety_net_device_id,counter,last_tick,runtime_epoch,storage_fenced,controller_journal)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-    [...k, state.counter, state.lastTick, this.options.runtimeEpoch, storageFenced, state.controller]);
+      (environment,pool_scope,safety_net_device_id,counter,last_tick,runtime_epoch,executor_incarnation,storage_fenced,controller_journal)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+    [...k, state.counter, state.lastTick, this.options.runtimeEpoch, this.incarnation, storageFenced, state.controller]);
     // Retire old sessions/commands FIRST, before unique partial indexes admit replacements.
     const sessions = [...state.sessions.values()].sort((a,b) => Number(a.active)-Number(b.active));
     for (const s of sessions) if (canonical(s) !== canonical(before.sessions.get(s.id) ?? null)) {
@@ -310,19 +316,23 @@ export class PostgresMotorRepository implements MotorRepository {
       const updated = await c.query(`UPDATE motor_control_states SET counter=$4,last_tick=$5,
         storage_fenced=$6,controller_journal=$7,row_version=row_version+1
         WHERE environment=$1 AND pool_scope=$2 AND safety_net_device_id=$3
-          AND row_version=$8 AND runtime_epoch=$9`,
-      [...k, state.counter, state.lastTick, storageFenced, state.controller, version, this.options.runtimeEpoch]);
+          AND row_version=$8 AND runtime_epoch=$9 AND executor_incarnation=$10`,
+      [...k, state.counter, state.lastTick, storageFenced, state.controller, version,
+        this.options.runtimeEpoch, this.incarnation]);
       requireSafe(updated.rowCount === 1, "EXECUTOR_NOT_AVAILABLE");
     }
   }
   private async persistFence(t: Target): Promise<void> {
+    const incarnation = this.incarnation;
+    if (incarnation === null) return; // Never fence without acquired ownership.
     let c: MotorSqlClient | undefined;
     try {
       c = await this.connection();
       await c.query("BEGIN"); await this.settings(c);
       await c.query(`UPDATE motor_control_states SET storage_fenced=true,row_version=row_version+1
-        WHERE environment=$1 AND pool_scope=$2 AND safety_net_device_id=$3 AND runtime_epoch=$4`,
-      [...this.keys(t), this.options.runtimeEpoch]);
+        WHERE environment=$1 AND pool_scope=$2 AND safety_net_device_id=$3
+          AND runtime_epoch=$4 AND executor_incarnation=$5`,
+      [...this.keys(t), this.options.runtimeEpoch, incarnation]);
       await c.query("COMMIT");
     } catch { if (c) { try { await c.query("ROLLBACK"); } catch {} } }
     finally { c?.release(true); }

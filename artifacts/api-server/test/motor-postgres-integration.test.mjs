@@ -640,14 +640,21 @@ test("close aborts an in-flight write and retains the lease through rollback/fen
     const after=await databaseState(),expected=structuredClone(before);
     const h=expected.motor_control_states[0];
     h.storage_fenced=true;h.runtime_epoch=options(`successor-${epoch}`).runtimeEpoch;
+    assert.match(after.motor_control_states[0].executor_incarnation,/^[0-9a-f]{64}$/);
+    assert.notEqual(after.motor_control_states[0].executor_incarnation,h.executor_incarnation);
+    h.executor_incarnation=after.motor_control_states[0].executor_incarnation;
     h.row_version=(BigInt(h.row_version)+2n).toString();
     assert.deepEqual(after,expected);
   } finally {write.release();fence?.release();await closing;}
 });
-test("a delayed failed executor fence cannot overwrite a successor epoch or its new command",async()=>{
+for(const sameEpoch of [false,true]) {
+test(`${sameEpoch?"same-epoch":"different-epoch"} delayed cleanup cannot modify successor incarnation, command, runtime or receipts`,async()=>{
   const p=pausingPool(),f=await fixture("postgres",p),s=await f.open(),old=f.repository;
+  const oldService=f.service,oldHead=(await databaseState()).motor_control_states[0];
   const write=p.pause(/INSERT INTO motor_commands/);
-  const pending=create(f,s),failed=rejected(pending,"STORAGE_UNAVAILABLE");
+  let oldSucceeded=false;
+  const pending=create(f,s).then(result=>{oldSucceeded=true;return result;});
+  const failed=rejected(pending,"STORAGE_UNAVAILABLE");
   let fence;
   try {
     await write.entered;
@@ -658,15 +665,124 @@ test("a delayed failed executor fence cannot overwrite a successor epoch or its 
     assert.equal(leases.length,1);
     await admin.query("SELECT pg_terminate_backend($1)",[leases[0].pid]);
     await fence.entered;
-    const successor=new PostgresMotorRepository(writer,options(`new-owner-${++epoch}`));
+    const successorEpoch=sameEpoch?oldHead.runtime_epoch:`new-owner-${++epoch}`;
+    const successor=new PostgresMotorRepository(writer,options(successorEpoch));
     repositories.push(successor);await successor.start();
+    const stamped=(await databaseState()).motor_control_states[0];
+    assert.equal(stamped.runtime_epoch,successorEpoch);
+    assert.equal(stamped.storage_fenced,true);
+    assert.match(stamped.executor_incarnation,/^[0-9a-f]{64}$/);
+    assert.notEqual(stamped.executor_incarnation,oldHead.executor_incarnation);
     f.replaceRepository(successor);
     const fresh=await f.open("new-owner-session");
-    assert.equal((await create(f,fresh,"LOWER","new-owner-command")).receipt.command.state.status,"PENDING");
+    const original=await create(f,fresh,"LOWER","new-owner-command");
+    f.receipt=original.receipt;
+    assert.equal(original.receipt.command.state.status,"PENDING");
+    const accepted=await report(f,"ACCEPTED");
+    const executing=await report(f,"EXECUTING","2","new-owner-event");
+    assert.equal(executing.receipt.command.state.status,"EXECUTING");
     const beforeOldCleanup=await databaseState();
     fence.release();await failed;await old.close();
+    assert.equal(oldSucceeded,false);
+    await rejected(()=>oldService.create(f.contexts.user,"net-a",intent(s,"LOWER","old-again")),"EXECUTOR_NOT_AVAILABLE");
+    assert.throws(()=>old.withDevice(target,"NORMAL",async()=>{}),e=>e.code==="EXECUTOR_NOT_AVAILABLE");
+    assert.deepEqual((await create(f,fresh,"LOWER","new-owner-command")).receipt,original.receipt);
+    assert.deepEqual((await report(f,"ACCEPTED")).receipt,accepted.receipt);
+    assert.deepEqual((await report(f,"EXECUTING","2","new-owner-event")).receipt,executing.receipt);
+    await successor.withDevice(target,"NORMAL",async tx=>{
+      assert.equal(tx.storageFenced,false);
+      assert.equal(tx.state.sessions.get(fresh.id).active,true);
+      assert.deepEqual(tx.state.commands.get(original.receipt.command.state.id),executing.receipt.command);
+      tx.skipCommit();
+    });
     assert.deepEqual(await databaseState(),beforeOldCleanup);
   } finally {write.release();fence?.release();}
+});
+}
+function headProjectionPool() {
+  let project=row=>row;
+  return {
+    projectHead(fn){project=fn;},
+    async connect(){
+      const raw=await writer.connect();
+      return {
+        on:(...a)=>raw.on(...a),removeListener:(...a)=>raw.removeListener(...a),
+        end:()=>raw.end(),release:destroy=>raw.release(destroy),
+        async query(sql,values){
+          const result=await raw.query(sql,values);
+          return /SELECT \* FROM motor_control_states/.test(sql)?
+            {...result,rows:result.rows.map(row=>project({...row}))}:result;
+        },
+      };
+    },
+  };
+}
+test("incarnation is generated internally and cannot be supplied in caller options",()=>{
+  let connects=0;
+  assert.throws(()=>new PostgresMotorRepository({connect:()=>{connects++;throw Error("must not connect");}},
+    {...options("caller-label"),executorIncarnation:"1".repeat(64)}));
+  assert.equal(connects,0);
+});
+test("incarnation is shared across owned targets and rotates on same-epoch startup",async()=>{
+  const f=await fixture();await f.open();
+  const deviceB={};
+  f.grants.set(deviceB,{...scope,kind:"DEVICE",id:"pi-b",net:"net-b",active:true});
+  await f.service.openSession(deviceB,"net-b",{sessionId:"session-b",bootId:"boot-b"});
+  const before=await databaseState(),heads=before.motor_control_states;
+  assert.equal(heads.length,2);
+  assert.match(heads[0].executor_incarnation,/^[0-9a-f]{64}$/);
+  assert.equal(heads[0].executor_incarnation,heads[1].executor_incarnation);
+  await f.repository.close();
+  const successor=new PostgresMotorRepository(writer,options(heads[0].runtime_epoch));
+  repositories.push(successor);await successor.start();
+  const after=await databaseState(),expected=structuredClone(before),token=after.motor_control_states[0].executor_incarnation;
+  assert.match(token,/^[0-9a-f]{64}$/);assert.notEqual(token,heads[0].executor_incarnation);
+  for(const head of expected.motor_control_states){
+    head.executor_incarnation=token;head.storage_fenced=true;
+    head.row_version=(BigInt(head.row_version)+1n).toString();
+  }
+  assert.deepEqual(after,expected);
+  for(const id of ["net-a","net-b"])await successor.withDevice({...target,safetyNetDeviceId:id},"NORMAL",async tx=>{
+    assert.equal(tx.storageFenced,true);tx.skipCommit();
+  });
+});
+test("incarnation SQL constraints reject missing and malformed tokens without changing state",async()=>{
+  await created();const before=await databaseState();
+  for(const value of [null,"","0".repeat(63),"0".repeat(65),"A".repeat(64),"z".repeat(64)]){
+    await assert.rejects(()=>writer.query("UPDATE motor_control_states SET executor_incarnation=$1",[value]),
+      e=>e.code===(value===null?"23502":"23514"));
+    assert.deepEqual(await databaseState(),before);
+  }
+});
+for(const field of ["runtime_epoch","executor_incarnation"]) {
+test(`incarnation ownership checks reject a mismatched ${field} without fencing that owner`,async()=>{
+  const f=await created(),head=(await databaseState()).motor_control_states[0];
+  const value=field==="runtime_epoch"?"replacement-epoch":
+    (head.executor_incarnation[0]==="0"?"1":"0")+head.executor_incarnation.slice(1);
+  // Fixed test-owned column literals, never caller input.
+  await admin.query(`UPDATE motor_control_states SET ${field}=$1`,[value]);
+  const before=await databaseState();
+  await rejected(()=>current(f),"EXECUTOR_NOT_AVAILABLE");
+  assert.deepEqual(await databaseState(),before);
+});
+}
+test("missing incarnation in a loaded ownership row denies processing and fences only the actual owner",async()=>{
+  const p=headProjectionPool(),f=await created("postgres",p),before=await databaseState();
+  p.projectHead(row=>{delete row.executor_incarnation;return row;});
+  await rejected(()=>current(f),"EXECUTOR_NOT_AVAILABLE");
+  await assertOnlyFenceChanged(before);
+});
+test("incarnation compare-and-swap rejects a stale ownership projection and rolls back every write",async()=>{
+  const p=headProjectionPool(),f=await fixture("postgres",p),s=await f.open();
+  const oldToken=(await databaseState()).motor_control_states[0].executor_incarnation;
+  const replacement=(oldToken[0]==="0"?"1":"0")+oldToken.slice(1);
+  await admin.query("UPDATE motor_control_states SET executor_incarnation=$1",[replacement]);
+  const before=await databaseState();
+  // Simulate a stale/corrupt driver projection to exercise the write-side CAS,
+  // independently of the earlier read-side ownership rejection.
+  p.projectHead(row=>({...row,executor_incarnation:oldToken}));
+  await rejected(()=>create(f,s),"EXECUTOR_NOT_AVAILABLE");
+  assert.deepEqual(await databaseState(),before);
 });
 test("shutdown after COMMIT was issued reports uncertainty, fences durable state and only replays its original receipt",async()=>{
   const p=pausingPool(),f=await fixture("postgres",p),s=await f.open();

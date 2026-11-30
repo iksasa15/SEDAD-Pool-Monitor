@@ -15,6 +15,7 @@ export const motorControlStates = pgTable("motor_control_states", {
   ...scope(), rowVersion: bigint("row_version", { mode: "number" }).notNull().default(1),
   counter: bigint("counter", { mode: "number" }).notNull(), lastTick: bigint("last_tick", { mode: "number" }).notNull(),
   runtimeEpoch: text("runtime_epoch").notNull(), storageFenced: boolean("storage_fenced").notNull().default(true),
+  executorIncarnation: text("executor_incarnation").notNull(),
   controllerJournal: jsonb("controller_journal"),
 }, t => [
   primaryKey({ columns: columns(t) }),
@@ -23,6 +24,7 @@ export const motorControlStates = pgTable("motor_control_states", {
   check("motor_state_counters", sql`${t.rowVersion} BETWEEN 1 AND 9007199254740991
     AND ${t.counter} BETWEEN 0 AND 9007199254740991 AND ${t.lastTick} BETWEEN 0 AND 9007199254740991`),
   check("motor_state_epoch", sql`sedad_motor_id(${t.runtimeEpoch})`),
+  check("motor_state_incarnation", sql`${t.executorIncarnation} COLLATE "C" ~ '^[0-9a-f]{64}$'`),
 ]);
 export const motorControlSessions = pgTable("motor_control_sessions", {
   ...scope(), sessionId: text("session_id").notNull(), piDeviceId: text("pi_device_id").notNull(),

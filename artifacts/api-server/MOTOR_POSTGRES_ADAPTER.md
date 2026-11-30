@@ -52,8 +52,15 @@ Each target has a local STOP-first waiting queue and a scoped transaction adviso
 lock. STOP cannot interrupt a transaction already running; it executes next and
 preempts committed simulated movement. BLE refusal is delegated unchanged.
 
-On every startup, all heads in the configured scope are fenced and stamped with
-the runtime epoch, even if the caller repeats an earlier epoch label. Old receipts
+On every startup attempt, the adapter generates a fresh 256-bit unpredictable
+executor-incarnation token using node:crypto randomBytes(32). It is internal,
+not accepted in caller options, and independent of the reusable runtime-epoch
+label. On successful ownership acquisition, existing heads in the configured
+scope are fenced and stamped with both identities, even if the caller repeats
+an earlier epoch label. New heads persist both identities on first creation.
+The provisional fixture's executor_incarnation column is NOT NULL with a
+canonical 64-character lowercase hexadecimal CHECK. No operational schema or
+migration is changed. Old receipts
 remain readable/replayable, but new movement requires fresh authorized acquisition
 and a new command. Controller reconstruction is only in-memory validation. It
 cannot deliver anything. Never use this journal as an external command replay log.
@@ -120,8 +127,14 @@ An already-issued COMMIT cannot be retroactively cancelled with certainty:
 connection loss/shutdown in that window reports COMMIT_OUTCOME_UNKNOWN, attempts
 a durable fence, and requires authorized receipt reconciliation, never automatic
 movement replay. This distributed-delivery limitation is intentional and tested.
-Failure-fence writes are conditional on the failed executor's runtime epoch, so a
-late cleanup cannot overwrite a successor's independently fenced/reacquired state.
+Ownership reads, head compare-and-swap writes, and failure-fence writes require
+both the runtime epoch and the exact acquired executor incarnation. Missing or
+mismatched ownership denies processing; cleanup without acquired identity does
+nothing. A late cleanup cannot overwrite a successor's independently fenced/
+reacquired state, including when both use the same epoch. The token is a fencing
+identity, not a user/device authentication credential; existing authorization,
+session and receipt contracts are unchanged. The single-executor advisory lock
+remains required.
 The runtime has no temporary-schema creation privilege and explicitly places
 pg_temp last in its search path.
 
@@ -160,11 +173,13 @@ Run only the purpose-built private runner:
 
 ```
 python3 artifacts/api-server/test/run-motor-postgres-isolated.py
+python3 artifacts/api-server/test/run-motor-postgres-isolated.py --focus-incarnation
 node artifacts/api-server/test/run-motor-simulation-offline.mjs
 node artifacts/api-server/test/run-motor-backend-simulation-offline.mjs
 ```
 
-The Python runner accepts NO arguments/target override, strips inherited DB,
+The Python runner accepts no target override. Its only optional argument is the
+fixed --focus-incarnation selector (not an arbitrary filter/URL). It strips inherited DB,
 PostgreSQL, auth and device credentials via an environment allowlist, disables
 TCP, creates a private data directory/socket and owned 0600 target descriptor,
 loads only the dedicated motor fixture and verifies server shutdown before

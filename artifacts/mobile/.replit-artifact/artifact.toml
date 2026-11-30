@@ -15,8 +15,14 @@ localPort = 18115
 [services.development]
 run = "pnpm --filter @workspace/mobile run dev"
 
+[services.production.build]
+args = [ "pnpm", "--filter", "@workspace/mobile", "run", "build" ]
+
+[services.production.build.env]
+BASE_PATH = "/mobile/"
+CLERK_PROXY_URL = "/api/__clerk"
+
 [services.production]
-build = [ "pnpm", "--filter", "@workspace/mobile", "run", "build" ]
 run = [ "pnpm", "--filter", "@workspace/mobile", "run", "serve" ]
 
 [services.env]

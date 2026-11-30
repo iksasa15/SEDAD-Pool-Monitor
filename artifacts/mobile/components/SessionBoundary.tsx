@@ -28,28 +28,27 @@ export function SessionBoundary({ children }: PropsWithChildren) {
   const generation = useRef(0);
   const tokenGetter = useRef(getToken);
 
-  // Expo wraps getToken in a new function on render. A callback refresh is not
-  // an identity change: resetting ready here unmounts an in-flight login form,
-  // discarding its inputs and the eventual Clerk error. Keep the bridge fresh
-  // without tying the form/cache lifetime to function identity.
-  useEffect(() => { tokenGetter.current = getToken; }, [getToken]);
+  useEffect(() => {
+    tokenGetter.current = getToken;
+  }, [getToken]);
 
   const clearPrivateData = useCallback(async () => {
     await queryClient.cancelQueries();
     queryClient.clear();
-    // Remove the old shared preference cache; new caches are profile-scoped.
+
     const keys = await AsyncStorage.getAllKeys();
-    await AsyncStorage.multiRemove(keys.filter((key) =>
-      key.startsWith('@sedad/notification-preferences')));
+    await AsyncStorage.multiRemove(
+      keys.filter((key) => key.startsWith('@sedad/notification-preferences')),
+    );
   }, [queryClient]);
 
   const signOut = useCallback(async () => {
     generation.current += 1;
-    setSigningOut(true); // Unmount monitoring and stop alarms immediately.
+    setSigningOut(true);
     setCheck(null);
     setLogoutError(false);
+
     try {
-      // A local-storage failure must never prevent remote session revocation.
       await clearPrivateData().catch(() => undefined);
       await clerkSignOut();
     } catch {
@@ -64,13 +63,16 @@ export function SessionBoundary({ children }: PropsWithChildren) {
     setReady(false);
     setCheck(null);
     const id = ++generation.current;
+
     void clearPrivateData().catch(() => undefined).then(() => {
       if (id !== generation.current) return;
-      // Browser uses Clerk's session cookie through Metro's same-origin relay.
-      // Only native Expo attaches a bearer token (no browser cookie jar).
-      setAuthTokenGetter(Platform.OS === 'web' ? null : () => tokenGetter.current());
+
+      setAuthTokenGetter(
+        Platform.OS === 'web' ? null : () => tokenGetter.current(),
+      );
       setReady(true);
     });
+
     return () => {
       generation.current += 1;
       setAuthTokenGetter(null);
@@ -81,52 +83,122 @@ export function SessionBoundary({ children }: PropsWithChildren) {
 
   useEffect(() => {
     if (!ready || !isSignedIn || !userId || signingOut) return;
+
     let current = true;
+
     setAuthFailureHandler((status) => {
       if (!current) return;
       setCheck({ subject: userId, error: status });
       void queryClient.cancelQueries().then(() => queryClient.clear());
     });
+
     void customFetch<Identity>('/api/auth/me', { responseType: 'json' })
       .then((identity) => {
         if (current) setCheck({ subject: userId, identity });
       })
       .catch((error: unknown) => {
-        const status = error && typeof error === 'object' && 'status' in error
-          ? Number(error.status) : 503;
+        const status =
+          error && typeof error === 'object' && 'status' in error
+            ? Number(error.status)
+            : 503;
+
         if (current) setCheck({ subject: userId, error: status });
       });
-    return () => { current = false; setAuthFailureHandler(null); };
+
+    return () => {
+      current = false;
+      setAuthFailureHandler(null);
+    };
   }, [ready, isSignedIn, userId, attempt, signingOut, queryClient]);
 
   if (!isLoaded || !ready || signingOut) return <SplashScreen />;
   if (!isSignedIn) return <LoginScreen />;
   if (!check || check.subject !== userId) return <SplashScreen />;
+
   if (check.identity && !logoutError) {
+    const setName = (name: string) => {
+      setCheck((current) => {
+        if (!current || current.subject !== userId || !current.identity) {
+          return current;
+        }
+
+        return {
+          ...current,
+          identity: {
+            ...current.identity,
+            name,
+          },
+        };
+      });
+    };
+
     return (
-      <UserSessionContext.Provider value={{ ...check.identity, signOut }}>
-        <View key={userId} style={{ flex: 1 }}>{children}</View>
+      <UserSessionContext.Provider
+        value={{ ...check.identity, setName, signOut }}
+      >
+        <View key={userId} style={{ flex: 1 }}>
+          {children}
+        </View>
       </UserSessionContext.Provider>
     );
   }
+
   const denied = check.error === 403;
   const expired = check.error === 401;
+
   return (
     <AppScreen backgroundColor={sedad.white}>
-      <View style={{ flex: 1, padding: spacing[6], justifyContent: 'center', gap: spacing[4] }}>
+      <View
+        style={{
+          flex: 1,
+          padding: spacing[6],
+          justifyContent: 'center',
+          gap: spacing[4],
+        }}
+      >
         <BrandMark size={44} />
-        <Text accessibilityRole="header" style={{ color: sedad.ink, fontSize: 24, fontWeight: '600' }}>
-          {denied ? 'Pool access pending' : expired ? 'Please sign in again' : 'Unable to verify access'}
+        <Text
+          accessibilityRole="header"
+          style={{ color: sedad.ink, fontSize: 24, fontWeight: '600' }}
+        >
+          {denied
+            ? 'Pool access pending'
+            : expired
+              ? 'Please sign in again'
+              : 'Unable to verify access'}
         </Text>
         <Text accessibilityRole="alert" style={{ color: sedad.muted }}>
-          {logoutError ? 'Sign-out could not finish. Please retry.'
-            : denied ? 'Your account is signed in, but has not been approved for this pool or action. No pool records have been assigned to you.'
-              : expired ? 'Your session has expired or is not valid. Sign out, then sign in again.'
+          {logoutError
+            ? 'Sign-out could not finish. Please retry.'
+            : denied
+              ? 'Your account is signed in, but has not been approved for this pool or action. No pool records have been assigned to you.'
+              : expired
+                ? 'Your session has expired or is not valid. Sign out, then sign in again.'
                 : 'Authentication or the API is unavailable. No sample data is being shown as a successful login.'}
         </Text>
-        {user?.primaryEmailAddress?.emailAddress ? <Text style={{ color: sedad.ink }}>{user.primaryEmailAddress.emailAddress}</Text> : null}
-        <AppButton testID="auth-retry" onPress={() => { setCheck(null); setAttempt((n) => n + 1); }}>Check access again</AppButton>
-        <AppButton testID="auth-sign-out" variant="secondary" onPress={() => { void signOut(); }}>Sign out</AppButton>
+        {user?.primaryEmailAddress?.emailAddress ? (
+          <Text style={{ color: sedad.ink }}>
+            {user.primaryEmailAddress.emailAddress}
+          </Text>
+        ) : null}
+        <AppButton
+          testID="auth-retry"
+          onPress={() => {
+            setCheck(null);
+            setAttempt((n) => n + 1);
+          }}
+        >
+          Check access again
+        </AppButton>
+        <AppButton
+          testID="auth-sign-out"
+          variant="secondary"
+          onPress={() => {
+            void signOut();
+          }}
+        >
+          Sign out
+        </AppButton>
       </View>
     </AppScreen>
   );

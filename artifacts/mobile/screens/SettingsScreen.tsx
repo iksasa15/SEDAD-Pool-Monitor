@@ -1,11 +1,15 @@
+
 import { useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -13,6 +17,7 @@ import type { ComponentProps } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  customFetch,
   getGetEmergencyContactsQueryKey,
   getGetFamilyMembersQueryKey,
   useCreateEmergencyContact,
@@ -175,19 +180,31 @@ export function SettingsScreen() {
     poolDevicesSaving,
     refreshPoolDevices,
   } = useAppData();
+
   const queryClient = useQueryClient();
+
   const familyMembersQuery = useGetFamilyMembers({
     query: { queryKey: getGetFamilyMembersQueryKey(), retry: 2, refetchOnMount: 'always' },
   });
+
   const emergencyContactsQuery = useGetEmergencyContacts({
     query: { queryKey: getGetEmergencyContactsQueryKey(), retry: 2, refetchOnMount: 'always' },
   });
+
   const createFamilyMemberMutation = useCreateFamilyMember();
   const updateFamilyMemberMutation = useUpdateFamilyMember();
   const deleteFamilyMemberMutation = useDeleteFamilyMember();
   const createEmergencyContactMutation = useCreateEmergencyContact();
   const updateEmergencyContactMutation = useUpdateEmergencyContact();
   const deleteEmergencyContactMutation = useDeleteEmergencyContact();
+
+  const [dialog, setDialog] = useState<SettingsDialog | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'failed'>('idle');
+
+  const [nameModalVisible, setNameModalVisible] = useState(false);
+  const [nameDraft, setNameDraft] = useState(session?.name ?? '');
+  const [nameSaving, setNameSaving] = useState(false);
+
   const members: HouseholdMember[] =
     familyMembersQuery.data?.map(({ id, name, email, role }) => ({
       id,
@@ -198,6 +215,7 @@ export function SettingsScreen() {
     (familyMembersQuery.isError && isApiUnavailableError(familyMembersQuery.error)
       ? initialMembers
       : []);
+
   const emergencyContacts: EmergencyContact[] =
     emergencyContactsQuery.data?.map(({ id, name, phone, relation }) => ({
       id,
@@ -209,12 +227,17 @@ export function SettingsScreen() {
     isApiUnavailableError(emergencyContactsQuery.error)
       ? initialEmergencyContacts
       : []);
-  const [dialog, setDialog] = useState<SettingsDialog | null>(null);
-  const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'failed'>('idle');
-  const membersSaving = createFamilyMemberMutation.isPending ||
-    updateFamilyMemberMutation.isPending || deleteFamilyMemberMutation.isPending;
-  const contactsSaving = createEmergencyContactMutation.isPending ||
-    updateEmergencyContactMutation.isPending || deleteEmergencyContactMutation.isPending;
+
+  const membersSaving =
+    createFamilyMemberMutation.isPending ||
+    updateFamilyMemberMutation.isPending ||
+    deleteFamilyMemberMutation.isPending;
+
+  const contactsSaving =
+    createEmergencyContactMutation.isPending ||
+    updateEmergencyContactMutation.isPending ||
+    deleteEmergencyContactMutation.isPending;
+
   const memberNotice = (
     <ApiDataNotice
       resource="members"
@@ -226,6 +249,7 @@ export function SettingsScreen() {
       onRetry={() => void familyMembersQuery.refetch()}
     />
   );
+
   const contactNotice = (
     <ApiDataNotice
       resource="emergency contacts"
@@ -237,6 +261,7 @@ export function SettingsScreen() {
       onRetry={() => void emergencyContactsQuery.refetch()}
     />
   );
+
   const deviceNotice = (
     <ApiDataNotice
       resource="connected devices"
@@ -248,20 +273,81 @@ export function SettingsScreen() {
       onRetry={() => void refreshPoolDevices()}
     />
   );
-  const memberDialog = dialog?.kind === 'add-member' ||
-    dialog?.kind === 'edit-member' || dialog?.kind === 'remove-member';
-  const contactDialog = dialog?.kind === 'emergency-contacts' ||
-    dialog?.kind === 'contact-form' || dialog?.kind === 'delete-contact';
+
+  const memberDialog =
+    dialog?.kind === 'add-member' ||
+    dialog?.kind === 'edit-member' ||
+    dialog?.kind === 'remove-member';
+
+  const contactDialog =
+    dialog?.kind === 'emergency-contacts' ||
+    dialog?.kind === 'contact-form' ||
+    dialog?.kind === 'delete-contact';
+
   const deviceDialog = dialog?.kind === 'connected-devices';
 
-  const showInfo = (title: string, message: string) => Alert.alert(title, message);
+  const showInfo = (title: string, message: string) =>
+    Alert.alert(title, message);
+
   const showRequestError = (error: unknown) => {
     const message =
       error instanceof Error ? error.message : 'Please try again.';
+
     showSaveError(
       'Changes were not saved',
       `The server could not confirm this change. Check your connection and try again.\n\n${message}`,
     );
+  };
+
+  const openNameEditor = () => {
+    setNameDraft(session?.name ?? '');
+    setNameModalVisible(true);
+  };
+
+  const saveAccountName = async () => {
+    const trimmedName = nameDraft.trim();
+
+    if (!trimmedName) {
+      Alert.alert('Name required', 'Please enter your name.');
+      return;
+    }
+
+    if (!session?.userId) {
+      Alert.alert('Session unavailable', 'Please sign in again and try again.');
+      return;
+    }
+
+    if (trimmedName === session.name) {
+      setNameModalVisible(false);
+      return;
+    }
+
+    setNameSaving(true);
+
+    try {
+      const updatedUser = await customFetch<{ name: string }>(
+        `/api/users/${session.userId}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ name: trimmedName }),
+          responseType: 'json',
+        },
+      );
+
+      if (!updatedUser?.name) {
+        throw new Error('The server did not return the updated account name.');
+      }
+
+      session.setName(updatedUser.name);
+      setNameDraft(updatedUser.name);
+      setNameModalVisible(false);
+
+      Alert.alert('Name updated', 'Your account name has been updated successfully.');
+    } catch (error) {
+      showRequestError(error);
+    } finally {
+      setNameSaving(false);
+    }
   };
 
   const copyInviteCode = async (code: string) => {
@@ -272,21 +358,25 @@ export function SettingsScreen() {
       setCopyFeedback('failed');
     }
   };
+
   const addMember = async (member: MemberFormValues) => {
     try {
       const created = await createFamilyMemberMutation.mutateAsync({
         data: member,
       });
+
       queryClient.setQueryData<ApiFamilyMember[]>(
         familyMembersQuery.queryKey,
         (current) => [...(current ?? []), created],
       );
+
       setDialog(null);
       await queryClient.invalidateQueries({ queryKey: familyMembersQuery.queryKey });
     } catch (error) {
       showRequestError(error);
     }
   };
+
   const updateMember = async (
     memberId: string,
     member: MemberFormValues,
@@ -296,6 +386,7 @@ export function SettingsScreen() {
         id: memberId,
         data: member,
       });
+
       queryClient.setQueryData<ApiFamilyMember[]>(
         familyMembersQuery.queryKey,
         (current) =>
@@ -303,28 +394,34 @@ export function SettingsScreen() {
             item.id === memberId ? updated : item,
           ),
       );
+
       setDialog(null);
       await queryClient.invalidateQueries({ queryKey: familyMembersQuery.queryKey });
     } catch (error) {
       showRequestError(error);
     }
   };
+
   const removeMember = async (memberId: string) => {
     try {
       await deleteFamilyMemberMutation.mutateAsync({ id: memberId });
+
       queryClient.setQueryData<ApiFamilyMember[]>(
         familyMembersQuery.queryKey,
         (current) => current?.filter((item) => item.id !== memberId) ?? [],
       );
+
       setDialog(null);
       await queryClient.invalidateQueries({ queryKey: familyMembersQuery.queryKey });
     } catch (error) {
       showRequestError(error);
     }
   };
+
   const openContactForm = (contact?: EmergencyContact) => {
     setDialog({ kind: 'contact-form', contact: contact ?? null });
   };
+
   const saveEmergencyContact = async (
     contact: EmergencyContactDraft,
     contactId?: string,
@@ -335,6 +432,7 @@ export function SettingsScreen() {
           id: contactId,
           data: contact,
         });
+
         queryClient.setQueryData<ApiEmergencyContact[]>(
           emergencyContactsQuery.queryKey,
           (current) =>
@@ -348,33 +446,48 @@ export function SettingsScreen() {
           relation: 'Emergency contact',
           priority: emergencyContacts.length + 1,
         };
+
         const created = await createEmergencyContactMutation.mutateAsync({
           data: input,
         });
+
         queryClient.setQueryData<ApiEmergencyContact[]>(
           emergencyContactsQuery.queryKey,
           (current) => [...(current ?? []), created],
         );
       }
+
       setDialog({ kind: 'emergency-contacts' });
       await queryClient.invalidateQueries({ queryKey: emergencyContactsQuery.queryKey });
     } catch (error) {
       showRequestError(error);
     }
   };
+
   const deleteEmergencyContact = async (contactId: string) => {
     try {
       await deleteEmergencyContactMutation.mutateAsync({ id: contactId });
+
       queryClient.setQueryData<ApiEmergencyContact[]>(
         emergencyContactsQuery.queryKey,
         (current) => current?.filter((contact) => contact.id !== contactId) ?? [],
       );
+
       setDialog({ kind: 'emergency-contacts' });
       await queryClient.invalidateQueries({ queryKey: emergencyContactsQuery.queryKey });
     } catch (error) {
       showRequestError(error);
     }
   };
+
+  const initials =
+    session?.name
+      ?.trim()
+      .split(/\s+/)
+      .map((part) => part[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase() || 'SA';
 
   return (
     <AppScreen backgroundColor={sedad.white}>
@@ -385,8 +498,8 @@ export function SettingsScreen() {
         <ScreenHeader
           title="Settings"
           subtitle="Family pool · Account and preferences"
-          initials="SA"
-          onAvatarPress={() => showInfo('Account', `${session?.name ?? ''} · ${session?.role ?? ''}`)}
+          initials={initials}
+          onAvatarPress={openNameEditor}
         />
 
         <View style={styles.group}>
@@ -394,10 +507,16 @@ export function SettingsScreen() {
           <SettingRow
             label={session?.name ?? 'Account'}
             icon="user"
-            detail={session?.role ?? ''}
-            onPress={() => showInfo('Account', `${session?.name ?? ''} · ${session?.role ?? ''}`)}
+            detail="Edit"
+            onPress={openNameEditor}
           />
-          <SettingRow label="Sign out" icon="log-out" onPress={() => { void session?.signOut(); }} />
+          <SettingRow
+            label="Sign out"
+            icon="log-out"
+            onPress={() => {
+              void session?.signOut();
+            }}
+          />
         </View>
 
         <View style={styles.group}>
@@ -421,9 +540,7 @@ export function SettingsScreen() {
             icon="droplet"
             switchValue={notificationPreferences.waterConditionAlerts}
             onSwitchChange={() => toggleNotificationPreference('waterConditionAlerts')}
-            onPress={() =>
-              toggleNotificationPreference('waterConditionAlerts')
-            }
+            onPress={() => toggleNotificationPreference('waterConditionAlerts')}
           />
         </View>
 
@@ -496,7 +613,9 @@ export function SettingsScreen() {
             onSwitchChange={toggleTwoStep}
             onPress={toggleTwoStep}
           />
-          <Text style={styles.note}>Demo preference only. Account MFA is not configured or enforced.</Text>
+          <Text style={styles.note}>
+            Demo preference only. Account MFA is not configured or enforced.
+          </Text>
           <Text style={styles.note}>No photos or video are stored</Text>
         </View>
 
@@ -510,6 +629,7 @@ export function SettingsScreen() {
           />
         </View>
       </ScrollView>
+
       <SettingsActionModal
         dialog={dialog}
         copyFeedback={copyFeedback}
@@ -536,6 +656,73 @@ export function SettingsScreen() {
         }
         onConfirmDeleteContact={deleteEmergencyContact}
       />
+
+      <Modal
+        visible={nameModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!nameSaving) setNameModalVisible(false);
+        }}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Edit account name</Text>
+            <Text style={styles.modalDescription}>
+              Enter the name you want displayed on your SEDAD account.
+            </Text>
+
+            <TextInput
+              accessibilityLabel="Account name"
+              autoCapitalize="words"
+              autoCorrect={false}
+              editable={!nameSaving}
+              maxLength={100}
+              onChangeText={setNameDraft}
+              onSubmitEditing={() => void saveAccountName()}
+              placeholder="Enter your name"
+              placeholderTextColor={sedad.muted}
+              returnKeyType="done"
+              style={styles.nameInput}
+              testID="account-name-input"
+              value={nameDraft}
+            />
+
+            <View style={styles.modalActions}>
+              <Pressable
+                accessibilityRole="button"
+                disabled={nameSaving}
+                onPress={() => setNameModalVisible(false)}
+                style={({ pressed }) => [
+                  styles.modalButton,
+                  styles.cancelButton,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.cancelButtonText}>Cancel</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                disabled={nameSaving}
+                onPress={() => void saveAccountName()}
+                testID="save-account-name"
+                style={({ pressed }) => [
+                  styles.modalButton,
+                  styles.saveButton,
+                  (pressed || nameSaving) && styles.pressed,
+                ]}
+              >
+                {nameSaving ? (
+                  <ActivityIndicator size="small" color={sedad.white} />
+                ) : (
+                  <Text style={styles.saveButtonText}>Save</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </AppScreen>
   );
 }
@@ -673,5 +860,69 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.65,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing[5],
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: sedad.white,
+    borderRadius: 16,
+    padding: spacing[5],
+    gap: spacing[3],
+  },
+  modalTitle: {
+    color: sedad.ink,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  modalDescription: {
+    color: sedad.muted,
+    fontSize: 12,
+    lineHeight: 19,
+  },
+  nameInput: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: sedad.line,
+    borderRadius: 9,
+    paddingHorizontal: spacing[3],
+    color: sedad.ink,
+    fontSize: 14,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: spacing[2],
+    marginTop: spacing[2],
+  },
+  modalButton: {
+    minWidth: 90,
+    minHeight: 42,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 9,
+    paddingHorizontal: spacing[3],
+  },
+  cancelButton: {
+    backgroundColor: sedad.line,
+  },
+  cancelButtonText: {
+    color: sedad.ink,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  saveButton: {
+    backgroundColor: sedad.blue,
+  },
+  saveButtonText: {
+    color: sedad.white,
+    fontSize: 12,
+    fontWeight: '600',
   },
 });

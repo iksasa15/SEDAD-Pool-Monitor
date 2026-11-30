@@ -4,7 +4,9 @@ import type { Scope } from "../../services/motors/simulated-backend/types";
 export interface MotorSqlClient {
   query(text: string, values?: unknown[]): Promise<{ rows: Record<string, any>[]; rowCount: number | null }>;
   release(destroy?: boolean): void;
-  on?(event: "error", listener: (error: unknown) => void): unknown;
+  on(event: "error", listener: (error: unknown) => void): unknown;
+  removeListener(event: "error", listener: (error: unknown) => void): unknown;
+  end(): Promise<void>;
 }
 export interface MotorSqlPool { connect(): Promise<MotorSqlClient> }
 export type MotorPostgresOptions = Readonly<{

@@ -101,14 +101,17 @@ function journalSessions(state: DeviceState): void {
     } catch { /* ControllerDraft already verified each recorded rejection. */ }
   }
   valid(grants.size === state.sessions.size);
+  const eventSequences = new Map<string, bigint>();
+  for (const event of state.events) {
+    if (event.kind !== "DEVICE_EVENT") continue;
+    const frame = JSON.parse(state.deviceEvents.get(event.deviceEventId!)!.fingerprint).frame;
+    const previous = eventSequences.get(frame.sessionId) ?? 0n;
+    valid(BigInt(frame.sequence) > previous);
+    eventSequences.set(frame.sessionId, BigInt(frame.sequence));
+  }
   for (const [id, s] of state.sessions) {
     valid(canonical(s.grant) === canonical(grants.get(id)) && s.uartSequence === sequences.get(id));
-    let max = 0n;
-    for (const r of state.deviceEvents.values()) {
-      const f = JSON.parse(r.fingerprint).frame;
-      if (f.sessionId === id && BigInt(f.sequence) > max) max = BigInt(f.sequence);
-    }
-    valid(s.eventSequence === max.toString());
+    valid(s.eventSequence === (eventSequences.get(id) ?? 0n).toString());
   }
 }
 export function validateState(state: DeviceState, target: Target, options: MotorPostgresOptions): void {

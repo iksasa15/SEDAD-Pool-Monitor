@@ -89,6 +89,7 @@ async function fixture(kind = "postgres", injectedPool = writer) {
     repository: f.repository, authorization,
     associations: [{ ...target, piDeviceId: "pi-a" }, { ...scope, safetyNetDeviceId: "net-b", piDeviceId: "pi-b" }] });
   f.service = compose();
+  f.replaceRepository = repository => {f.repository=repository;f.service=compose();};
   f.open = (id = "session-a", bootId = "boot-a") => f.service.openSession(contexts.device, "net-a", { sessionId: id, bootId });
   f.restart = async () => {
     await f.repository.close();
@@ -258,6 +259,8 @@ function faultPool() {
     async connect() {
       const c=await writer.connect();
       return { release: destroy=>c.release(destroy), on:(...a)=>c.on(...a),
+        removeListener:(...a)=>c.removeListener(...a),
+        end:()=>c.end(),
         async query(sql,params) {
           const f=armed?.pattern.test(sql) ? armed : null;
           if (f) { armed=null; if (f.mode==="before") throw Error("synthetic storage failure"); }
@@ -528,4 +531,270 @@ test("explicit fence survives a read-only rollback without changing command hist
   await f.repository.withDevice(target,"NORMAL",async tx=>{tx.fence();tx.skipCommit();});
   assert.equal((await reader.query("SELECT storage_fenced FROM motor_control_states")).rows[0].storage_fenced,true);
   assert.deepEqual(await counts(),before);
+});
+
+// Full aggregate comparisons: a rejection must not leave sessions, receipts,
+// journal entries, counters or history partially committed.
+async function databaseState() {
+  const result={};
+  for (const table of ["motor_control_states","motor_control_sessions","motor_commands","motor_command_events"])
+    result[table]=(await reader.query(`SELECT * FROM ${table} ORDER BY 1,2,3,4`)).rows;
+  return result;
+}
+async function assertOnlyFenceChanged(before) {
+  const after=await databaseState(), expected=structuredClone(before);
+  for(const head of expected.motor_control_states) {
+    head.storage_fenced=true;
+    head.row_version=(BigInt(head.row_version)+1n).toString();
+  }
+  assert.deepEqual(after,expected);
+}
+function deferred() {
+  let resolve;
+  const promise=new Promise(r=>{resolve=r;});
+  return {promise,resolve};
+}
+function pausingPool() {
+  const gates=[];
+  return {
+    pause(pattern,mode="after") {
+      const entered=deferred(), resume=deferred();
+      gates.push({pattern,entered,resume,mode});
+      return {entered:entered.promise,release:()=>resume.resolve()};
+    },
+    async connect() {
+      const c=await writer.connect();
+      return {
+        on:(...a)=>c.on(...a), removeListener:(...a)=>c.removeListener(...a),
+        end:()=>c.end(),
+        release:destroy=>c.release(destroy),
+        async query(sql,values) {
+          const i=gates.findIndex(g=>g.pattern.test(sql));
+          const gate=i<0?null:gates.splice(i,1)[0];
+          if(gate?.mode==="before"){gate.entered.resolve();await gate.resume.promise;}
+          const result=await c.query(sql,values);
+          if(gate?.mode==="after") {gate.entered.resolve();await gate.resume.promise;}
+          return result;
+        },
+      };
+    },
+  };
+}
+test("transaction-client termination during paused authorization rejects and rolls back the complete aggregate",async()=>{
+  const f=await created(), before=await databaseState(), entered=deferred(), resume=deferred();
+  f.hooks.verify=async()=>{entered.resolve();await resume.promise;};
+  const pending=create(f,f.session,"LOWER","another-key");
+  const rejectedPending=rejected(pending,"STORAGE_UNAVAILABLE");
+  try {
+    await entered.promise;
+    const clients=(await admin.query(`SELECT pid FROM pg_stat_activity WHERE datname=current_database()
+      AND usename='sedad_motor_writer' AND state='idle in transaction'`)).rows;
+    assert.equal(clients.length,1);
+    await admin.query("SELECT pg_terminate_backend($1)",[clients[0].pid]);
+    await rejectedPending;
+    await assertOnlyFenceChanged(before);
+  } finally {resume.resolve();}
+});
+test("lease loss during a paused command write rejects, rolls back and fences before successor use",async()=>{
+  const p=pausingPool(),f=await fixture("postgres",p),s=await f.open(),before=await databaseState();
+  const gate=p.pause(/INSERT INTO motor_commands/);
+  const pending=create(f,s), failed=rejected(pending,"STORAGE_UNAVAILABLE");
+  try {
+    await gate.entered;
+    const leases=(await admin.query(`SELECT pid FROM pg_locks WHERE locktype='advisory' AND granted
+      AND mode='ExclusiveLock' AND database=(SELECT oid FROM pg_database WHERE datname=current_database())
+      AND objsubid=1`)).rows;
+    // One session lease plus one transaction lock: identify the idle lease.
+    const lease=(await admin.query(`SELECT pid FROM pg_stat_activity WHERE pid=ANY($1::int[])
+      AND state='idle'`,[leases.map(r=>r.pid)])).rows;
+    assert.equal(lease.length,1);
+    await admin.query("SELECT pg_terminate_backend($1)",[lease[0].pid]);
+    await failed; await assertOnlyFenceChanged(before);
+    await f.restart();
+    await rejected(()=>create(f,s,"LOWER","old-session"),"CONTROL_REACQUISITION_REQUIRED");
+    const fresh=await f.open("fresh-after-loss");
+    assert.equal((await create(f,fresh,"LOWER","fresh-command")).receipt.command.state.status,"PENDING");
+  } finally {gate.release();}
+});
+test("close aborts an in-flight write and retains the lease through rollback/fencing before successor startup",async()=>{
+  const p=pausingPool(),f=await fixture("postgres",p),s=await f.open(),before=await databaseState();
+  const write=p.pause(/INSERT INTO motor_commands/);
+  const pending=create(f,s),failed=rejected(pending,"STORAGE_UNAVAILABLE");
+  let fence,closing;
+  const successor=new PostgresMotorRepository(writer,options(`successor-${++epoch}`));
+  repositories.push(successor);
+  try {
+    await write.entered;
+    fence=p.pause(/UPDATE motor_control_states SET storage_fenced=true,row_version/);
+    closing=f.repository.close();
+    let closed=false;void closing.then(()=>{closed=true;});
+    await fence.entered;
+    assert.equal(closed,false);
+    await rejected(()=>successor.start(),"SINGLE_EXECUTOR_REQUIRED");
+    fence.release();await failed;await closing;
+    await assertOnlyFenceChanged(before);
+    await successor.start();
+    await successor.withDevice(target,"NORMAL",async tx=>{
+      assert.equal(tx.storageFenced,true);assert.equal(tx.state.commands.size,0);tx.skipCommit();
+    });
+    const after=await databaseState(),expected=structuredClone(before);
+    const h=expected.motor_control_states[0];
+    h.storage_fenced=true;h.runtime_epoch=options(`successor-${epoch}`).runtimeEpoch;
+    h.row_version=(BigInt(h.row_version)+2n).toString();
+    assert.deepEqual(after,expected);
+  } finally {write.release();fence?.release();await closing;}
+});
+test("a delayed failed executor fence cannot overwrite a successor epoch or its new command",async()=>{
+  const p=pausingPool(),f=await fixture("postgres",p),s=await f.open(),old=f.repository;
+  const write=p.pause(/INSERT INTO motor_commands/);
+  const pending=create(f,s),failed=rejected(pending,"STORAGE_UNAVAILABLE");
+  let fence;
+  try {
+    await write.entered;
+    fence=p.pause(/UPDATE motor_control_states SET storage_fenced=true,row_version/,"before");
+    const leases=(await admin.query(`SELECT pid FROM pg_stat_activity WHERE usename='sedad_motor_writer'
+      AND datname=current_database() AND state='idle'
+      AND pid IN (SELECT pid FROM pg_locks WHERE locktype='advisory' AND granted)`)).rows;
+    assert.equal(leases.length,1);
+    await admin.query("SELECT pg_terminate_backend($1)",[leases[0].pid]);
+    await fence.entered;
+    const successor=new PostgresMotorRepository(writer,options(`new-owner-${++epoch}`));
+    repositories.push(successor);await successor.start();
+    f.replaceRepository(successor);
+    const fresh=await f.open("new-owner-session");
+    assert.equal((await create(f,fresh,"LOWER","new-owner-command")).receipt.command.state.status,"PENDING");
+    const beforeOldCleanup=await databaseState();
+    fence.release();await failed;await old.close();
+    assert.deepEqual(await databaseState(),beforeOldCleanup);
+  } finally {write.release();fence?.release();}
+});
+test("shutdown after COMMIT was issued reports uncertainty, fences durable state and only replays its original receipt",async()=>{
+  const p=pausingPool(),f=await fixture("postgres",p),s=await f.open();
+  const gate=p.pause(/^COMMIT$/);
+  const pending=create(f,s),failed=rejected(pending,"COMMIT_OUTCOME_UNKNOWN");
+  try {
+    await gate.entered;
+    await f.repository.close();await failed;
+    const state=await databaseState();
+    assert.equal(state.motor_commands.length,1);
+    assert.equal(state.motor_command_events.length,1);
+    assert.equal(state.motor_control_sessions.length,1);
+    assert.equal(state.motor_control_states.length,1);
+    assert.equal(state.motor_control_states[0].storage_fenced,true);
+    assert.equal(state.motor_commands[0].payload.state.status,"PENDING");
+    const original=state.motor_commands[0].creation_receipt;
+    await f.restart();
+    const retry=await create(f,s);
+    assert.equal(retry.replayed,true);assert.deepEqual(retry.receipt,original);
+    assert.equal((await counts()).motor_commands,1);
+    assert.equal((await f.service.get(f.contexts.user,"net-a",original.command.state.id)).command.state.status,"FAILED");
+  } finally {gate.release();}
+});
+for(const variant of ["reversed","duplicated","watermark"]) {
+  test(`corrupt persisted device-event sequence ${variant} is rejected`,async()=>{
+    const f=await created();await report(f,"ACCEPTED");await report(f,"EXECUTING","2","event-b");
+    let draft;
+    await f.repository.withDevice(target,"NORMAL",async tx=>{draft=structuredClone(tx.state);tx.skipCommit();});
+    const seqs=variant==="reversed"?["2","1"]:variant==="duplicated"?["1","1"]:["1","2"];
+    for(const [i,id] of ["event-a","event-b"].entries()) {
+      const r=draft.deviceEvents.get(id),fp=JSON.parse(r.fingerprint);
+      fp.frame.sequence=seqs[i];r.fingerprint=canonical(fp);
+    }
+    if(variant==="watermark")draft.sessions.get(f.session.id).eventSequence="3";
+    assert.throws(()=>validateState(draft,target,options("mapping")),e=>e.code==="CORRUPT_MOTOR_STORAGE");
+    const c=await admin.connect();
+    try {
+      await c.query("BEGIN");await c.query("ALTER TABLE motor_command_events DISABLE TRIGGER USER");
+      if(variant==="duplicated") {
+        await assert.rejects(()=>c.query(`UPDATE motor_command_events SET device_event_sequence='1'
+          WHERE device_event_id='event-b'`),e=>e.code==="23505");
+        await c.query("ROLLBACK");
+        assert.equal((await current(f)).command.state.status,"EXECUTING");
+        return;
+      }
+      if(variant==="reversed") {
+        for(const [id,seq] of [["event-a","3"],["event-b","1"],["event-a","2"]]) {
+          const r=draft.deviceEvents.get(id),fp=JSON.parse(r.fingerprint);fp.frame.sequence=seq;
+          await c.query(`UPDATE motor_command_events SET device_event_sequence=$2,device_fingerprint=$3
+            WHERE device_event_id=$1`,[id,seq,canonical(fp)]);
+        }
+      } else await c.query(`UPDATE motor_control_sessions SET event_sequence='3',
+        payload=jsonb_set(payload,'{eventSequence}','"3"')`);
+      await c.query("ALTER TABLE motor_command_events ENABLE TRIGGER USER");await c.query("COMMIT");
+    } finally {await c.query("ROLLBACK");c.release();}
+    const before=await databaseState();
+    await rejected(()=>current(f),"CORRUPT_MOTOR_STORAGE");
+    await assertOnlyFenceChanged(before);
+  });
+}
+for(const synchronous of [false,true]) {
+  test(`startup ${synchronous?"synchronous":"asynchronous"} acquisition rejection resets starting`,async()=>{
+    let first=true;
+    const pool={connect:()=>{
+      if(first){first=false;if(synchronous)throw Error("synthetic");return Promise.reject(Error("synthetic"));}
+      return writer.connect();
+    }};
+    const repo=new PostgresMotorRepository(pool,options(`retry-${++epoch}`));repositories.push(repo);
+    await rejected(()=>repo.start(),"STORAGE_UNAVAILABLE");
+    await repo.start();await repo.withDevice(target,"NORMAL",async tx=>{tx.skipCommit();});
+  });
+}
+for(const closeBeforeLate of [false,true]) {
+  test(`startup acquisition timeout resets state; late client is destroyed ${closeBeforeLate?"after close":"after successful retry"}`,async()=>{
+    const late=deferred(),destroyed=deferred();let calls=0;
+    const pool={connect:()=>++calls===1?late.promise:writer.connect()};
+    const o=options(`late-${++epoch}`);o.limits.connectMs=60;
+    const repo=new PostgresMotorRepository(pool,o);repositories.push(repo);
+    await rejected(()=>repo.start(),"STORAGE_UNAVAILABLE");
+    if(closeBeforeLate)await repo.close();else await repo.start();
+    const raw=await writer.connect();
+    late.resolve({
+      query:(...a)=>raw.query(...a),on:(...a)=>raw.on(...a),removeListener:(...a)=>raw.removeListener(...a),
+      end:()=>raw.end(),
+      release:destroy=>{raw.release(destroy);destroyed.resolve(destroy);},
+    });
+    assert.equal(await destroyed.promise,true);
+    if(!closeBeforeLate)await repo.withDevice(target,"NORMAL",async tx=>tx.skipCommit());
+  });
+}
+test("heartbeat renewal and outputs-disabled completion round-trip through PostgreSQL",async()=>{
+  const f=await created();await report(f,"ACCEPTED");await report(f,"EXECUTING","2","event-b");
+  f.at(5);
+  const renewed=await f.service.heartbeat(f.contexts.device,"net-a",{
+    type:"control",v:1,kind:"heartbeat",bootId:f.session.bootId,generation:f.session.generation,
+    sessionId:f.session.id,sequence:"2",challengeId:f.session.grant.challengeId,
+  });
+  assert.equal(renewed.uartSequence,"2");assert.notEqual(renewed.grant.challengeId,f.session.grant.challengeId);
+  f.at(6);const completion=await report(f,"OUTPUTS_DISABLED","3","event-c");
+  assert.equal(completion.receipt.command.state.status,"FAILED");
+  assert.equal(completion.receipt.command.state.reason,"POSITION_UNVERIFIED");
+  const now=await current(f);assert.equal(now.control.physicalPosition,"UNKNOWN");
+  assert.equal(now.control.physicallyStationary,null);
+  assert.deepEqual((await report(f,"OUTPUTS_DISABLED","3","event-c")).receipt,completion.receipt);
+});
+test("destroyed checked-out clients close before returning to pg-pool, including late socket errors",async()=>{
+  let destroyed=0;
+  const pool={async connect(){
+    const raw=await writer.connect();let ended=false;
+    return {
+      query:(...a)=>raw.query(...a),on:(...a)=>raw.on(...a),removeListener:(...a)=>raw.removeListener(...a),
+      end:async()=>{await raw.end();ended=true;},
+      release:destroy=>{
+        if(destroy){assert.equal(ended,true);destroyed++;}
+        raw.release(destroy);
+      },
+    };
+  }};
+  const f=await created("postgres",pool), entered=deferred(),resume=deferred();
+  f.hooks.verify=async()=>{entered.resolve();await resume.promise;};
+  const failed=rejected(create(f,f.session,"LOWER","another"),"STORAGE_UNAVAILABLE");
+  try {
+    await entered.promise;
+    const clients=(await admin.query(`SELECT pid FROM pg_stat_activity WHERE datname=current_database()
+      AND usename='sedad_motor_writer' AND state='idle in transaction'`)).rows;
+    assert.equal(clients.length,1);
+    await admin.query("SELECT pg_terminate_backend($1)",[clients[0].pid]);
+    await failed;await f.repository.close();
+    assert.ok(destroyed>=2); // Broken transaction, fence client, executor lease.
+  } finally {resume.resolve();}
 });

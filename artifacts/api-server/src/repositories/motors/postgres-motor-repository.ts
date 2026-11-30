@@ -18,6 +18,10 @@ export class PostgresMotorRepository implements MotorRepository {
   private lease: MotorSqlClient | null = null;
   private dead = false;
   private starting = false;
+  private startupDone: Promise<void> = Promise.resolve();
+  private closing: Promise<void> | undefined;
+  private readonly transactions = new Set<{ abort: () => void; done: Promise<void> }>();
+  private readonly disconnecting = new Set<Promise<void>>();
   private readonly queues = new Map<string, Queue>();
   private readonly fenced = new Set<string>();
   constructor(private readonly pool: MotorSqlPool, options: MotorPostgresOptions) {
@@ -29,6 +33,8 @@ export class PostgresMotorRepository implements MotorRepository {
     return {
       release: destroy => c.release(destroy || tainted),
       on: (event, listener) => c.on?.(event, listener),
+      removeListener: (event, listener) => c.removeListener?.(event, listener),
+      end: () => c.end(),
       query: async (text, values) => {
         const remaining = Math.min(this.options.limits.statementMs, deadline - Date.now());
         if (remaining <= 0) { tainted = true; throw new RepositoryFailure("STORAGE_UNAVAILABLE"); }
@@ -41,7 +47,51 @@ export class PostgresMotorRepository implements MotorRepository {
   }
   private async connection(): Promise<MotorSqlClient> {
     let timedOut = false;
-    const opening = this.pool.connect();
+    // Install the listener before exposing a checked-out client to any caller.
+    const opening = Promise.resolve().then(() => this.pool.connect()).then(raw => {
+      if (typeof raw.on !== "function" || typeof raw.removeListener !== "function" || typeof raw.end !== "function") {
+        raw.release(true); throw new RepositoryFailure("STORAGE_UNAVAILABLE");
+      }
+      let released = false, broken = false;
+      const listeners = new Set<(error: unknown) => void>();
+      let rejectFailure!: (error: unknown) => void;
+      const failure = new Promise<never>((_, reject) => { rejectFailure = reject; });
+      void failure.catch(() => {});
+      const onError = () => {
+        broken = true;
+        const error = new RepositoryFailure("STORAGE_UNAVAILABLE");
+        rejectFailure(error);
+        for (const listener of listeners) listener(error);
+      };
+      raw.on("error", onError);
+      const managed: MotorSqlClient = {
+        on: (_event, listener) => { listeners.add(listener); if (broken) listener(new RepositoryFailure("STORAGE_UNAVAILABLE")); },
+        removeListener: (_event, listener) => { listeners.delete(listener); },
+        end: () => raw.end(),
+        query: async (sql, values) => {
+          if (released || broken) throw new RepositoryFailure("STORAGE_UNAVAILABLE");
+          return Promise.race([raw.query(sql, values), failure]);
+        },
+        release: destroy => {
+          if (released) return;
+          released = true; listeners.clear();
+          if (destroy || broken) {
+            // pg-pool reinstalls its idle error listener on release(true). A
+            // queued FATAL can then become an unhandled *pool* error. Keep the
+            // client checked out and our listener installed until it is closed.
+            const ending = raw.end().then(() => { raw.release(true); });
+            this.disconnecting.add(ending);
+            void ending.then(() => this.disconnecting.delete(ending), () => {
+              this.stop(); // Keep a failed disconnect visible to close().
+            });
+          } else raw.release();
+          // Destroyed clients retain the harmless central listener until GC:
+          // late socket errors must not become unhandled EventEmitter errors.
+          if (!destroy && !broken) raw.removeListener!("error", onError);
+        },
+      };
+      return managed;
+    });
     opening.then(c => { if (timedOut) c.release(true); }, () => {});
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -56,8 +106,13 @@ export class PostgresMotorRepository implements MotorRepository {
   async start(): Promise<void> {
     requireSafe(!this.lease && !this.starting && !this.dead, "EXECUTOR_NOT_AVAILABLE");
     this.starting = true;
-    const c = await this.connection();
+    let finished!: () => void;
+    this.startupDone = new Promise(resolve => { finished = resolve; });
+    let c: MotorSqlClient | undefined;
     try {
+      c = await this.connection();
+      requireSafe(!this.dead, "EXECUTOR_NOT_AVAILABLE");
+      c.on?.("error", () => { this.stop(); c?.release(true); });
       await c.query(`SELECT set_config('statement_timeout',$1,false),
         set_config('search_path','pg_catalog,public,pg_temp',false)`, [`${this.options.limits.statementMs}ms`]);
       const guard = await c.query(`SELECT current_database() AS name,
@@ -71,25 +126,37 @@ export class PostgresMotorRepository implements MotorRepository {
         row.marker === `sedad-motor-disposable-v1:${this.options.isolationToken}`, "DISPOSABLE_TARGET_REQUIRED");
       const locked = await c.query("SELECT pg_try_advisory_lock($1::bigint) AS owned", [EXECUTOR_LOCK]);
       requireSafe(locked.rows[0]?.owned === true, "SINGLE_EXECUTOR_REQUIRED");
-      c.on?.("error", () => { this.dead = true; });
       // System startup fence, NOT command replay. Never reconstruct execution
       // eligibility merely because journal rows survived an earlier process.
       await c.query(`UPDATE motor_control_states
         SET storage_fenced=true, runtime_epoch=$3, row_version=row_version+1
         WHERE environment=$1 AND pool_scope=$2`,
       [this.options.scope.environment, this.options.scope.poolScope, this.options.runtimeEpoch]);
+      requireSafe(!this.dead, "EXECUTOR_NOT_AVAILABLE");
       this.lease = c;
     } catch (error) {
-      c.release(true);
+      c?.release(true);
       throw error instanceof SimulationError ? error : new RepositoryFailure("STORAGE_UNAVAILABLE");
-    } finally { this.starting = false; }
+    } finally { this.starting = false; finished(); }
   }
-  async close(): Promise<void> {
+  private stop(): void {
     this.dead = true;
-    const c = this.lease; this.lease = null;
-    if (c) { try { await c.query("SELECT pg_advisory_unlock($1::bigint)", [EXECUTOR_LOCK]); }
-      catch { /* Broken lease is already unusable; destroy it, never reconnect. */ }
-      finally { c.release(true); } }
+    for (const transaction of this.transactions) transaction.abort();
+  }
+  close(): Promise<void> {
+    if (this.closing) return this.closing;
+    this.stop();
+    this.closing = (async () => {
+      await this.startupDone;
+      await Promise.all([...this.transactions].map(t => t.done));
+      await Promise.all([...this.disconnecting]);
+      const c = this.lease; this.lease = null;
+      if (c) { try { await c.query("SELECT pg_advisory_unlock($1::bigint)", [EXECUTOR_LOCK]); }
+        catch { /* Destroy a broken lease; never reconnect. */ }
+        finally { c.release(true); } }
+      await Promise.all([...this.disconnecting]);
+    })();
+    return this.closing;
   }
   withDevice<T>(target: Target, priority: "STOP" | "NORMAL",
     work: (transaction: DeviceTransaction) => Promise<T>): Promise<T> {
@@ -254,39 +321,74 @@ export class PostgresMotorRepository implements MotorRepository {
       c = await this.connection();
       await c.query("BEGIN"); await this.settings(c);
       await c.query(`UPDATE motor_control_states SET storage_fenced=true,row_version=row_version+1
-        WHERE environment=$1 AND pool_scope=$2 AND safety_net_device_id=$3`, this.keys(t));
+        WHERE environment=$1 AND pool_scope=$2 AND safety_net_device_id=$3 AND runtime_epoch=$4`,
+      [...this.keys(t), this.options.runtimeEpoch]);
       await c.query("COMMIT");
     } catch { if (c) { try { await c.query("ROLLBACK"); } catch {} } }
     finally { c?.release(true); }
   }
   private async transaction<T>(t: Target, work: (transaction: DeviceTransaction) => Promise<T>): Promise<T> {
     requireSafe(this.lease && !this.dead, "EXECUTOR_NOT_AVAILABLE");
-    await this.lease.query("SELECT 1").catch(() => { this.dead = true; throw new RepositoryFailure("STORAGE_UNAVAILABLE"); });
     let c: MotorSqlClient | undefined, commitSent = false, active = true, skip = false,
       recover = false, requestedFence = false, inWork = false;
+    let finish!: () => void, rejectAbort!: (error: unknown) => void, aborted = false;
+    const cancelled = new Promise<never>((_, reject) => { rejectAbort = reject; });
+    void cancelled.catch(() => {});
+    const slot = {
+      done: new Promise<void>(resolve => { finish = resolve; }),
+      abort: () => {
+        if (aborted) return;
+        aborted = true; active = false;
+        c?.release(true);
+        rejectAbort(new RepositoryFailure("STORAGE_UNAVAILABLE"));
+      },
+    };
+    this.transactions.add(slot);
+    const owned = () => {
+      if (aborted || this.dead) throw new RepositoryFailure("STORAGE_UNAVAILABLE");
+    };
     let timer: ReturnType<typeof setTimeout> | undefined;
     const deadline = Date.now() + this.options.limits.operationMs;
     try {
-      c = this.bounded(await this.connection(), deadline);
+      await Promise.race([this.lease.query("SELECT 1").catch(() => {
+        this.stop(); throw new RepositoryFailure("STORAGE_UNAVAILABLE");
+      }), cancelled]);
+      const opening = this.connection();
+      // Cancellation may finish before acquisition; never leak a late client.
+      void opening.then(client => { if (aborted) client.release(true); }, () => {});
+      const connected = this.bounded(await Promise.race([opening, cancelled]), deadline);
+      c = {
+        ...connected,
+        query: (sql, values) => {
+          owned();
+          return Promise.race([connected.query(sql, values), cancelled]);
+        },
+      };
+      c.on?.("error", slot.abort);
+      owned();
       await c.query("BEGIN"); await this.settings(c);
       const key = createHash("sha256").update(scopeKey(t)).digest().readBigInt64BE().toString();
       await c.query("SELECT pg_advisory_xact_lock($1::bigint)", [key]);
       const loaded = await this.load(c, t), state = structuredClone(loaded.state);
       const guard = () => requireSafe(active, "TRANSACTION_CLOSED");
       inWork = true;
-      const result = await Promise.race([work({
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          slot.abort(); reject(new RepositoryFailure("STORAGE_UNAVAILABLE"));
+        }, Math.max(1, deadline - Date.now()));
+      });
+      const result = await Promise.race([Promise.resolve().then(() => { owned(); return work({
         state, storageFenced: loaded.storageFenced,
         skipCommit: () => { guard(); skip = true; },
         fence: () => { guard(); requestedFence = true; this.fenced.add(scopeKey(t)); },
         recovered: () => { guard(); recover = true; },
-      }), new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new RepositoryFailure("STORAGE_UNAVAILABLE")), Math.max(1, deadline - Date.now()));
-      })]);
+      }); }), timeout, cancelled]);
       active = false; inWork = false;
-      requireSafe(!this.dead, "EXECUTOR_NOT_AVAILABLE");
+      owned();
       if (skip) {
         await c.query("ROLLBACK");
         if (requestedFence) await this.persistFence(t);
+        owned();
         return result as T;
       }
       const detached = structuredClone(state);
@@ -294,13 +396,15 @@ export class PostgresMotorRepository implements MotorRepository {
         !loaded.state.sessions.has(s.id)), "INVALID_RECOVERY");
       await this.save(c, t, loaded.state, detached, loaded.version,
         recover ? false : loaded.storageFenced || this.fenced.has(scopeKey(t)), loaded.pi);
+      owned();
       commitSent = true; await c.query("COMMIT");
+      owned();
       if (recover) this.fenced.delete(scopeKey(t));
       return result as T;
     } catch (error) {
       active = false;
-      if (c) { try { await c.query("ROLLBACK"); } catch {} }
-      const expected = inWork && error instanceof SimulationError && !corruptCodes.has(error.code);
+      if (c) { try { await c.query("ROLLBACK"); } catch { c.release(true); c = undefined; } }
+      const expected = !aborted && !this.dead && inWork && error instanceof SimulationError && !corruptCodes.has(error.code);
       if (!expected || this.fenced.has(scopeKey(t))) {
         this.fenced.add(scopeKey(t));
         c?.release(true); c = undefined;
@@ -309,6 +413,10 @@ export class PostgresMotorRepository implements MotorRepository {
       if (commitSent) throw new RepositoryFailure("COMMIT_OUTCOME_UNKNOWN");
       if (error instanceof SimulationError || error instanceof RepositoryFailure) throw error;
       throw new RepositoryFailure("STORAGE_UNAVAILABLE");
-    } finally { active = false; clearTimeout(timer); c?.release(); }
+    } finally {
+      active = false; clearTimeout(timer);
+      c?.removeListener?.("error", slot.abort); c?.release();
+      this.transactions.delete(slot); finish();
+    }
   }
 }

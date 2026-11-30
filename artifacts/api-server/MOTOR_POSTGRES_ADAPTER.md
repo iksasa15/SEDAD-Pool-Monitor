@@ -92,18 +92,47 @@ bounded transaction to persist it. If PostgreSQL is unreachable that write canno
 be promised; the local fence remains, and fresh startup fences every recovered
 head. A broken executor connection is never silently reconnected.
 
-Connection acquisition, SQL, lock waits, idle transactions and callback/operation
-time have validated bounds. Late handles are invalidated; detached commit copies
-prevent escaped drafts changing committed state. Timed-out/broken connections are
-destroyed. The runtime has no temporary-schema creation privilege and explicitly
-places pg_temp last in its search path.
+Connection acquisition, SQL, lock waits and idle transactions have validated
+asynchronous bounds. The operation timer is installed before invoking callback
+work and cancels asynchronous waits, including persistence waits. It cannot
+interrupt arbitrary synchronous JavaScript callbacks, validation or journal
+reconstruction that block the event loop. Size/row/journal limits bound accepted
+inputs, not guaranteed CPU time. Untrusted CPU work would require a separately
+isolated worker; none is introduced here. Late handles are invalidated; detached
+commit copies prevent escaped drafts changing committed state.
+
+Every acquired client has a central error listener before it reaches transaction
+code. Transaction-client failures invalidate handles, reject pending asynchronous
+work and destroy the connection. Healthy pool returns remove that listener only
+after the pool reinstalls its own idle listener. Destroyed clients are closed
+while still checked out, before release(true) reinstalls pg-pool's idle listener;
+this prevents late FATAL packets becoming unhandled pool errors. They retain a
+harmless listener for late socket errors. close waits for these disconnects.
+The Stage 4 SQL-client port requires error-listener removal and async end(),
+in addition to queries/release. Rejected/timed-out startup acquisition
+always resets startup state; late acquisitions are destroyed, not adopted.
+
+Lease loss or close invalidates all active transactions and destroys their
+connections. close waits for startup and transaction rollback/fencing to settle
+before releasing a still-held lease. Ownership is checked again before COMMIT and
+before reporting success. No success is reported after known ownership loss.
+An already-issued COMMIT cannot be retroactively cancelled with certainty:
+connection loss/shutdown in that window reports COMMIT_OUTCOME_UNKNOWN, attempts
+a durable fence, and requires authorized receipt reconciliation, never automatic
+movement replay. This distributed-delivery limitation is intentional and tested.
+Failure-fence writes are conditional on the failed executor's runtime epoch, so a
+late cleanup cannot overwrite a successor's independently fenced/reacquired state.
+The runtime has no temporary-schema creation privilege and explicitly places
+pg_temp last in its search path.
 
 ## Constraints, roles and limitations
 
 The partial unique movement index and active-session index provide database-level
 backstops in addition to locking. Source event IDs and sequences are unique;
-increasing order is validated against the locked durable watermark, not inferred
-from uniqueness alone. Motor aggregate keys and cross-motor foreign keys include
+increasing order is validated both against the locked durable watermark on input
+and in persisted ordinal order per session on reconstruction. The final source
+sequence must exactly match the session watermark; uniqueness or MAX alone is
+not sufficient. Motor aggregate keys and cross-motor foreign keys include
 the full logical scope. Existing user/device references retain their global IDs;
 those references alone do not prove pool membership or authorization.
 uint64 values are canonical TEXT, not signed BIGINT or floating point.
@@ -138,7 +167,14 @@ node artifacts/api-server/test/run-motor-backend-simulation-offline.mjs
 The Python runner accepts NO arguments/target override, strips inherited DB,
 PostgreSQL, auth and device credentials via an environment allowlist, disables
 TCP, creates a private data directory/socket and owned 0600 target descriptor,
-loads only the dedicated motor fixture and cleans up on success/failure/SIGTERM.
+loads only the dedicated motor fixture and verifies server shutdown before
+deleting its directory on success/failure/catchable termination.
+Stop failure, timeout or unknown status preserves the private directory unless
+an independent status check confirms exit. Unconfirmed/interrupted startup
+always preserves it, even if no PID file is visible yet, to avoid racing a late
+postmaster child. A cleanup failure reports the preserved path and fails the run;
+manual inspection/cleanup is then required. SIGKILL cannot be intercepted.
+Offline mocked-subprocess cleanup tests run before cluster creation.
 Missing local tools cause an explicit failure; no hosted fallback exists.
 The test bundle rejects unexpected application imports and typechecks the new
 repository/schema in isolation. No operational migration system is invoked.
@@ -146,7 +182,10 @@ repository/schema in isolation. No operational migration system is invoked.
 The shared contract cases execute both in-memory and PostgreSQL repositories.
 Additional synthetic tests cover DB constraints, restricted privileges, restart,
 revoked replay, concurrency, rollback at each persistence boundary, lost commit
-responses, corrupted rows, bounded callbacks and lost executor connections.
+responses, corrupted rows, asynchronous callback cancellation, transaction-client
+termination during paused authorization, lease loss/close during paused writes,
+successor startup, sequence-order corruption, startup acquisition failures and
+late resolution. Arbitrary synchronous callback interruption is not claimed.
 Stages 1 and 2 source/tests remain unchanged.
 
 Operational migration history is still unresolved. Existing standalone Pi and

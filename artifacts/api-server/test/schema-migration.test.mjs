@@ -79,6 +79,19 @@ if (process.argv.includes("--capture-zod3-baseline")) {
       "ListSensorIncidentsParams",
       "ListSensorIncidentsQueryParams",
       "ListSensorIncidentsResponse",
+      // Reviewed Stage 5 simulation-only motor API operations.
+      "CreateSafetyNetCommandBody",
+      "CreateSafetyNetCommandResponse",
+      "GetSafetyNetCommandParams",
+      "GetSafetyNetCommandQueryParams",
+      "GetSafetyNetCommandResponse",
+      "GetSafetyNetCommandHistoryParams",
+      "GetSafetyNetCommandHistoryQueryParams",
+      "GetSafetyNetCommandHistoryResponse",
+      "GetSafetyNetControlStatusQueryParams",
+      "GetSafetyNetControlStatusResponse",
+      "ListSafetyNetCommandsQueryParams",
+      "ListSafetyNetCommandsResponse",
     ].sort());
     const unexpected = [];
     for (const [name, cases] of Object.entries(baseline)) {

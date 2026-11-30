@@ -22,6 +22,108 @@ tags:
   - name: pool-records
     description: Pool device and sensor reading records
 paths:
+  /pool/safety-net/commands:
+    post:
+      operationId: createSafetyNetCommand
+      tags: [pool]
+      summary: Submit a simulation-only Safety Net command
+      description: Requires current Owner/Admin pool access and an explicit test-owned Pi association. No operational motor store or transport is configured. Identical authorized retries return the immutable original receipt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SafetyNetCommandInput" }
+      responses:
+        "201":
+          description: Simulated command created, not physical movement
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyNetCommandReceipt" }
+        "200":
+          description: Original immutable simulated receipt replayed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyNetCommandReceipt" }
+        "400": { $ref: "#/components/responses/MotorBadRequest" }
+        "401": { $ref: "#/components/responses/MotorUnauthenticated" }
+        "403": { $ref: "#/components/responses/MotorForbidden" }
+        "409": { $ref: "#/components/responses/MotorConflict" }
+        "503": { $ref: "#/components/responses/MotorUnavailable" }
+    get:
+      operationId: listSafetyNetCommands
+      tags: [pool]
+      summary: List bounded simulation command records for an authorized Safety Net
+      parameters:
+        - $ref: "#/components/parameters/MotorSafetyNetId"
+      responses:
+        "200":
+          description: Current simulated records; not physical evidence
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyNetCommandList" }
+        "400": { $ref: "#/components/responses/MotorBadRequest" }
+        "401": { $ref: "#/components/responses/MotorUnauthenticated" }
+        "403": { $ref: "#/components/responses/MotorForbidden" }
+        "409": { $ref: "#/components/responses/MotorConflict" }
+        "503": { $ref: "#/components/responses/MotorUnavailable" }
+  /pool/safety-net/commands/{commandId}:
+    get:
+      operationId: getSafetyNetCommand
+      tags: [pool]
+      summary: Read an authorized simulated command
+      parameters:
+        - $ref: "#/components/parameters/MotorSafetyNetId"
+        - $ref: "#/components/parameters/MotorCommandId"
+      responses:
+        "200":
+          description: Current command, not the historical creation receipt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyNetCommandDetails" }
+        "400": { $ref: "#/components/responses/MotorBadRequest" }
+        "401": { $ref: "#/components/responses/MotorUnauthenticated" }
+        "403": { $ref: "#/components/responses/MotorForbidden" }
+        "404": { $ref: "#/components/responses/MotorNotFound" }
+        "409": { $ref: "#/components/responses/MotorConflict" }
+        "503": { $ref: "#/components/responses/MotorUnavailable" }
+  /pool/safety-net/commands/{commandId}/history:
+    get:
+      operationId: getSafetyNetCommandHistory
+      tags: [pool]
+      summary: Read authorized append-only simulation event history
+      parameters:
+        - $ref: "#/components/parameters/MotorSafetyNetId"
+        - $ref: "#/components/parameters/MotorCommandId"
+      responses:
+        "200":
+          description: Separate history snapshot using the existing service contract
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyNetCommandHistory" }
+        "400": { $ref: "#/components/responses/MotorBadRequest" }
+        "401": { $ref: "#/components/responses/MotorUnauthenticated" }
+        "403": { $ref: "#/components/responses/MotorForbidden" }
+        "404": { $ref: "#/components/responses/MotorNotFound" }
+        "409": { $ref: "#/components/responses/MotorConflict" }
+        "503": { $ref: "#/components/responses/MotorUnavailable" }
+  /pool/safety-net/status:
+    get:
+      operationId: getSafetyNetControlStatus
+      tags: [pool]
+      summary: Read simulated ownership and context, never physical position
+      parameters:
+        - $ref: "#/components/parameters/MotorSafetyNetId"
+      responses:
+        "200":
+          description: Simulation-only control snapshot
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SafetyNetControlStatus" }
+        "400": { $ref: "#/components/responses/MotorBadRequest" }
+        "401": { $ref: "#/components/responses/MotorUnauthenticated" }
+        "403": { $ref: "#/components/responses/MotorForbidden" }
+        "409": { $ref: "#/components/responses/MotorConflict" }
+        "503": { $ref: "#/components/responses/MotorUnavailable" }
   /pool/devices/{deviceId}/sensor-rules/{ruleKey}/incidents:
     parameters:
       - $ref: "#/components/parameters/SensorDeviceId"
@@ -797,6 +899,16 @@ paths:
           description: Pool sensor reading not found
 components:
   parameters:
+    MotorSafetyNetId:
+      name: safetyNetDeviceId
+      in: query
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$" }
+    MotorCommandId:
+      name: commandId
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$" }
     SensorDeviceId:
       name: deviceId
       in: path
@@ -813,6 +925,36 @@ components:
       required: true
       schema: { type: string, minLength: 1, maxLength: 256 }
   responses:
+    MotorBadRequest:
+      description: Malformed request or client-supplied actor/scope fields
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/SafetyNetApiError" }
+    MotorUnauthenticated:
+      description: Current verified Clerk session is required
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/SafetyNetApiError" }
+    MotorForbidden:
+      description: Current role, scoped grant or enrolled Safety Net access denied
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/SafetyNetApiError" }
+    MotorNotFound:
+      description: Command not found within the authorized Safety Net
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/SafetyNetApiError" }
+    MotorConflict:
+      description: Idempotency, ownership, session, outstanding movement or association conflict
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/SafetyNetApiError" }
+    MotorUnavailable:
+      description: Simulation storage not configured, authorization unavailable, fenced storage or uncertain commit
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/SafetyNetApiError" }
     SensorBadRequest:
       description: Invalid request or forbidden client-owned identity/scope fields
       content:
@@ -860,6 +1002,120 @@ components:
       name: X-SEDAD-Device-Token
       description: Server-side device secret. Never embed in the mobile app. Authorization is reserved for Replit external access tokens on private URLs.
   schemas:
+    SafetyNetApiError:
+      type: object
+      additionalProperties: false
+      required: [error, code]
+      properties:
+        error: { type: string }
+        code: { type: string }
+    SafetyNetCommandInput:
+      type: object
+      additionalProperties: false
+      required: [safetyNetDeviceId, action, idempotencyKey, expectedSessionId, expectedBootId, expectedGeneration]
+      properties:
+        safetyNetDeviceId: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$" }
+        action: { type: string, enum: [RAISE, LOWER, STOP] }
+        idempotencyKey: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$" }
+        expectedSessionId: { type: [string, "null"], pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$" }
+        expectedBootId: { type: [string, "null"], pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$" }
+        expectedGeneration:
+          type: [string, "null"]
+          pattern: "^(0|[1-9][0-9]{0,19})$"
+      description: STOP requires all three expected-context fields to be null. Movement requires the current simulated session, boot and canonical uint64 generation. Identity, environment, pool and Pi are server-owned.
+    SafetyNetCommand:
+      type: object
+      additionalProperties: false
+      required: [simulationOnly, physicalConfirmation, id, action, status, version, safetyNetDeviceId, piDeviceId, sessionId, bootId, generation, createdAtTick, updatedAtTick, expiresAtTick, simulatedOutcome, reason]
+      description: Public projection of the existing command. All ticks are simulated monotonic milliseconds, NOT Unix timestamps. CONFIRMED and VERIFIED outcomes refer exclusively to the simulator, never physical motors.
+      properties:
+        simulationOnly: { type: boolean, enum: [true] }
+        physicalConfirmation: { type: boolean, enum: [false] }
+        id: { type: string }
+        action: { type: string, enum: [RAISE, LOWER, STOP] }
+        status: { type: string, enum: [PENDING, ACCEPTED, EXECUTING, CONFIRMED, FAILED, EXPIRED] }
+        version: { type: integer, minimum: 1, maximum: 9007199254740991 }
+        safetyNetDeviceId: { type: string }
+        piDeviceId: { type: string }
+        sessionId: { type: string }
+        bootId: { type: string }
+        generation: { type: string, pattern: "^(0|[1-9][0-9]{0,19})$" }
+        createdAtTick: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        updatedAtTick: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        expiresAtTick: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        simulatedOutcome: { type: string, enum: [UNKNOWN, OUTPUTS_DISABLED, VERIFIED_RAISED, VERIFIED_LOWERED] }
+        reason: { type: [string, "null"] }
+    SafetyNetControl:
+      type: object
+      additionalProperties: false
+      required: [simulationOnly, owner, bootId, generation, sessionId, simulatedUartOutputs, physicalPosition, physicallyStationary, storageFenced]
+      properties:
+        simulationOnly: { type: boolean, enum: [true] }
+        owner: { type: string, enum: [NONE, UART, BLE] }
+        bootId: { type: [string, "null"] }
+        generation: { type: [string, "null"] }
+        sessionId: { type: [string, "null"] }
+        simulatedUartOutputs: { type: string, enum: [DISABLED, RAISE, LOWER] }
+        physicalPosition: { type: string, enum: [UNKNOWN] }
+        physicallyStationary: { type: "null" }
+        storageFenced: { type: boolean }
+    SafetyNetCommandReceipt:
+      type: object
+      additionalProperties: false
+      required: [receipt, replayed, simulationOnly, physicalConfirmation]
+      properties:
+        receipt: { $ref: "#/components/schemas/SafetyNetCommand" }
+        replayed: { type: boolean }
+        simulationOnly: { type: boolean, enum: [true] }
+        physicalConfirmation: { type: boolean, enum: [false] }
+    SafetyNetControlStatus:
+      type: object
+      additionalProperties: false
+      required: [control, simulationOnly, physicalConfirmation]
+      properties:
+        control: { $ref: "#/components/schemas/SafetyNetControl" }
+        simulationOnly: { type: boolean, enum: [true] }
+        physicalConfirmation: { type: boolean, enum: [false] }
+    SafetyNetCommandList:
+      type: object
+      additionalProperties: false
+      required: [commands, control, simulationOnly, physicalConfirmation]
+      properties:
+        commands: { type: array, items: { $ref: "#/components/schemas/SafetyNetCommand" } }
+        control: { $ref: "#/components/schemas/SafetyNetControl" }
+        simulationOnly: { type: boolean, enum: [true] }
+        physicalConfirmation: { type: boolean, enum: [false] }
+    SafetyNetCommandDetails:
+      type: object
+      additionalProperties: false
+      required: [command, control, simulationOnly, physicalConfirmation]
+      properties:
+        command: { $ref: "#/components/schemas/SafetyNetCommand" }
+        control: { $ref: "#/components/schemas/SafetyNetControl" }
+        simulationOnly: { type: boolean, enum: [true] }
+        physicalConfirmation: { type: boolean, enum: [false] }
+    SafetyNetCommandEvent:
+      type: object
+      additionalProperties: false
+      required: [id, commandId, kind, atTick, from, to, reason, deviceEventId]
+      properties:
+        id: { type: string }
+        commandId: { type: string }
+        kind: { type: string, enum: [CREATED, STATE_CHANGED, DEVICE_EVENT] }
+        atTick: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        from: { type: [string, "null"], enum: [PENDING, ACCEPTED, EXECUTING, CONFIRMED, FAILED, EXPIRED, null] }
+        to: { type: string, enum: [PENDING, ACCEPTED, EXECUTING, CONFIRMED, FAILED, EXPIRED] }
+        reason: { type: [string, "null"] }
+        deviceEventId: { type: [string, "null"] }
+    SafetyNetCommandHistory:
+      type: object
+      additionalProperties: false
+      required: [events, control, simulationOnly, physicalConfirmation]
+      properties:
+        events: { type: array, items: { $ref: "#/components/schemas/SafetyNetCommandEvent" } }
+        control: { $ref: "#/components/schemas/SafetyNetControl" }
+        simulationOnly: { type: boolean, enum: [true] }
+        physicalConfirmation: { type: boolean, enum: [false] }
     SensorIncidentError:
       type: object
       additionalProperties: false

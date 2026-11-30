@@ -9,6 +9,266 @@ import * as zod from 'zod';
 
 
 /**
+ * Requires current Owner/Admin pool access and an explicit test-owned Pi association. No operational motor store or transport is configured. Identical authorized retries return the immutable original receipt.
+ * @summary Submit a simulation-only Safety Net command
+ */
+export const createSafetyNetCommandBodySafetyNetDeviceIdRegExp = new RegExp('^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$');
+export const createSafetyNetCommandBodyIdempotencyKeyRegExp = new RegExp('^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$');
+export const createSafetyNetCommandBodyExpectedSessionIdRegExp = new RegExp('^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$');
+export const createSafetyNetCommandBodyExpectedBootIdRegExp = new RegExp('^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$');
+export const createSafetyNetCommandBodyExpectedGenerationRegExp = new RegExp('^(0|[1-9][0-9]{0,19})$');
+
+
+export const CreateSafetyNetCommandBody = zod.object({
+  "safetyNetDeviceId": zod.string().regex(createSafetyNetCommandBodySafetyNetDeviceIdRegExp),
+  "action": zod.enum(['RAISE', 'LOWER', 'STOP']),
+  "idempotencyKey": zod.string().regex(createSafetyNetCommandBodyIdempotencyKeyRegExp),
+  "expectedSessionId": zod.string().regex(createSafetyNetCommandBodyExpectedSessionIdRegExp).nullable(),
+  "expectedBootId": zod.string().regex(createSafetyNetCommandBodyExpectedBootIdRegExp).nullable(),
+  "expectedGeneration": zod.string().regex(createSafetyNetCommandBodyExpectedGenerationRegExp).nullable()
+}).describe('STOP requires all three expected-context fields to be null. Movement requires the current simulated session, boot and canonical uint64 generation. Identity, environment, pool and Pi are server-owned.')
+
+export const createSafetyNetCommandResponseReceiptVersionMax = 9007199254740991;
+
+export const createSafetyNetCommandResponseReceiptGenerationRegExp = new RegExp('^(0|[1-9][0-9]{0,19})$');
+export const createSafetyNetCommandResponseReceiptCreatedAtTickMin = 0;
+export const createSafetyNetCommandResponseReceiptCreatedAtTickMax = 9007199254740991;
+
+export const createSafetyNetCommandResponseReceiptUpdatedAtTickMin = 0;
+export const createSafetyNetCommandResponseReceiptUpdatedAtTickMax = 9007199254740991;
+
+export const createSafetyNetCommandResponseReceiptExpiresAtTickMin = 0;
+export const createSafetyNetCommandResponseReceiptExpiresAtTickMax = 9007199254740991;
+
+
+
+export const CreateSafetyNetCommandResponse = zod.object({
+  "receipt": zod.object({
+  "simulationOnly": zod.literal(true),
+  "physicalConfirmation": zod.literal(false),
+  "id": zod.string(),
+  "action": zod.enum(['RAISE', 'LOWER', 'STOP']),
+  "status": zod.enum(['PENDING', 'ACCEPTED', 'EXECUTING', 'CONFIRMED', 'FAILED', 'EXPIRED']),
+  "version": zod.int().min(1).max(createSafetyNetCommandResponseReceiptVersionMax),
+  "safetyNetDeviceId": zod.string(),
+  "piDeviceId": zod.string(),
+  "sessionId": zod.string(),
+  "bootId": zod.string(),
+  "generation": zod.string().regex(createSafetyNetCommandResponseReceiptGenerationRegExp),
+  "createdAtTick": zod.int().min(createSafetyNetCommandResponseReceiptCreatedAtTickMin).max(createSafetyNetCommandResponseReceiptCreatedAtTickMax),
+  "updatedAtTick": zod.int().min(createSafetyNetCommandResponseReceiptUpdatedAtTickMin).max(createSafetyNetCommandResponseReceiptUpdatedAtTickMax),
+  "expiresAtTick": zod.int().min(createSafetyNetCommandResponseReceiptExpiresAtTickMin).max(createSafetyNetCommandResponseReceiptExpiresAtTickMax),
+  "simulatedOutcome": zod.enum(['UNKNOWN', 'OUTPUTS_DISABLED', 'VERIFIED_RAISED', 'VERIFIED_LOWERED']),
+  "reason": zod.string().nullable()
+}).describe('Public projection of the existing command. All ticks are simulated monotonic milliseconds, NOT Unix timestamps. CONFIRMED and VERIFIED outcomes refer exclusively to the simulator, never physical motors.'),
+  "replayed": zod.boolean(),
+  "simulationOnly": zod.literal(true),
+  "physicalConfirmation": zod.literal(false)
+})
+
+
+/**
+ * @summary List bounded simulation command records for an authorized Safety Net
+ */
+export const listSafetyNetCommandsQuerySafetyNetDeviceIdRegExp = new RegExp('^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$');
+
+
+export const ListSafetyNetCommandsQueryParams = zod.object({
+  "safetyNetDeviceId": zod.coerce.string().regex(listSafetyNetCommandsQuerySafetyNetDeviceIdRegExp)
+})
+
+export const listSafetyNetCommandsResponseCommandsItemVersionMax = 9007199254740991;
+
+export const listSafetyNetCommandsResponseCommandsItemGenerationRegExp = new RegExp('^(0|[1-9][0-9]{0,19})$');
+export const listSafetyNetCommandsResponseCommandsItemCreatedAtTickMin = 0;
+export const listSafetyNetCommandsResponseCommandsItemCreatedAtTickMax = 9007199254740991;
+
+export const listSafetyNetCommandsResponseCommandsItemUpdatedAtTickMin = 0;
+export const listSafetyNetCommandsResponseCommandsItemUpdatedAtTickMax = 9007199254740991;
+
+export const listSafetyNetCommandsResponseCommandsItemExpiresAtTickMin = 0;
+export const listSafetyNetCommandsResponseCommandsItemExpiresAtTickMax = 9007199254740991;
+
+
+
+export const ListSafetyNetCommandsResponse = zod.object({
+  "commands": zod.array(zod.object({
+  "simulationOnly": zod.literal(true),
+  "physicalConfirmation": zod.literal(false),
+  "id": zod.string(),
+  "action": zod.enum(['RAISE', 'LOWER', 'STOP']),
+  "status": zod.enum(['PENDING', 'ACCEPTED', 'EXECUTING', 'CONFIRMED', 'FAILED', 'EXPIRED']),
+  "version": zod.int().min(1).max(listSafetyNetCommandsResponseCommandsItemVersionMax),
+  "safetyNetDeviceId": zod.string(),
+  "piDeviceId": zod.string(),
+  "sessionId": zod.string(),
+  "bootId": zod.string(),
+  "generation": zod.string().regex(listSafetyNetCommandsResponseCommandsItemGenerationRegExp),
+  "createdAtTick": zod.int().min(listSafetyNetCommandsResponseCommandsItemCreatedAtTickMin).max(listSafetyNetCommandsResponseCommandsItemCreatedAtTickMax),
+  "updatedAtTick": zod.int().min(listSafetyNetCommandsResponseCommandsItemUpdatedAtTickMin).max(listSafetyNetCommandsResponseCommandsItemUpdatedAtTickMax),
+  "expiresAtTick": zod.int().min(listSafetyNetCommandsResponseCommandsItemExpiresAtTickMin).max(listSafetyNetCommandsResponseCommandsItemExpiresAtTickMax),
+  "simulatedOutcome": zod.enum(['UNKNOWN', 'OUTPUTS_DISABLED', 'VERIFIED_RAISED', 'VERIFIED_LOWERED']),
+  "reason": zod.string().nullable()
+}).describe('Public projection of the existing command. All ticks are simulated monotonic milliseconds, NOT Unix timestamps. CONFIRMED and VERIFIED outcomes refer exclusively to the simulator, never physical motors.')),
+  "control": zod.object({
+  "simulationOnly": zod.literal(true),
+  "owner": zod.enum(['NONE', 'UART', 'BLE']),
+  "bootId": zod.string().nullable(),
+  "generation": zod.string().nullable(),
+  "sessionId": zod.string().nullable(),
+  "simulatedUartOutputs": zod.enum(['DISABLED', 'RAISE', 'LOWER']),
+  "physicalPosition": zod.enum(['UNKNOWN']),
+  "physicallyStationary": zod.null(),
+  "storageFenced": zod.boolean()
+}),
+  "simulationOnly": zod.literal(true),
+  "physicalConfirmation": zod.literal(false)
+})
+
+
+/**
+ * @summary Read an authorized simulated command
+ */
+export const getSafetyNetCommandPathCommandIdRegExp = new RegExp('^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$');
+
+
+export const GetSafetyNetCommandParams = zod.object({
+  "commandId": zod.coerce.string().regex(getSafetyNetCommandPathCommandIdRegExp)
+})
+
+export const getSafetyNetCommandQuerySafetyNetDeviceIdRegExp = new RegExp('^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$');
+
+
+export const GetSafetyNetCommandQueryParams = zod.object({
+  "safetyNetDeviceId": zod.coerce.string().regex(getSafetyNetCommandQuerySafetyNetDeviceIdRegExp)
+})
+
+export const getSafetyNetCommandResponseCommandVersionMax = 9007199254740991;
+
+export const getSafetyNetCommandResponseCommandGenerationRegExp = new RegExp('^(0|[1-9][0-9]{0,19})$');
+export const getSafetyNetCommandResponseCommandCreatedAtTickMin = 0;
+export const getSafetyNetCommandResponseCommandCreatedAtTickMax = 9007199254740991;
+
+export const getSafetyNetCommandResponseCommandUpdatedAtTickMin = 0;
+export const getSafetyNetCommandResponseCommandUpdatedAtTickMax = 9007199254740991;
+
+export const getSafetyNetCommandResponseCommandExpiresAtTickMin = 0;
+export const getSafetyNetCommandResponseCommandExpiresAtTickMax = 9007199254740991;
+
+
+
+export const GetSafetyNetCommandResponse = zod.object({
+  "command": zod.object({
+  "simulationOnly": zod.literal(true),
+  "physicalConfirmation": zod.literal(false),
+  "id": zod.string(),
+  "action": zod.enum(['RAISE', 'LOWER', 'STOP']),
+  "status": zod.enum(['PENDING', 'ACCEPTED', 'EXECUTING', 'CONFIRMED', 'FAILED', 'EXPIRED']),
+  "version": zod.int().min(1).max(getSafetyNetCommandResponseCommandVersionMax),
+  "safetyNetDeviceId": zod.string(),
+  "piDeviceId": zod.string(),
+  "sessionId": zod.string(),
+  "bootId": zod.string(),
+  "generation": zod.string().regex(getSafetyNetCommandResponseCommandGenerationRegExp),
+  "createdAtTick": zod.int().min(getSafetyNetCommandResponseCommandCreatedAtTickMin).max(getSafetyNetCommandResponseCommandCreatedAtTickMax),
+  "updatedAtTick": zod.int().min(getSafetyNetCommandResponseCommandUpdatedAtTickMin).max(getSafetyNetCommandResponseCommandUpdatedAtTickMax),
+  "expiresAtTick": zod.int().min(getSafetyNetCommandResponseCommandExpiresAtTickMin).max(getSafetyNetCommandResponseCommandExpiresAtTickMax),
+  "simulatedOutcome": zod.enum(['UNKNOWN', 'OUTPUTS_DISABLED', 'VERIFIED_RAISED', 'VERIFIED_LOWERED']),
+  "reason": zod.string().nullable()
+}).describe('Public projection of the existing command. All ticks are simulated monotonic milliseconds, NOT Unix timestamps. CONFIRMED and VERIFIED outcomes refer exclusively to the simulator, never physical motors.'),
+  "control": zod.object({
+  "simulationOnly": zod.literal(true),
+  "owner": zod.enum(['NONE', 'UART', 'BLE']),
+  "bootId": zod.string().nullable(),
+  "generation": zod.string().nullable(),
+  "sessionId": zod.string().nullable(),
+  "simulatedUartOutputs": zod.enum(['DISABLED', 'RAISE', 'LOWER']),
+  "physicalPosition": zod.enum(['UNKNOWN']),
+  "physicallyStationary": zod.null(),
+  "storageFenced": zod.boolean()
+}),
+  "simulationOnly": zod.literal(true),
+  "physicalConfirmation": zod.literal(false)
+})
+
+
+/**
+ * @summary Read authorized append-only simulation event history
+ */
+export const getSafetyNetCommandHistoryPathCommandIdRegExp = new RegExp('^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$');
+
+
+export const GetSafetyNetCommandHistoryParams = zod.object({
+  "commandId": zod.coerce.string().regex(getSafetyNetCommandHistoryPathCommandIdRegExp)
+})
+
+export const getSafetyNetCommandHistoryQuerySafetyNetDeviceIdRegExp = new RegExp('^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$');
+
+
+export const GetSafetyNetCommandHistoryQueryParams = zod.object({
+  "safetyNetDeviceId": zod.coerce.string().regex(getSafetyNetCommandHistoryQuerySafetyNetDeviceIdRegExp)
+})
+
+export const getSafetyNetCommandHistoryResponseEventsItemAtTickMin = 0;
+export const getSafetyNetCommandHistoryResponseEventsItemAtTickMax = 9007199254740991;
+
+
+
+export const GetSafetyNetCommandHistoryResponse = zod.object({
+  "events": zod.array(zod.object({
+  "id": zod.string(),
+  "commandId": zod.string(),
+  "kind": zod.enum(['CREATED', 'STATE_CHANGED', 'DEVICE_EVENT']),
+  "atTick": zod.int().min(getSafetyNetCommandHistoryResponseEventsItemAtTickMin).max(getSafetyNetCommandHistoryResponseEventsItemAtTickMax),
+  "from": zod.union([zod.literal('PENDING'),zod.literal('ACCEPTED'),zod.literal('EXECUTING'),zod.literal('CONFIRMED'),zod.literal('FAILED'),zod.literal('EXPIRED'),zod.literal(null)]).nullable(),
+  "to": zod.enum(['PENDING', 'ACCEPTED', 'EXECUTING', 'CONFIRMED', 'FAILED', 'EXPIRED']),
+  "reason": zod.string().nullable(),
+  "deviceEventId": zod.string().nullable()
+})),
+  "control": zod.object({
+  "simulationOnly": zod.literal(true),
+  "owner": zod.enum(['NONE', 'UART', 'BLE']),
+  "bootId": zod.string().nullable(),
+  "generation": zod.string().nullable(),
+  "sessionId": zod.string().nullable(),
+  "simulatedUartOutputs": zod.enum(['DISABLED', 'RAISE', 'LOWER']),
+  "physicalPosition": zod.enum(['UNKNOWN']),
+  "physicallyStationary": zod.null(),
+  "storageFenced": zod.boolean()
+}),
+  "simulationOnly": zod.literal(true),
+  "physicalConfirmation": zod.literal(false)
+})
+
+
+/**
+ * @summary Read simulated ownership and context, never physical position
+ */
+export const getSafetyNetControlStatusQuerySafetyNetDeviceIdRegExp = new RegExp('^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$');
+
+
+export const GetSafetyNetControlStatusQueryParams = zod.object({
+  "safetyNetDeviceId": zod.coerce.string().regex(getSafetyNetControlStatusQuerySafetyNetDeviceIdRegExp)
+})
+
+export const GetSafetyNetControlStatusResponse = zod.object({
+  "control": zod.object({
+  "simulationOnly": zod.literal(true),
+  "owner": zod.enum(['NONE', 'UART', 'BLE']),
+  "bootId": zod.string().nullable(),
+  "generation": zod.string().nullable(),
+  "sessionId": zod.string().nullable(),
+  "simulatedUartOutputs": zod.enum(['DISABLED', 'RAISE', 'LOWER']),
+  "physicalPosition": zod.enum(['UNKNOWN']),
+  "physicallyStationary": zod.null(),
+  "storageFenced": zod.boolean()
+}),
+  "simulationOnly": zod.literal(true),
+  "physicalConfirmation": zod.literal(false)
+})
+
+
+/**
  * @summary List scoped sensor incidents, separate from manual alerts
  */
 export const listSensorIncidentsPathDeviceIdMax = 256;

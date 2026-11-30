@@ -32,9 +32,19 @@ import type {
   FamilyMember,
   FamilyMemberInput,
   FamilyMemberUpdate,
+  GetSafetyNetCommandHistoryParams,
+  GetSafetyNetCommandParams,
+  GetSafetyNetControlStatusParams,
   GetSensorIncidentHistoryParams,
   HealthStatus,
+  ListSafetyNetCommandsParams,
   ListSensorIncidentsParams,
+  MotorBadRequestResponse,
+  MotorConflictResponse,
+  MotorForbiddenResponse,
+  MotorNotFoundResponse,
+  MotorUnauthenticatedResponse,
+  MotorUnavailableResponse,
   NotificationPreferences,
   NotificationPreferencesUpdate,
   PoolDevice,
@@ -46,6 +56,12 @@ import type {
   PoolStatus,
   SafetyNetActionInput,
   SafetyNetActivity,
+  SafetyNetCommandDetails,
+  SafetyNetCommandHistory,
+  SafetyNetCommandInput,
+  SafetyNetCommandList,
+  SafetyNetCommandReceipt,
+  SafetyNetControlStatus,
   SensorBadRequestResponse,
   SensorConflictResponse,
   SensorForbiddenResponse,
@@ -88,6 +104,441 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getCreateSafetyNetCommandUrl = () => {
+
+
+
+
+  return `/api/pool/safety-net/commands`
+}
+
+/**
+ * Requires current Owner/Admin pool access and an explicit test-owned Pi association. No operational motor store or transport is configured. Identical authorized retries return the immutable original receipt.
+ * @summary Submit a simulation-only Safety Net command
+ */
+export const createSafetyNetCommand = async (safetyNetCommandInput: SafetyNetCommandInput, options?: Parameters<typeof customFetch>[1]): Promise<SafetyNetCommandReceipt> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SafetyNetCommandReceipt>(getCreateSafetyNetCommandUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(safetyNetCommandInput)
+  }
+);}
+
+
+
+
+
+export const getCreateSafetyNetCommandMutationKey = () => ['createSafetyNetCommand'] as const;
+
+export const getCreateSafetyNetCommandMutationOptions = <TError = ErrorType<MotorBadRequestResponse | MotorUnauthenticatedResponse | MotorForbiddenResponse | MotorConflictResponse | MotorUnavailableResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSafetyNetCommand>>, TError,CreateSafetyNetCommandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSafetyNetCommand>>, TError,CreateSafetyNetCommandMutationVariables, TContext> => {
+
+const mutationKey = getCreateSafetyNetCommandMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSafetyNetCommand>>, CreateSafetyNetCommandMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSafetyNetCommand(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSafetyNetCommandMutationResult = NonNullable<Awaited<ReturnType<typeof createSafetyNetCommand>>>
+    export type CreateSafetyNetCommandMutationBody = BodyType<SafetyNetCommandInput>
+    export type CreateSafetyNetCommandMutationError = ErrorType<MotorBadRequestResponse | MotorUnauthenticatedResponse | MotorForbiddenResponse | MotorConflictResponse | MotorUnavailableResponse>
+    export type CreateSafetyNetCommandMutationVariables = {data: BodyType<SafetyNetCommandInput>}
+
+    /**
+ * @summary Submit a simulation-only Safety Net command
+ */
+export const useCreateSafetyNetCommand = <TError = ErrorType<MotorBadRequestResponse | MotorUnauthenticatedResponse | MotorForbiddenResponse | MotorConflictResponse | MotorUnavailableResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSafetyNetCommand>>, TError,CreateSafetyNetCommandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSafetyNetCommand>>,
+        TError,
+        CreateSafetyNetCommandMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSafetyNetCommandMutationOptions(options));
+    }
+
+export const getListSafetyNetCommandsUrl = (params: ListSafetyNetCommandsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/pool/safety-net/commands?${stringifiedParams}` : `/api/pool/safety-net/commands`
+}
+
+/**
+ * @summary List bounded simulation command records for an authorized Safety Net
+ */
+export const listSafetyNetCommands = async (params: ListSafetyNetCommandsParams, options?: Parameters<typeof customFetch>[1]): Promise<SafetyNetCommandList> => {
+
+  return customFetch<SafetyNetCommandList>(getListSafetyNetCommandsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSafetyNetCommandsQueryKey = (params?: ListSafetyNetCommandsParams,) => {
+    return [
+    `/api/pool/safety-net/commands`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSafetyNetCommandsQueryOptions = <TData = Awaited<ReturnType<typeof listSafetyNetCommands>>, TError = ErrorType<MotorBadRequestResponse | MotorUnauthenticatedResponse | MotorForbiddenResponse | MotorConflictResponse | MotorUnavailableResponse>>(params: ListSafetyNetCommandsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSafetyNetCommands>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSafetyNetCommandsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSafetyNetCommands>>> = ({ signal }) => listSafetyNetCommands(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSafetyNetCommands>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSafetyNetCommandsQueryResult = NonNullable<Awaited<ReturnType<typeof listSafetyNetCommands>>>
+export type ListSafetyNetCommandsQueryError = ErrorType<MotorBadRequestResponse | MotorUnauthenticatedResponse | MotorForbiddenResponse | MotorConflictResponse | MotorUnavailableResponse>
+
+
+/**
+ * @summary List bounded simulation command records for an authorized Safety Net
+ */
+
+export function useListSafetyNetCommands<TData = Awaited<ReturnType<typeof listSafetyNetCommands>>, TError = ErrorType<MotorBadRequestResponse | MotorUnauthenticatedResponse | MotorForbiddenResponse | MotorConflictResponse | MotorUnavailableResponse>>(
+ params: ListSafetyNetCommandsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSafetyNetCommands>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSafetyNetCommandsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetSafetyNetCommandUrl = (commandId: string,
+    params: GetSafetyNetCommandParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/pool/safety-net/commands/${commandId}?${stringifiedParams}` : `/api/pool/safety-net/commands/${commandId}`
+}
+
+/**
+ * @summary Read an authorized simulated command
+ */
+export const getSafetyNetCommand = async (commandId: string,
+    params: GetSafetyNetCommandParams, options?: Parameters<typeof customFetch>[1]): Promise<SafetyNetCommandDetails> => {
+
+  return customFetch<SafetyNetCommandDetails>(getGetSafetyNetCommandUrl(commandId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSafetyNetCommandQueryKey = (commandId: string,
+    params?: GetSafetyNetCommandParams,) => {
+    return [
+    `/api/pool/safety-net/commands/${commandId}`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetSafetyNetCommandQueryOptions = <TData = Awaited<ReturnType<typeof getSafetyNetCommand>>, TError = ErrorType<MotorBadRequestResponse | MotorUnauthenticatedResponse | MotorForbiddenResponse | MotorNotFoundResponse | MotorConflictResponse | MotorUnavailableResponse>>(commandId: string,
+    params: GetSafetyNetCommandParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSafetyNetCommand>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSafetyNetCommandQueryKey(commandId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSafetyNetCommand>>> = ({ signal }) => getSafetyNetCommand(commandId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: commandId !== null && commandId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSafetyNetCommand>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSafetyNetCommandQueryResult = NonNullable<Awaited<ReturnType<typeof getSafetyNetCommand>>>
+export type GetSafetyNetCommandQueryError = ErrorType<MotorBadRequestResponse | MotorUnauthenticatedResponse | MotorForbiddenResponse | MotorNotFoundResponse | MotorConflictResponse | MotorUnavailableResponse>
+
+
+/**
+ * @summary Read an authorized simulated command
+ */
+
+export function useGetSafetyNetCommand<TData = Awaited<ReturnType<typeof getSafetyNetCommand>>, TError = ErrorType<MotorBadRequestResponse | MotorUnauthenticatedResponse | MotorForbiddenResponse | MotorNotFoundResponse | MotorConflictResponse | MotorUnavailableResponse>>(
+ commandId: string,
+    params: GetSafetyNetCommandParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSafetyNetCommand>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSafetyNetCommandQueryOptions(commandId,params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetSafetyNetCommandHistoryUrl = (commandId: string,
+    params: GetSafetyNetCommandHistoryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/pool/safety-net/commands/${commandId}/history?${stringifiedParams}` : `/api/pool/safety-net/commands/${commandId}/history`
+}
+
+/**
+ * @summary Read authorized append-only simulation event history
+ */
+export const getSafetyNetCommandHistory = async (commandId: string,
+    params: GetSafetyNetCommandHistoryParams, options?: Parameters<typeof customFetch>[1]): Promise<SafetyNetCommandHistory> => {
+
+  return customFetch<SafetyNetCommandHistory>(getGetSafetyNetCommandHistoryUrl(commandId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSafetyNetCommandHistoryQueryKey = (commandId: string,
+    params?: GetSafetyNetCommandHistoryParams,) => {
+    return [
+    `/api/pool/safety-net/commands/${commandId}/history`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetSafetyNetCommandHistoryQueryOptions = <TData = Awaited<ReturnType<typeof getSafetyNetCommandHistory>>, TError = ErrorType<MotorBadRequestResponse | MotorUnauthenticatedResponse | MotorForbiddenResponse | MotorNotFoundResponse | MotorConflictResponse | MotorUnavailableResponse>>(commandId: string,
+    params: GetSafetyNetCommandHistoryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSafetyNetCommandHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSafetyNetCommandHistoryQueryKey(commandId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSafetyNetCommandHistory>>> = ({ signal }) => getSafetyNetCommandHistory(commandId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: commandId !== null && commandId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSafetyNetCommandHistory>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSafetyNetCommandHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getSafetyNetCommandHistory>>>
+export type GetSafetyNetCommandHistoryQueryError = ErrorType<MotorBadRequestResponse | MotorUnauthenticatedResponse | MotorForbiddenResponse | MotorNotFoundResponse | MotorConflictResponse | MotorUnavailableResponse>
+
+
+/**
+ * @summary Read authorized append-only simulation event history
+ */
+
+export function useGetSafetyNetCommandHistory<TData = Awaited<ReturnType<typeof getSafetyNetCommandHistory>>, TError = ErrorType<MotorBadRequestResponse | MotorUnauthenticatedResponse | MotorForbiddenResponse | MotorNotFoundResponse | MotorConflictResponse | MotorUnavailableResponse>>(
+ commandId: string,
+    params: GetSafetyNetCommandHistoryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSafetyNetCommandHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSafetyNetCommandHistoryQueryOptions(commandId,params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetSafetyNetControlStatusUrl = (params: GetSafetyNetControlStatusParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/pool/safety-net/status?${stringifiedParams}` : `/api/pool/safety-net/status`
+}
+
+/**
+ * @summary Read simulated ownership and context, never physical position
+ */
+export const getSafetyNetControlStatus = async (params: GetSafetyNetControlStatusParams, options?: Parameters<typeof customFetch>[1]): Promise<SafetyNetControlStatus> => {
+
+  return customFetch<SafetyNetControlStatus>(getGetSafetyNetControlStatusUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSafetyNetControlStatusQueryKey = (params?: GetSafetyNetControlStatusParams,) => {
+    return [
+    `/api/pool/safety-net/status`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetSafetyNetControlStatusQueryOptions = <TData = Awaited<ReturnType<typeof getSafetyNetControlStatus>>, TError = ErrorType<MotorBadRequestResponse | MotorUnauthenticatedResponse | MotorForbiddenResponse | MotorConflictResponse | MotorUnavailableResponse>>(params: GetSafetyNetControlStatusParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSafetyNetControlStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSafetyNetControlStatusQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSafetyNetControlStatus>>> = ({ signal }) => getSafetyNetControlStatus(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSafetyNetControlStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSafetyNetControlStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getSafetyNetControlStatus>>>
+export type GetSafetyNetControlStatusQueryError = ErrorType<MotorBadRequestResponse | MotorUnauthenticatedResponse | MotorForbiddenResponse | MotorConflictResponse | MotorUnavailableResponse>
+
+
+/**
+ * @summary Read simulated ownership and context, never physical position
+ */
+
+export function useGetSafetyNetControlStatus<TData = Awaited<ReturnType<typeof getSafetyNetControlStatus>>, TError = ErrorType<MotorBadRequestResponse | MotorUnauthenticatedResponse | MotorForbiddenResponse | MotorConflictResponse | MotorUnavailableResponse>>(
+ params: GetSafetyNetControlStatusParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSafetyNetControlStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSafetyNetControlStatusQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListSensorIncidentsUrl = (deviceId: string,
     ruleKey: string,

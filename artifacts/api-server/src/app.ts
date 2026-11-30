@@ -13,6 +13,8 @@ import { allowedOrigins, productionBoundary } from "./config/public-origin";
 import { requestLimit } from "./middleware/request-limits";
 import { verifiedGrantIdentity } from "./services/grant-identity";
 import { bindSensorIncidentAccess } from "./services/alarms/sensor-incident-access";
+import { bindMotorApiAccess } from "./services/motors/api/access";
+import { motorJsonError } from "./routes/safety-net-commands";
 
 const app: Express = express();
 app.disable("etag");
@@ -52,6 +54,7 @@ app.use(CLERK_PROXY_PATH, requestLimit(300), clerkProxyMiddleware());
 app.use(cors({ origin: false }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use(motorJsonError);
 
 const verifySession = clerkMiddleware((req) => ({
   publishableKey: publishableKeyFromHost(
@@ -103,7 +106,10 @@ app.use(
           process.env.CLERK_PUBLISHABLE_KEY, production);
         if (!identity) return null;
         const principal = await findPrincipal(identity);
-        if (principal) res.locals.sensorIncidentAccess = bindSensorIncidentAccess(identity, principal);
+        if (principal) {
+          res.locals.sensorIncidentAccess = bindSensorIncidentAccess(identity, principal);
+          res.locals.motorApiAccess = bindMotorApiAccess(identity, principal);
+        }
         return principal;
       },
     })(req, res, next);

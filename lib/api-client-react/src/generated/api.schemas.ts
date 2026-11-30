@@ -5,6 +5,246 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface SafetyNetApiError {
+  error: string;
+  code: string;
+}
+
+export type SafetyNetCommandInputAction = typeof SafetyNetCommandInputAction[keyof typeof SafetyNetCommandInputAction];
+
+
+export const SafetyNetCommandInputAction = {
+  RAISE: 'RAISE',
+  LOWER: 'LOWER',
+  STOP: 'STOP',
+} as const;
+
+/**
+ * STOP requires all three expected-context fields to be null. Movement requires the current simulated session, boot and canonical uint64 generation. Identity, environment, pool and Pi are server-owned.
+ */
+export interface SafetyNetCommandInput {
+  /** @pattern ^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$ */
+  safetyNetDeviceId: string;
+  action: SafetyNetCommandInputAction;
+  /** @pattern ^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$ */
+  idempotencyKey: string;
+  /**
+     * @nullable
+     * @pattern ^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$
+     */
+  expectedSessionId: string | null;
+  /**
+     * @nullable
+     * @pattern ^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$
+     */
+  expectedBootId: string | null;
+  /**
+     * @nullable
+     * @pattern ^(0|[1-9][0-9]{0,19})$
+     */
+  expectedGeneration: string | null;
+}
+
+export type SafetyNetCommandAction = typeof SafetyNetCommandAction[keyof typeof SafetyNetCommandAction];
+
+
+export const SafetyNetCommandAction = {
+  RAISE: 'RAISE',
+  LOWER: 'LOWER',
+  STOP: 'STOP',
+} as const;
+
+export type SafetyNetCommandStatus = typeof SafetyNetCommandStatus[keyof typeof SafetyNetCommandStatus];
+
+
+export const SafetyNetCommandStatus = {
+  PENDING: 'PENDING',
+  ACCEPTED: 'ACCEPTED',
+  EXECUTING: 'EXECUTING',
+  CONFIRMED: 'CONFIRMED',
+  FAILED: 'FAILED',
+  EXPIRED: 'EXPIRED',
+} as const;
+
+export type SafetyNetCommandSimulatedOutcome = typeof SafetyNetCommandSimulatedOutcome[keyof typeof SafetyNetCommandSimulatedOutcome];
+
+
+export const SafetyNetCommandSimulatedOutcome = {
+  UNKNOWN: 'UNKNOWN',
+  OUTPUTS_DISABLED: 'OUTPUTS_DISABLED',
+  VERIFIED_RAISED: 'VERIFIED_RAISED',
+  VERIFIED_LOWERED: 'VERIFIED_LOWERED',
+} as const;
+
+/**
+ * Public projection of the existing command. All ticks are simulated monotonic milliseconds, NOT Unix timestamps. CONFIRMED and VERIFIED outcomes refer exclusively to the simulator, never physical motors.
+ */
+export interface SafetyNetCommand {
+  simulationOnly: true;
+  physicalConfirmation: false;
+  id: string;
+  action: SafetyNetCommandAction;
+  status: SafetyNetCommandStatus;
+  /**
+     * @minimum 1
+     * @maximum 9007199254740991
+     */
+  version: number;
+  safetyNetDeviceId: string;
+  piDeviceId: string;
+  sessionId: string;
+  bootId: string;
+  /** @pattern ^(0|[1-9][0-9]{0,19})$ */
+  generation: string;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  createdAtTick: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  updatedAtTick: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  expiresAtTick: number;
+  simulatedOutcome: SafetyNetCommandSimulatedOutcome;
+  /** @nullable */
+  reason: string | null;
+}
+
+export type SafetyNetControlOwner = typeof SafetyNetControlOwner[keyof typeof SafetyNetControlOwner];
+
+
+export const SafetyNetControlOwner = {
+  NONE: 'NONE',
+  UART: 'UART',
+  BLE: 'BLE',
+} as const;
+
+export type SafetyNetControlSimulatedUartOutputs = typeof SafetyNetControlSimulatedUartOutputs[keyof typeof SafetyNetControlSimulatedUartOutputs];
+
+
+export const SafetyNetControlSimulatedUartOutputs = {
+  DISABLED: 'DISABLED',
+  RAISE: 'RAISE',
+  LOWER: 'LOWER',
+} as const;
+
+export type SafetyNetControlPhysicalPosition = typeof SafetyNetControlPhysicalPosition[keyof typeof SafetyNetControlPhysicalPosition];
+
+
+export const SafetyNetControlPhysicalPosition = {
+  UNKNOWN: 'UNKNOWN',
+} as const;
+
+export interface SafetyNetControl {
+  simulationOnly: true;
+  owner: SafetyNetControlOwner;
+  /** @nullable */
+  bootId: string | null;
+  /** @nullable */
+  generation: string | null;
+  /** @nullable */
+  sessionId: string | null;
+  simulatedUartOutputs: SafetyNetControlSimulatedUartOutputs;
+  physicalPosition: SafetyNetControlPhysicalPosition;
+  /** @nullable */
+  physicallyStationary: null;
+  storageFenced: boolean;
+}
+
+export interface SafetyNetCommandReceipt {
+  receipt: SafetyNetCommand;
+  replayed: boolean;
+  simulationOnly: true;
+  physicalConfirmation: false;
+}
+
+export interface SafetyNetControlStatus {
+  control: SafetyNetControl;
+  simulationOnly: true;
+  physicalConfirmation: false;
+}
+
+export interface SafetyNetCommandList {
+  commands: SafetyNetCommand[];
+  control: SafetyNetControl;
+  simulationOnly: true;
+  physicalConfirmation: false;
+}
+
+export interface SafetyNetCommandDetails {
+  command: SafetyNetCommand;
+  control: SafetyNetControl;
+  simulationOnly: true;
+  physicalConfirmation: false;
+}
+
+export type SafetyNetCommandEventKind = typeof SafetyNetCommandEventKind[keyof typeof SafetyNetCommandEventKind];
+
+
+export const SafetyNetCommandEventKind = {
+  CREATED: 'CREATED',
+  STATE_CHANGED: 'STATE_CHANGED',
+  DEVICE_EVENT: 'DEVICE_EVENT',
+} as const;
+
+/**
+ * @nullable
+ */
+export type SafetyNetCommandEventFrom = typeof SafetyNetCommandEventFrom[keyof typeof SafetyNetCommandEventFrom] | null;
+
+
+export const SafetyNetCommandEventFrom = {
+  PENDING: 'PENDING',
+  ACCEPTED: 'ACCEPTED',
+  EXECUTING: 'EXECUTING',
+  CONFIRMED: 'CONFIRMED',
+  FAILED: 'FAILED',
+  EXPIRED: 'EXPIRED',
+} as const;
+
+export type SafetyNetCommandEventTo = typeof SafetyNetCommandEventTo[keyof typeof SafetyNetCommandEventTo];
+
+
+export const SafetyNetCommandEventTo = {
+  PENDING: 'PENDING',
+  ACCEPTED: 'ACCEPTED',
+  EXECUTING: 'EXECUTING',
+  CONFIRMED: 'CONFIRMED',
+  FAILED: 'FAILED',
+  EXPIRED: 'EXPIRED',
+} as const;
+
+export interface SafetyNetCommandEvent {
+  id: string;
+  commandId: string;
+  kind: SafetyNetCommandEventKind;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  atTick: number;
+  /** @nullable */
+  from: SafetyNetCommandEventFrom;
+  to: SafetyNetCommandEventTo;
+  /** @nullable */
+  reason: string | null;
+  /** @nullable */
+  deviceEventId: string | null;
+}
+
+export interface SafetyNetCommandHistory {
+  events: SafetyNetCommandEvent[];
+  control: SafetyNetControl;
+  simulationOnly: true;
+  physicalConfirmation: false;
+}
+
 export interface SensorIncidentError {
   error: string;
   code: string;
@@ -738,6 +978,36 @@ export interface Esp32TelemetryInput {
 }
 
 /**
+ * Malformed request or client-supplied actor/scope fields
+ */
+export type MotorBadRequestResponse = SafetyNetApiError;
+
+/**
+ * Current verified Clerk session is required
+ */
+export type MotorUnauthenticatedResponse = SafetyNetApiError;
+
+/**
+ * Current role, scoped grant or enrolled Safety Net access denied
+ */
+export type MotorForbiddenResponse = SafetyNetApiError;
+
+/**
+ * Command not found within the authorized Safety Net
+ */
+export type MotorNotFoundResponse = SafetyNetApiError;
+
+/**
+ * Idempotency, ownership, session, outstanding movement or association conflict
+ */
+export type MotorConflictResponse = SafetyNetApiError;
+
+/**
+ * Simulation storage not configured, authorization unavailable, fenced storage or uncertain commit
+ */
+export type MotorUnavailableResponse = SafetyNetApiError;
+
+/**
  * Invalid request or forbidden client-owned identity/scope fields
  */
 export type SensorBadRequestResponse = SensorIncidentError;
@@ -766,6 +1036,36 @@ export type SensorConflictResponse = SensorIncidentError;
  * Storage/authorization unavailable or commit outcome unknown; never automatically retry with a new key
  */
 export type SensorUnavailableResponse = SensorIncidentError;
+
+export type MotorSafetyNetIdParameter = string;
+
+export type ListSafetyNetCommandsParams = {
+/**
+ * @pattern ^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$
+ */
+safetyNetDeviceId: MotorSafetyNetIdParameter;
+};
+
+export type GetSafetyNetCommandParams = {
+/**
+ * @pattern ^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$
+ */
+safetyNetDeviceId: MotorSafetyNetIdParameter;
+};
+
+export type GetSafetyNetCommandHistoryParams = {
+/**
+ * @pattern ^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$
+ */
+safetyNetDeviceId: MotorSafetyNetIdParameter;
+};
+
+export type GetSafetyNetControlStatusParams = {
+/**
+ * @pattern ^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$
+ */
+safetyNetDeviceId: MotorSafetyNetIdParameter;
+};
 
 export type ListSensorIncidentsParams = {
 /**

@@ -238,3 +238,17 @@ mtime_ms = 1794981916096
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/30e8cb9c-0083-4068-91fb-bd9242ef1f6c/562e4864-8ee1-4906-a913-78df3640abcc"
 storage_version_token = "1794981924556914"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "VgDcBbuSspVlVkhBV6fuK"
+uri = "file://artifacts/api-server/MOTOR_COMMAND_API.md"
+type = "text"
+title = "SEDAD Stage 5 implementation and verification report"
+description = "Exact 48-file inventory, API contracts, authorization boundaries, 366 passing tests, and remaining activation blockers."
+logical_id = "2cdafa8c-2cd8-46bc-ad06-aff2d57222e4"
+content_hash = "sha256:5480b77373ee14bb6ea50131c8c4cd988d90d27e964200e973fcb935212fd9ff"
+size = 11734
+mtime_ms = 1796076609634
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c2f13fdd-defc-434e-be7a-be410329ae81/2cdafa8c-2cd8-46bc-ad06-aff2d57222e4/8f30d434-1d4e-47d8-b00e-3dc3f3dc4b60"
+storage_version_token = "1796076726092268"
+content_type = "text/markdown"

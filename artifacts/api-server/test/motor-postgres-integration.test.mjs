@@ -10,6 +10,7 @@ import { SimulatedMotorCommandService } from "../src/services/motors/simulated-b
 import { InMemoryMotorRepository } from "../src/services/motors/simulated-backend/memory-repository.ts";
 import { canonical } from "../src/services/motors/simulated-backend/types.ts";
 import { isCounter } from "../src/services/motors/simulation/model.ts";
+import { registerSafetyNetCommandApiTests } from "./safety-net-command-api.test.mjs";
 
 globalThis.fetch = () => { throw Error("External transport forbidden"); };
 const file = process.env.SEDAD_MOTOR_TEST_TARGET;
@@ -34,6 +35,10 @@ const options = epoch => ({ simulationOnly: true, scope, runtimeEpoch: epoch, is
     operationMs: 6000, maxRows: 2000, maxJournalSteps: 4000, maxJsonBytes: 524288 } });
 let admin, writer, reader;
 const repositories = [], extraPools = [];
+registerSafetyNetCommandApiTests({
+  writer: () => writer, admin: () => admin, options,
+  registerRepository: repository => repositories.push(repository),
+});
 let epoch = 0;
 before(async () => {
   const bootstrap = new pg.Pool({ ...connect(config.user), database: "postgres" });

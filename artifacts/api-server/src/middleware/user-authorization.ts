@@ -36,6 +36,7 @@ export function isUserAllowed(
   }
   if (path === "/users") return owner && method === "GET";
   const reads = [
+    /^\/pool\/safety-net\/(?:status|commands(?:\/[^/]+(?:\/history)?)?)$/,
     /^\/pool\/(?:status|connections|devices|sensor-readings|esp32-telemetry|safety-net-activity|monitoring-status)$/,
     /^\/pool\/(?:devices|sensor-readings)\/[^/]+$/,
     /^\/pool\/devices\/[^/]+\/sensor-rules\/[^/]+\/incidents(?:\/[^/]+(?:\/history)?)?$/,
@@ -49,6 +50,7 @@ export function isUserAllowed(
   if (method === "POST") {
     return /^\/(?:family-members|emergency-contacts)$/.test(path)
       || path === "/alerts/test"
+      || path === "/pool/safety-net/commands"
       || /^\/pool\/devices\/[^/]+\/safety-net-actions$/.test(path);
   }
   if (method === "PATCH") {

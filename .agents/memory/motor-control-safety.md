@@ -18,6 +18,12 @@ communication. No automatic movement replay after session loss, reboot,
 reconnect or uncertain delivery. Estimated position is never physical
 confirmation; outputs disabled does not prove a physically stationary mechanism.
 
+The approved first motor PostgreSQL increment is disposable, simulation-only and
+single-executor. USER actor IDs mean verified internal `users.id`, never Clerk
+subjects. Startup/reconnection must fence recovered eligibility; durable receipts
+do not authorize resuming a command. Operational storage and motor permissions
+remain unapproved.
+
 **Why:** The user explicitly approved these project safety decisions.
 
 **How to apply:** Keep these semantics in future protocol, backend, Pi, firmware

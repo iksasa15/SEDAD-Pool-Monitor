@@ -11,6 +11,7 @@ import { InMemoryMotorRepository } from "../src/services/motors/simulated-backen
 import { canonical } from "../src/services/motors/simulated-backend/types.ts";
 import { isCounter } from "../src/services/motors/simulation/model.ts";
 import { registerSafetyNetCommandApiTests } from "./safety-net-command-api.test.mjs";
+import { registerMotorRuntimeTests } from "./motor-runtime-api.test.mjs";
 
 globalThis.fetch = () => { throw Error("External transport forbidden"); };
 const file = process.env.SEDAD_MOTOR_TEST_TARGET;
@@ -37,6 +38,10 @@ let admin, writer, reader;
 const repositories = [], extraPools = [];
 registerSafetyNetCommandApiTests({
   writer: () => writer, admin: () => admin, options,
+  registerRepository: repository => repositories.push(repository),
+});
+registerMotorRuntimeTests({
+  writer: () => writer, admin: () => admin, config,
   registerRepository: repository => repositories.push(repository),
 });
 let epoch = 0;

@@ -20,6 +20,8 @@ const apiSources = [
   "src/services/motors/api/access.ts", "src/services/motors/api/service.ts",
   "src/routes/safety-net-commands.ts", "src/middleware/user-authorization.ts",
   "src/services/grant-identity.ts",
+  "src/services/principal-lookup.ts", "src/middleware/motor-session-authorization.ts",
+  "src/services/motors/api/runtime-slot.ts", "src/services/motors/api/runtime.ts",
 ].map(n => join(api, n));
 const config = join(directory, "typecheck.json");
 await writeFile(config, JSON.stringify({
@@ -38,7 +40,8 @@ const result = await build({
 });
 const allowed = new Set([...sources, ...apiSources,
   join(api, "test/motor-postgres-integration.test.mjs"),
-  join(api, "test/safety-net-command-api.test.mjs")]);
+  join(api, "test/safety-net-command-api.test.mjs"),
+  join(api, "test/motor-runtime-api.test.mjs")]);
 for (const input of Object.keys(result.metafile.inputs)) {
   const p = resolve(input);
   if (!p.includes("/node_modules/") && !allowed.has(p) &&
@@ -49,3 +52,4 @@ for (const input of Object.keys(result.metafile.inputs)) {
 }
 for (const file of result.outputFiles) await writeFile(file.path, file.contents, { mode: 0o600 });
 await copyFile(join(api, "test/fixtures/motor-persistence-v1.sql"), join(directory, "motor-fixture.sql"));
+await copyFile(join(api, "test/fixtures/motor-runtime-grants.sql"), join(directory, "motor-runtime-grants.sql"));

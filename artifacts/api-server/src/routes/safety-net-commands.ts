@@ -7,6 +7,7 @@ import {
 } from "@workspace/api-zod";
 import { SafetyNetApiService, MotorApiError, motorApiError } from "../services/motors/api/service";
 import { isId } from "../services/motors/simulation/model";
+import { motorRuntimeService } from "../services/motors/api/runtime-slot";
 
 // Generated query coercion must not turn a missing selector into "undefined".
 // Also reject trailing line terminators accepted by JavaScript's $ anchor.
@@ -23,12 +24,15 @@ export const motorJsonError: ErrorRequestHandler = (error, req, res, next) => {
   next(error);
 };
 
-export function createSafetyNetCommandRouter(service = new SafetyNetApiService()): IRouter {
+export function createSafetyNetCommandRouter(
+  source: SafetyNetApiService | (() => SafetyNetApiService) = motorRuntimeService,
+): IRouter {
   const router = Router();
   const base = "/pool/safety-net";
   const route = (operation: "create" | "list" | "get" | "history" | "status"): RequestHandler =>
     async (req, res): Promise<void> => {
       try {
+        const service = typeof source === "function" ? source() : source;
         const bad = () => new MotorApiError(400, "BAD_REQUEST", "The motor request is invalid.");
         const session = async () => res.locals.motorApiAccess ?? null;
         if (operation === "create") {

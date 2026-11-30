@@ -15,6 +15,8 @@ import { verifiedGrantIdentity } from "./services/grant-identity";
 import { bindSensorIncidentAccess } from "./services/alarms/sensor-incident-access";
 import { bindMotorApiAccess } from "./services/motors/api/access";
 import { motorJsonError } from "./routes/safety-net-commands";
+import { motorRuntime, motorRuntimeWasConfigured } from "./services/motors/api/runtime-slot";
+import { isMotorApiPath, motorSessionAuthorization, motorRuntimeBoundary } from "./middleware/motor-session-authorization";
 
 const app: Express = express();
 app.disable("etag");
@@ -80,6 +82,7 @@ app.use(
     res.setHeader("Cache-Control", "no-store");
     next();
   },
+  motorRuntimeBoundary,
   (req, res, next) => {
     const deviceIngest = req.method === "POST" && ["/pool/sensor-readings", "/pool/esp32-telemetry"].includes(req.path);
     const mutation = !["GET", "HEAD", "OPTIONS"].includes(req.method);
@@ -99,6 +102,16 @@ app.use(
   },
   (req, res, next) => {
     if (req.method === "POST" && ["/pool/sensor-readings", "/pool/esp32-telemetry"].includes(req.path)) return next();
+    const runtime = motorRuntime();
+    if (motorRuntimeWasConfigured() && (isMotorApiPath(req.path) || req.path === "/auth/me")) {
+      return motorSessionAuthorization({
+        publishableKey: process.env.CLERK_PUBLISHABLE_KEY, production,
+        findPrincipal: identity => {
+          if (!runtime) throw new Error("MOTOR_RUNTIME_CLOSED");
+          return runtime.findPrincipal(identity);
+        },
+      })(req, res, next);
+    }
     return userAuthorization({
       subject: (req) => getAuth(req).userId,
       findPrincipal: async (subject, req) => {

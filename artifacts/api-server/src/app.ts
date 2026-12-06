@@ -67,7 +67,7 @@ const verifySession = clerkMiddleware((req) => ({
 }));
 app.use((req, res, next) => {
   if ((req.method === "GET" && req.path === "/api/healthz") ||
-      (req.method === "POST" && ["/api/pool/sensor-readings", "/api/pool/esp32-telemetry"].includes(req.path))) {
+      (req.method === "POST" && ["/api/pool/sensor-readings", "/api/pool/esp32-telemetry", "/api/pool/vision-status"].includes(req.path))) {
     next();
     return;
   }
@@ -84,7 +84,7 @@ app.use(
   },
   motorRuntimeBoundary,
   (req, res, next) => {
-    const deviceIngest = req.method === "POST" && ["/pool/sensor-readings", "/pool/esp32-telemetry"].includes(req.path);
+    const deviceIngest = req.method === "POST" && ["/pool/sensor-readings", "/pool/esp32-telemetry", "/pool/vision-status"].includes(req.path);
     const mutation = !["GET", "HEAD", "OPTIONS"].includes(req.method);
     if (!deviceIngest && mutation && (
       (req.get("origin") && !browserOrigins.includes(req.get("origin")!)) ||
@@ -97,11 +97,11 @@ app.use(
   },
   (req, res, next) => {
     if (req.method === "GET" && req.path === "/healthz") return next();
-    if (req.method === "POST" && ["/pool/sensor-readings", "/pool/esp32-telemetry"].includes(req.path)) return deviceLimit(req, res, next);
+    if (req.method === "POST" && ["/pool/sensor-readings", "/pool/esp32-telemetry", "/pool/vision-status"].includes(req.path)) return deviceLimit(req, res, next);
     return sessionLimit(req, res, next);
   },
   (req, res, next) => {
-    if (req.method === "POST" && ["/pool/sensor-readings", "/pool/esp32-telemetry"].includes(req.path)) return next();
+    if (req.method === "POST" && ["/pool/sensor-readings", "/pool/esp32-telemetry", "/pool/vision-status"].includes(req.path)) return next();
     const runtime = motorRuntime();
     if (motorRuntimeWasConfigured() && (isMotorApiPath(req.path) || req.path === "/auth/me")) {
       return motorSessionAuthorization({

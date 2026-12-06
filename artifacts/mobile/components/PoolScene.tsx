@@ -6,6 +6,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { LiveCameraFeed } from "./LiveCameraFeed";
 import { Feather } from "@expo/vector-icons";
 import Svg, { Path, Rect } from "react-native-svg";
 import { radius, sedad, spacing } from "@/constants/colors";
@@ -27,6 +28,11 @@ export function PoolScene({
   showExpand = true,
   style,
 }: PoolSceneProps) {
+  const statusColor = status === "Safe" ? sedad.safe
+    : status === "Warning" ? sedad.warning
+    : status === "Danger" ? sedad.danger
+    : sedad.muted;
+
   const sceneContent = (
     <>
       <Svg
@@ -76,9 +82,11 @@ export function PoolScene({
         />
       </Svg>
 
-      <View style={styles.top}>
+      <LiveCameraFeed />
+
+      <View pointerEvents="none" style={styles.top}>
         <View style={styles.statusPill}>
-          <View style={styles.statusDot} />
+          <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
           <Text style={styles.statusText}>
             POOL STATUS · {status.toUpperCase()}
           </Text>
@@ -91,17 +99,7 @@ export function PoolScene({
         ) : null}
       </View>
 
-      <View style={styles.unavailable}>
-        <View style={styles.unavailableIcon}>
-          <Feather name="video-off" size={25} color={sedad.muted} />
-        </View>
-        <Text style={styles.unavailableTitle}>Camera Feed Unavailable</Text>
-        <Text style={styles.unavailableDescription}>
-          Live camera monitoring is not connected yet.
-        </Text>
-      </View>
 
-      <Text style={styles.cameraLabel}>ILLUSTRATIVE POOL VIEW</Text>
     </>
   );
 
@@ -120,7 +118,7 @@ export function PoolScene({
     </Pressable>
   ) : (
     <View
-      accessibilityLabel="Illustrative pool view. Camera feed is unavailable."
+      accessibilityLabel="Pool camera view."
       style={sceneStyle}
     >
       {sceneContent}

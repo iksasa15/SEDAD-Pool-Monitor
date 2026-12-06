@@ -28,6 +28,13 @@ export function SessionBoundary({ children }: PropsWithChildren) {
   const generation = useRef(0);
   const tokenGetter = useRef(getToken);
 
+  console.log('[SEDAD AUTH] Clerk state:', {
+    isLoaded,
+    isSignedIn,
+    hasUserId: Boolean(userId),
+    hasSessionId: Boolean(sessionId),
+  });
+
   useEffect(() => {
     tokenGetter.current = getToken;
   }, [getToken]);
@@ -68,7 +75,13 @@ export function SessionBoundary({ children }: PropsWithChildren) {
       if (id !== generation.current) return;
 
       setAuthTokenGetter(
-        Platform.OS === 'web' ? null : () => tokenGetter.current(),
+        Platform.OS === 'web'
+          ? null
+          : async () => {
+              const token = await tokenGetter.current();
+              console.log('[SEDAD AUTH] Token available:', Boolean(token));
+              return token;
+            },
       );
       setReady(true);
     });
@@ -92,8 +105,11 @@ export function SessionBoundary({ children }: PropsWithChildren) {
       void queryClient.cancelQueries().then(() => queryClient.clear());
     });
 
+    console.log('[SEDAD AUTH] Starting /api/auth/me request');
+
     void customFetch<Identity>('/api/auth/me', { responseType: 'json' })
       .then((identity) => {
+        console.log('[SEDAD AUTH] API request succeeded');
         if (current) setCheck({ subject: userId, identity });
       })
       .catch((error: unknown) => {
@@ -101,6 +117,8 @@ export function SessionBoundary({ children }: PropsWithChildren) {
           error && typeof error === 'object' && 'status' in error
             ? Number(error.status)
             : 503;
+
+        console.log('[SEDAD AUTH] API request failed. Status:', status);
 
         if (current) setCheck({ subject: userId, error: status });
       });

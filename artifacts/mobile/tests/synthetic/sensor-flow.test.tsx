@@ -31,7 +31,13 @@ if (mockContract.schemaVersion !== 1 || mockContract.source !== 'disposable-synt
 const scope = mockContract.scope;
 const id = mockContract.incidentId;
 const root = `/api/pool/devices/${encodeURIComponent(scope.deviceId)}/sensor-rules/${encodeURIComponent(scope.ruleKey)}/incidents`;
-const session = { userId: 'synthetic-user', name: 'Synthetic', role: 'Member' as const, signOut: jest.fn(async () => {}) };
+const session = {
+  userId: 'synthetic-user',
+  name: 'Synthetic',
+  role: 'Member' as const,
+  setName: jest.fn(),
+  signOut: jest.fn(async () => {}),
+};
 let client: QueryClient;
 let stage: 'active' | 'resolved';
 let failure: number | null;

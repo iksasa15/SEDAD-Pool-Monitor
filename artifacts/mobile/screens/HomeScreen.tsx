@@ -20,10 +20,10 @@ import { useAppData } from '@/context/AppContext';
 import { useUserSession } from '@/context/UserSession';
 import { sedad, spacing } from '@/constants/colors';
 import { showSaveError } from '@/utils/showSaveError';
-import { formatApiReceipt } from '@/utils/formatApiReceipt';
 import { useEsp32Telemetry } from '@/hooks/use-esp32-telemetry';
 import { Esp32TelemetryNotice } from '@/components/Esp32TelemetryNotice';
 import { usePoolMonitoringStatus } from '@/hooks/use-pool-monitoring-status';
+import { useVisionStatus } from '@/hooks/use-vision-status';
 import { SensorIncidentsPanel } from '@/components/SensorIncidentsPanel';
 
 function getTimeGreeting(date = new Date()) {
@@ -36,6 +36,15 @@ function getTimeGreeting(date = new Date()) {
 export function HomeScreen() {
   const session = useUserSession();
   const monitoring = usePoolMonitoringStatus(!!session);
+  const vision = useVisionStatus(!!session);
+  const visionColor = vision.assessment === 'Safe' ? sedad.safe
+    : vision.assessment === 'Warning' ? sedad.warning
+    : vision.assessment === 'Danger' ? sedad.danger
+    : sedad.muted;
+  const visionBg = vision.assessment === 'Safe' ? sedad.safeBg
+    : vision.assessment === 'Warning' ? sedad.warningBg
+    : vision.assessment === 'Danger' ? sedad.dangerBg
+    : sedad.wash;
   const {
     poolStatus,
     poolDataSource,
@@ -56,6 +65,27 @@ export function HomeScreen() {
     devices: poolDevices, devicesUsingMock: poolDevicesUsingMock, enabled: !!session,
   });
   const refreshTelemetry = telemetry.refetch;
+  // TEMPORARY PREVIEW: ESP32 temperature and salinity warnings
+  const SHOW_TELEMETRY_WARNING_PREVIEW = true;
+
+  const telemetryPreview = {
+    ...telemetry,
+    row: {
+      ...telemetry.row,
+      temperature: 31,
+      tds: 130,
+      voltage: 0.1,
+      distance: null,
+      water_depth: null,
+      temperature_status: 'HIGH',
+      tds_status: 'HIGH',
+    },
+    stale: false,
+    demo: false,
+    denied: false,
+    title: 'TEST PREVIEW · ESP32 Warning',
+    recordedAt: new Date().toLocaleString(),
+  } as typeof telemetry;
   const telemetryDeviceId = !poolDevicesUsingMock
     && poolDevices.filter(device => device.type === 'Raspberry Pi').length === 1
     ? poolDevices.find(device => device.type === 'Raspberry Pi')!.id : null;
@@ -86,6 +116,7 @@ export function HomeScreen() {
     await Promise.all([
       refreshPoolStatus(),
       monitoring.refetch(),
+      vision.refetch(),
       session && telemetryDeviceId
         ? refreshTelemetry() : Promise.resolve(),
     ]);
@@ -158,7 +189,7 @@ export function HomeScreen() {
           <View style={styles.greetingCopy}>
               <Text style={styles.greetingTitle}>{greeting}, {session?.name.split(' ')[0] ?? 'there'}</Text>
             <View style={styles.poolLabel}>
-              <View style={styles.statusDot} />
+              <View style={[styles.statusDot, { backgroundColor: visionColor }]} />
               <Text style={styles.poolLabelText}>Family pool</Text>
             </View>
           </View>
@@ -185,29 +216,29 @@ export function HomeScreen() {
         </View>
 
         <PoolScene
-          status={monitoring.assessment}
+          status={vision.assessment}
           dataLabel={poolDataSource === 'api' ? 'API' : 'DEMO'}
           onExpand={() => setPoolViewerOpen(true)}
           style={styles.poolScene}
         />
 
-        <View style={styles.statusCard}>
+        <View style={[styles.statusCard, { backgroundColor: visionBg }]}>
           <View style={styles.statusTop}>
             <View>
-              <Text style={styles.eyebrow}>POOL STATUS</Text>
-              <Text style={styles.statusTitle} testID="pool-monitoring-assessment">{monitoring.assessment}</Text>
+              <Text style={[styles.eyebrow, { color: visionColor }]}>CAMERA ASSESSMENT</Text>
+              <Text style={[styles.statusTitle, { color: visionColor }]} testID="pool-monitoring-assessment">{vision.assessment}</Text>
             </View>
             <View style={styles.risk}>
-              <Text style={styles.riskNumber}>
-                {monitoring.riskScore}<Text style={styles.riskLimit}> /100</Text>
+              <Text style={[styles.riskNumber, { color: visionColor }]}>
+                {vision.riskScore}<Text style={styles.riskLimit}> /100</Text>
               </Text>
               <Text style={styles.riskLabel}>Risk Score</Text>
               <View style={styles.riskTrack}>
-                <View style={[styles.riskFill, { width: '0%' }]} />
+                <View style={[styles.riskFill, { width: `${vision.score ?? 0}%` as `${number}%`, backgroundColor: visionColor }]} />
               </View>
             </View>
           </View>
-          <Text style={styles.statusCopy} testID="pool-monitoring-message">{monitoring.message}</Text>
+          <Text style={styles.statusCopy} testID="pool-monitoring-message">{vision.message}</Text>
           <PoolDataNotice
             source={poolDataSource}
             safetyNetUsingMock={safetyNetUsingMock}
@@ -216,7 +247,7 @@ export function HomeScreen() {
           />
           <View style={styles.updateRow}>
             <Text style={styles.updated} testID="pool-receipt-time">
-              {poolDataSource === 'api' ? formatApiReceipt(poolFreshness.lastReceivedAt) : 'Sample readings'}
+              {vision.updatedLabel}
             </Text>
             <Pressable
               accessibilityRole="button"
@@ -241,7 +272,13 @@ export function HomeScreen() {
         </View>
 
         <View style={styles.measurements}>
-          <Esp32TelemetryNotice telemetry={telemetry} />
+          <Esp32TelemetryNotice
+            telemetry={
+              SHOW_TELEMETRY_WARNING_PREVIEW
+                ? telemetryPreview
+                : telemetry
+            }
+          />
           <View style={styles.measurementHeader}>
             <Text style={styles.sectionTitle}>Measurements</Text>
             <Text style={styles.familyPool}>Family pool</Text>
@@ -284,7 +321,7 @@ export function HomeScreen() {
       </ScrollView>
       {poolViewerOpen ? (
         <PoolImageViewer
-          status={monitoring.assessment}
+          status={vision.assessment}
           dataLabel={poolDataSource === 'api' ? 'API' : 'DEMO'}
           onClose={() => setPoolViewerOpen(false)}
         />

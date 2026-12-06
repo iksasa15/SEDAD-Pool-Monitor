@@ -1,3 +1,4 @@
+import visionStatusRouter from "./vision-status";
 import { Router, type IRouter } from "express";
 import healthRouter from "./health";
 import poolRouter from "./pool";
@@ -12,6 +13,7 @@ import safetyNetCommandsRouter from "./safety-net-commands";
 const router: IRouter = Router();
 
 router.use(healthRouter);
+router.use(visionStatusRouter);
 router.use(poolRouter);
 router.use(alertsRouter);
 router.use(householdRouter);

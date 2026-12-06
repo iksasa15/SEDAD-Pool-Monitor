@@ -36,8 +36,15 @@ const incident: SensorIncident = {
   policyId: 'historical-policy', policyRevision: 2, activatedAtMs: instant,
   acknowledgedAtMs: null, closedAtMs: null, lastEventAtMs: instant,
 };
-const session: UserSession = { userId: 'fixture-user', name: 'Fixture user', role: 'Member',
-  signOut: jest.fn(async () => {}) };
+
+const session: UserSession = {
+  userId: 'fixture-user',
+  name: 'Fixture user',
+  role: 'Member',
+  setName: jest.fn(),
+  signOut: jest.fn(async () => {}),
+};
+
 const monitoring = {
   assessment: 'Unknown', engineState: 'disabled', scope: 'configured-sensor-monitoring',
   evaluatedAt: null, reasons: ['Fixture monitoring is disabled.'],

@@ -78,6 +78,7 @@
   },
   "dependencies": {
     "expo-audio": "~58.0.11",
-    "expo-clipboard": "~58.0.4"
+    "expo-clipboard": "~58.0.4",
+    "react-native-webview": "14.0.1"
   }
 }

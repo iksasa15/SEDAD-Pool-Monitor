@@ -17,15 +17,25 @@ import { bindMotorApiAccess } from "./services/motors/api/access";
 import { motorJsonError } from "./routes/safety-net-commands";
 import { motorRuntime, motorRuntimeWasConfigured } from "./services/motors/api/runtime-slot";
 import { isMotorApiPath, motorSessionAuthorization, motorRuntimeBoundary } from "./middleware/motor-session-authorization";
+import { DEV_SKIP_LOGIN_IDENTITY, devSkipLoginEnabled, devSkipLoginPrincipal } from "./middleware/dev-skip-login";
+import { principalForEmail, supabaseGrantIdentity, supabaseOrigin, supabaseTokenVerifier, type SupabaseIdentity } from "./middleware/supabase-auth";
+import { pool } from "@workspace/db";
 
 const app: Express = express();
 app.disable("etag");
 const production = process.env.NODE_ENV === "production";
 const browserOrigins = allowedOrigins();
-if (production && (!process.env.CLERK_PUBLISHABLE_KEY?.startsWith("pk_live_") ||
+// SUPABASE_URL switches sign-in verification from Clerk to Supabase Auth.
+const supabase = supabaseOrigin();
+const verifySupabaseToken = supabase ? supabaseTokenVerifier(supabase) : null;
+if (production && !supabase && (!process.env.CLERK_PUBLISHABLE_KEY?.startsWith("pk_live_") ||
     !process.env.CLERK_SECRET_KEY?.startsWith("sk_live_"))) {
   throw new Error("Managed production Clerk configuration is required. Development credentials are forbidden.");
 }
+// Development only; throws at startup if enabled in production.
+const devSkipLogin = devSkipLoginEnabled();
+if (devSkipLogin) logger.warn("SEDAD_DEV_SKIP_LOGIN=1: sign-in is bypassed (development only).");
+else if (supabase) logger.info({ supabase }, "Sign-in is verified with Supabase Auth.");
 
 app.use(
   pinoHttp({
@@ -67,15 +77,25 @@ const verifySession = clerkMiddleware((req) => ({
 }));
 app.use((req, res, next) => {
   if ((req.method === "GET" && req.path === "/api/healthz") ||
-      (req.method === "POST" && ["/api/pool/sensor-readings", "/api/pool/esp32-telemetry", "/api/pool/vision-status"].includes(req.path))) {
+      (req.method === "POST" && ["/api/pool/sensor-readings", "/api/pool/esp32-telemetry", "/api/pool/vision-status"].includes(req.path)) ||
+      devSkipLogin) {
     next();
+    return;
+  }
+  if (verifySupabaseToken) {
+    verifySupabaseToken(req.get("authorization"))
+      .then((identity) => { res.locals.supabaseIdentity = identity; next(); })
+      .catch(next);
     return;
   }
   verifySession(req, res, next);
 });
 
 const deviceLimit = requestLimit(180);
-const sessionLimit = requestLimit(180, 60_000, req => getAuth(req).userId ?? req.socket.remoteAddress ?? "unknown");
+const sessionLimit = requestLimit(180, 60_000, req =>
+  (devSkipLogin ? DEV_SKIP_LOGIN_IDENTITY.subject
+    : supabase ? (req.res?.locals.supabaseIdentity as SupabaseIdentity | null | undefined)?.subject
+    : getAuth(req).userId) ?? req.socket.remoteAddress ?? "unknown");
 app.use(
   "/api",
   (_req, res, next) => {
@@ -102,6 +122,35 @@ app.use(
   },
   (req, res, next) => {
     if (req.method === "POST" && ["/pool/sensor-readings", "/pool/esp32-telemetry", "/pool/vision-status"].includes(req.path)) return next();
+    if (devSkipLogin) {
+      return userAuthorization({
+        subject: () => DEV_SKIP_LOGIN_IDENTITY.subject,
+        findPrincipal: async () => {
+          const principal = await devSkipLoginPrincipal();
+          if (principal) {
+            res.locals.sensorIncidentAccess = bindSensorIncidentAccess(DEV_SKIP_LOGIN_IDENTITY, principal);
+            res.locals.motorApiAccess = bindMotorApiAccess(DEV_SKIP_LOGIN_IDENTITY, principal);
+          }
+          return principal;
+        },
+      })(req, res, next);
+    }
+    if (supabase) {
+      return userAuthorization({
+        subject: () => (res.locals.supabaseIdentity as SupabaseIdentity | null | undefined)?.subject ?? null,
+        findPrincipal: async () => {
+          const identity = res.locals.supabaseIdentity as SupabaseIdentity | null | undefined;
+          if (!identity) return null;
+          const principal = await principalForEmail(pool, identity.email);
+          if (principal) {
+            const grant = supabaseGrantIdentity(identity, production);
+            res.locals.sensorIncidentAccess = bindSensorIncidentAccess(grant, principal);
+            res.locals.motorApiAccess = bindMotorApiAccess(grant, principal);
+          }
+          return principal;
+        },
+      })(req, res, next);
+    }
     const runtime = motorRuntime();
     if (motorRuntimeWasConfigured() && (isMotorApiPath(req.path) || req.path === "/auth/me")) {
       return motorSessionAuthorization({

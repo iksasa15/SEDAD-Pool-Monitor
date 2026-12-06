@@ -5,24 +5,37 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "mobile",
+    "scheme": "sedad",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": false
+      "supportsTablet": false,
+      "bundleIdentifier": "com.sedad.smartpool"
     },
-    "android": {},
+    "android": {
+      "package": "com.sedad.smartpool"
+    },
     "web": {
       "favicon": "./assets/images/icon.png",
       "output": "single"
     },
     "plugins": [
-      ["expo-router", { "asyncRoutes": { "web": false } }],
-      ["expo-splash-screen", {
-        "image": "./assets/images/icon.png",
-        "resizeMode": "contain",
-        "backgroundColor": "#152f46",
-        "enableFullScreenImage_legacy": true
-      }],
+      [
+        "expo-router",
+        {
+          "asyncRoutes": {
+            "web": false
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#152f46",
+          "enableFullScreenImage_legacy": true
+        }
+      ],
       "expo-audio",
       "expo-asset"
     ],

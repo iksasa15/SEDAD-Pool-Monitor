@@ -7,18 +7,14 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { FontAwesome5, Feather } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { KeyboardAwareScrollViewCompat } from '@/components/KeyboardAwareScrollViewCompat';
 import { AppScreen } from '@/components/AppScreen';
 import { AppButton } from '@/components/AppButton';
 import { BrandMark } from '@/components/BrandMark';
 import { sedad, radius, spacing } from '@/constants/colors';
-import { useSignIn, useSignUp } from '@clerk/expo';
-import { useSSO } from '@clerk/expo/experimental';
-import * as WebBrowser from 'expo-web-browser';
-import { authErrorMessage, checkAuthResult } from '@/utils/authErrorMessage';
-
-WebBrowser.maybeCompleteAuthSession();
+import { authErrorMessage } from '@/utils/authErrorMessage';
+import { supabase } from '@/lib/supabase';
 
 const font = Platform.select({
   ios: 'AvenirNext-Regular',
@@ -26,99 +22,58 @@ const font = Platform.select({
   web: 'Avenir Next, Segoe UI, sans-serif',
 });
 
+/**
+ * Supabase Auth sign-in / sign-up. Sign-up sends a confirmation email and
+ * Supabase refuses sign-in until it is confirmed. SessionBoundary reacts to the
+ * resulting session; pool access is then granted (or not) by the API server.
+ */
 export function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-  const [verify, setVerify] = useState(false);
-  const [code, setCode] = useState('');
-  const [needsDetails, setNeedsDetails] = useState(false);
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [username, setUsername] = useState('');
-  const { signIn } = useSignIn();
-  const { signUp } = useSignUp();
-  const { startSSOFlow } = useSSO();
+  const [pendingEmail, setPendingEmail] = useState('');
 
-  const finishSignUp = async () => {
-    if (signUp.status === 'complete') {
-      checkAuthResult(await signUp.finalize());
-      setMessage('Waiting for session confirmation. Pool access still requires approval.');
-      return;
-    }
-    if (signUp.missingFields.length) {
-      setVerify(false);
-      setNeedsDetails(true);
-      const supported = ['first_name', 'last_name', 'username'];
-      const unsupported = signUp.missingFields.filter((field) => !supported.includes(field));
-      setMessage(unsupported.length
-        ? `Account setup requires additional verification: ${unsupported.join(', ')}. Contact your account administrator.`
-        : 'Complete the required account details below.');
-      return;
-    }
-    if (signUp.unverifiedFields.includes('email_address')) {
-      checkAuthResult(await signUp.verifications.sendEmailCode());
-      setNeedsDetails(false);
-      setVerify(true);
-      setMessage('Enter the verification code sent to your email. Pool access requires separate approval.');
-      return;
-    }
-    throw new Error('Account setup is not complete. Please retry or contact your account administrator.');
-  };
-  const finishSignIn = async () => {
-    if (signIn.status === 'complete') {
-      checkAuthResult(await signIn.finalize());
-      setMessage('Waiting for session confirmation. Pool access still requires approval.');
-    } else if (signIn.status === 'needs_client_trust' || signIn.status === 'needs_second_factor') {
-      const result = await signIn.mfa.sendEmailCode();
-      checkAuthResult(result);
-      setVerify(true);
-      setMessage('Enter the verification code sent to your email.');
-    } else {
-      setMessage('Additional verification is required. Please complete your account verification.');
-    }
-  };
   const submit = async () => {
     if (busy) return;
     setMessage('');
-    if (!verify && (!email.trim() || !password)) {
+    const address = email.trim();
+    if (!address || !password) {
       setMessage('Enter your email and password to continue.');
       return;
     }
-    if (verify && !code.trim()) {
-      setMessage('Enter the verification code to continue.');
+    if (!supabase) {
+      setMessage('Sign-in is not configured. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY.');
       return;
     }
     setBusy(true);
     try {
       if (mode === 'signup') {
-        if (verify) {
-          const result = await signUp.verifications.verifyEmailCode({ code });
-          checkAuthResult(result);
-          await finishSignUp();
-        } else if (needsDetails) {
-          checkAuthResult(await signUp.update({
-            ...(signUp.missingFields.includes('first_name') ? { firstName: firstName.trim() } : {}),
-            ...(signUp.missingFields.includes('last_name') ? { lastName: lastName.trim() } : {}),
-            ...(signUp.missingFields.includes('username') ? { username: username.trim() } : {}),
-          }));
-          await finishSignUp();
-        } else {
-          const result = await signUp.password({ emailAddress: email.trim(), password });
-          checkAuthResult(result);
-          await finishSignUp();
+        const { data, error } = await supabase.auth.signUp({
+          email: address,
+          password,
+          options: { data: { full_name: fullName.trim() } },
+        });
+        if (error) throw error;
+        if (!data.session) {
+          setPendingEmail(address);
+          setMode('signin');
+          setPassword('');
+          setMessage(`We sent a confirmation link to ${address}. Open it, then log in here.`);
         }
-      } else if (verify) {
-        const result = await signIn.mfa.verifyEmailCode({ code });
-        checkAuthResult(result);
-        await finishSignIn();
       } else {
-        const result = await signIn.password({ emailAddress: email.trim(), password });
-        checkAuthResult(result);
-        await finishSignIn();
+        const { error } = await supabase.auth.signInWithPassword({ email: address, password });
+        if (error) {
+          if (error.code === 'email_not_confirmed') {
+            setPendingEmail(address);
+            setMessage('Confirm your email first: open the link we sent you, then log in again.');
+            return;
+          }
+          throw error;
+        }
       }
     } catch (error) {
       setMessage(authErrorMessage(error, `${mode === 'signup' ? 'Account creation' : 'Sign-in'} could not be completed. Please try again.`));
@@ -126,22 +81,44 @@ export function LoginScreen() {
       setBusy(false);
     }
   };
-  const socialSignIn = async (strategy: 'oauth_google' | 'oauth_apple') => {
-    if (busy) return;
+
+  const resendConfirmation = async () => {
+    if (!supabase || busy || !pendingEmail) return;
     setBusy(true);
-    setMessage('');
     try {
-      const result = await startSSOFlow({ strategy });
-      if (!result.createdSessionId) setMessage('Sign-in was not completed. Try email and password, or check that this provider is enabled.');
-    } catch {
-      setMessage('This sign-in provider is unavailable. Use email and password, or enable the provider in the Auth settings.');
-    } finally { setBusy(false); }
+      const { error } = await supabase.auth.resend({ type: 'signup', email: pendingEmail });
+      if (error) throw error;
+      setMessage(`A new confirmation link was sent to ${pendingEmail}.`);
+    } catch (error) {
+      setMessage(authErrorMessage(error, 'Could not resend the confirmation email.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const forgotPassword = async () => {
+    if (!supabase || busy) return;
+    const address = email.trim();
+    if (!address) {
+      setMessage('Enter your email above, then tap "Forgot password?" again.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(address);
+      if (error) throw error;
+      setMessage(`If an account exists for ${address}, a password reset link has been sent.`);
+    } catch (error) {
+      setMessage(authErrorMessage(error, 'Could not send the password reset email.'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <AppScreen backgroundColor={sedad.white}>
       <KeyboardAwareScrollViewCompat
-        key={`${mode}-${verify ? 'verification' : needsDetails ? 'details' : 'credentials'}`}
+        key={mode}
         style={styles.scroll}
         contentContainerStyle={styles.content}
         bottomOffset={24}
@@ -168,7 +145,7 @@ export function LoginScreen() {
               style={styles.input}
               testID="login-email"
               value={email}
-              editable={!busy && !verify && !needsDetails}
+              editable={!busy}
             />
           </View>
 
@@ -185,7 +162,7 @@ export function LoginScreen() {
                 style={[styles.input, styles.passwordInput]}
                 testID="login-password"
                 value={password}
-                editable={!busy && !verify && !needsDetails}
+                editable={!busy}
               />
               <Pressable
                 accessibilityRole="button"
@@ -203,80 +180,30 @@ export function LoginScreen() {
             </View>
           </View>
 
-          {mode === 'signup' && needsDetails ? (
-            <>
-              {([
-                ['first_name', 'First name', firstName, setFirstName],
-                ['last_name', 'Last name', lastName, setLastName],
-                ['username', 'Username', username, setUsername],
-              ] as const).filter(([field]) => signUp.missingFields.includes(field)).map(([field, label, value, onChangeText]) => (
-                <View key={field} style={styles.field}>
-                  <Text style={styles.fieldLabel}>{label}</Text>
-                  <TextInput accessibilityLabel={label} testID={`signup-${field}`} style={styles.input}
-                    value={value} onChangeText={onChangeText} editable={!busy} />
-                </View>
-              ))}
-            </>
-          ) : null}
-          {verify ? (
+          {mode === 'signup' ? (
             <View style={styles.field}>
-              <Text style={styles.fieldLabel}>Verification code</Text>
-              <TextInput accessibilityLabel="Verification code" testID="login-code" style={styles.input}
-                value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" />
+              <Text style={styles.fieldLabel}>Full name</Text>
+              <TextInput accessibilityLabel="Full name" testID="signup-full-name" style={styles.input}
+                value={fullName} onChangeText={setFullName} autoComplete="name" editable={!busy} />
             </View>
           ) : null}
-          {mode === 'signup' ? <View nativeID="clerk-captcha" testID="signup-captcha" /> : null}
           {message ? <Text accessibilityRole="alert" testID="login-error" style={{ color: sedad.danger }}>{message}</Text> : null}
-          {mode === 'signin' && !verify ? <Pressable
+          {mode === 'signin' ? <Pressable
             accessibilityRole="button"
-            onPress={() => setMessage('Contact your account administrator for password recovery. Password reset is not configured in this app yet.')}
+            onPress={() => { void forgotPassword(); }}
             testID="forgot-password"
             style={styles.forgot}
           >
             <Text style={styles.link}>Forgot password?</Text>
           </Pressable> : null}
           <AppButton onPress={() => { void submit(); }} testID="login-submit" style={styles.submit}>
-            <Text style={styles.loginButtonLabel}>{busy ? 'Please wait…' : verify ? 'Verify' : needsDetails ? 'Continue' : mode === 'signup' ? 'Create account' : 'Log in'}</Text>
+            <Text style={styles.loginButtonLabel}>{busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Log in'}</Text>
             <Feather name="arrow-right" size={18} color={sedad.white} />
           </AppButton>
-          {verify && mode === 'signup' ? <Pressable accessibilityRole="button" testID="signup-resend"
-            onPress={() => {
-              if (busy) return;
-              setBusy(true);
-              void signUp.verifications.sendEmailCode().then((result) => {
-                checkAuthResult(result);
-                setMessage('A new verification code has been sent.');
-              }).catch((error: unknown) => setMessage(authErrorMessage(error, 'Could not resend the verification code.')))
-                .finally(() => setBusy(false));
-            }}>
-            <Text style={styles.link}>Send a new code</Text>
+          {pendingEmail ? <Pressable accessibilityRole="button" testID="resend-confirmation"
+            onPress={() => { void resendConfirmation(); }}>
+            <Text style={styles.link}>Resend confirmation email</Text>
           </Pressable> : null}
-        </View>
-
-        <View style={styles.socialBlock}>
-          <View style={styles.rule}>
-            <View style={styles.ruleLine} />
-            <Text style={styles.ruleText}>or continue with</Text>
-            <View style={styles.ruleLine} />
-          </View>
-          <AppButton
-            onPress={() => { void socialSignIn('oauth_google'); }}
-            variant="secondary"
-            testID="login-google"
-            style={styles.socialButton}
-            icon={<FontAwesome5 name="google" size={16} color={sedad.googleBlue} />}
-          >
-            Continue with Google
-          </AppButton>
-          <AppButton
-            onPress={() => { void socialSignIn('oauth_apple'); }}
-            variant="secondary"
-            testID="login-apple"
-            style={styles.socialButton}
-            icon={<FontAwesome5 name="apple" size={18} color={sedad.ink} />}
-          >
-            Continue with Apple
-          </AppButton>
         </View>
 
         <View style={styles.footer}>
@@ -284,7 +211,7 @@ export function LoginScreen() {
             <Text style={styles.footerText}>{mode === 'signup' ? 'Already have an account? ' : 'New to SEDAD? '}</Text>
             <Pressable
               accessibilityRole="button"
-              onPress={() => { if (busy) return; setMode(mode === 'signin' ? 'signup' : 'signin'); setVerify(false); setNeedsDetails(false); setCode(''); setMessage(''); }}
+              onPress={() => { if (busy) return; setMode(mode === 'signin' ? 'signup' : 'signin'); setMessage(''); }}
               testID="create-account"
             >
               <Text style={styles.link}>{mode === 'signin' ? 'Create account' : 'Back to sign in'}</Text>
@@ -400,11 +327,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
-  socialBlock: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: spacing[2],
-  },
   rule: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -419,9 +341,6 @@ const styles = StyleSheet.create({
   ruleText: {
     color: sedad.muted,
     fontSize: 10,
-  },
-  socialButton: {
-    minHeight: 48,
   },
   footer: {
     flex: 1,

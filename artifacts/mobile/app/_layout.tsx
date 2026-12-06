@@ -20,6 +20,7 @@ import { AppDataProvider } from '@/context/AppContext';
 import { ClerkProvider, ClerkLoaded, ClerkLoading, useAuth } from '@clerk/expo';
 import { tokenCache } from '@clerk/expo/token-cache';
 import { SessionBoundary } from '@/components/SessionBoundary';
+import { DEV_SKIP_LOGIN, DevSessionBoundary } from '@/components/DevSessionBoundary';
 import { useUserSession } from '@/context/UserSession';
 import { sedad } from '@/constants/colors';
 
@@ -44,6 +45,11 @@ function SessionQueryProvider({ children }: PropsWithChildren) {
     void client.cancelQueries().then(() => client.clear());
   }, [client]);
   return <QueryClientProvider key={userId ?? 'signed-out'} client={client}>{children}</QueryClientProvider>;
+}
+
+function DevQueryProvider({ children }: PropsWithChildren) {
+  const client = useMemo(() => new QueryClient(), []);
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
 function RootLayoutNav() {
@@ -84,6 +90,25 @@ export default function RootLayout() {
   }, [fontsLoaded, fontError]);
 
   if (!fontsLoaded && !fontError) return null;
+
+  if (DEV_SKIP_LOGIN) {
+    // Development only: no Clerk and no sign-in screen.
+    return (
+      <SafeAreaProvider>
+        <ErrorBoundary>
+          <DevQueryProvider>
+            <GestureHandlerRootView>
+              <KeyboardProvider>
+                <DevSessionBoundary>
+                  <RootLayoutNav />
+                </DevSessionBoundary>
+              </KeyboardProvider>
+            </GestureHandlerRootView>
+          </DevQueryProvider>
+        </ErrorBoundary>
+      </SafeAreaProvider>
+    );
+  }
 
   return (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache} proxyUrl={proxyUrl}>
